@@ -9,7 +9,8 @@
 		Sun,
 		User,
 		LogOut,
-		Settings
+		Settings,
+		AudioLines
 	} from 'lucide-svelte';
 	import LanguageSwitcher from '$lib/components/ui/LanguageSwitcher.svelte';
 	import Dropdown from '$lib/components/ui/Dropdown.svelte';
@@ -197,6 +198,13 @@
 								label={m.settings()}
 								icon={Settings}
 								href={localizeHref('/settings/system')}
+							/>
+						</PermissionGuard>
+						<PermissionGuard permission={PERMISSIONS.VOICE_AGENT.SETTINGS_VIEW}>
+							<DropdownItem
+								label={m.voice_agent_page_title()}
+								icon={AudioLines}
+								href={localizeHref('/settings/voice-agent')}
 							/>
 						</PermissionGuard>
 						<div class="my-1 h-px bg-border/50"></div>
