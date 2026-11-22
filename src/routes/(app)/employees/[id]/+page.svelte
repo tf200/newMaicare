@@ -1,45 +1,30 @@
+<!--
+	Employee detail. A plain header, then six cards in two columns: work, access role, contact,
+	employment contract, personal details and status. Each detail appears once.
+-->
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import {
-		ArrowLeft,
-		BadgeCheck,
-		BriefcaseBusiness,
-		Building2,
-		CalendarDays,
-		Clock3,
-		Euro,
-		Home,
-		Mail,
-		MapPin,
-		Phone,
-		ShieldCheck,
-		UserRound,
-		UsersRound
-	} from 'lucide-svelte';
+	import { KeyRound, Pencil } from 'lucide-svelte';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
-	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
+	import Modal from '$lib/components/ui/Modal.svelte';
+	import Select from '$lib/components/ui/Select.svelte';
 	import EditEmployeeForm from '$lib/components/forms/EditEmployeeForm.svelte';
 	import ResetPasswordModal from '$lib/components/forms/ResetPasswordModal.svelte';
 	import { assignEmployeeRole, type EmployeeDetail } from '$lib/api/employees';
+	import type { RoleListItem } from '$lib/api/roles';
 	import { PERMISSIONS } from '$lib/config/permissions';
-	import type { EmployeeDetailLoadResult } from './+page';
-	import type { EmployeeRolesLoadResult } from './+page';
 	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { getAuthState } from '$lib/state/auth.svelte';
+	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
+	import { getToastState } from '$lib/state/toast.svelte';
+	import type { EmployeeDetailLoadResult, EmployeeRolesLoadResult } from './+page';
 
-	type DetailItem = {
-		label: string;
-		value: string;
-		help?: string;
-	};
-
-	type Section = {
-		title: string;
-		description: string;
-		icon: typeof UserRound;
-		items: DetailItem[];
-	};
+	type Fact = { label: string; value: string | null; href?: string };
 
 	let { data } = $props<{
 		data: {
@@ -48,460 +33,357 @@
 		};
 	}>();
 
-	const employeeDataPromise = $derived.by(() => data.employeeData);
+	const employeeDataPromise: Promise<EmployeeDetailLoadResult> = $derived(data.employeeData);
+	const auth = getAuthState();
+	const toast = getToastState();
+	const canUpdate = $derived(auth.hasPermission(PERMISSIONS.EMPLOYEE.UPDATE));
+	const canAssignRole = $derived(
+		data.rolesData !== null && auth.hasPermission(PERMISSIONS.ROLES.ASSIGN)
+	);
+
 	let editEmployeeOpen = $state(false);
 	let resetPasswordOpen = $state(false);
+	let roleModalOpen = $state(false);
 	let roleAssignmentId = $state('');
 	let roleAssignmentError = $state('');
 	let assigningRole = $state(false);
 
-	async function saveRoleAssignment(employee: EmployeeDetail) {
-		const roleId = roleAssignmentId || employee.role?.id;
-		if (!roleId || assigningRole) return;
+	const getFullName = (employee: EmployeeDetail) =>
+		`${employee.first_name} ${employee.last_name}`.trim();
+	const getInitials = (employee: EmployeeDetail) =>
+		`${employee.first_name[0] ?? ''}${employee.last_name[0] ?? ''}`.toUpperCase();
+
+	let employeeName = $state('');
+	$effect(() => {
+		let cancelled = false;
+		employeeName = '';
+		void employeeDataPromise.then((result) => {
+			if (!cancelled && result.employee) employeeName = getFullName(result.employee);
+		});
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	const breadcrumbs = getBreadcrumbsState();
+	$effect(() => {
+		breadcrumbs.items = [
+			{ label: m.breadcrumb_home(), href: '/dashboard' },
+			{ label: m.employees(), href: '/employees' },
+			{ label: employeeName || m.breadcrumb_employee_detail() }
+		];
+		return () => {
+			breadcrumbs.items = [];
+		};
+	});
+
+	const intlLocale = () => (getLocale() === 'nl' ? 'nl-NL' : 'en-GB');
+	const formatDate = (value: string | null) =>
+		value
+			? new Intl.DateTimeFormat(intlLocale(), {
+					day: 'numeric',
+					month: 'short',
+					year: 'numeric'
+				}).format(new Date(value))
+			: null;
+	const formatCurrency = (value: number | null) =>
+		value == null
+			? null
+			: new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: 'EUR' }).format(value);
+
+	const genderLabel = (value: string) => {
+		if (value === 'male') return m.male();
+		if (value === 'female') return m.female();
+		if (value === 'other') return m.other();
+		return value || null;
+	};
+
+	const statusOf = (employee: EmployeeDetail): { label: string; tone: BadgeTone } => {
+		if (employee.is_archived) return { label: m.employee_archived(), tone: 'neutral' };
+		if (employee.out_of_service) return { label: m.out_of_service(), tone: 'warning' };
+		return { label: m.in_service(), tone: 'success' };
+	};
+
+	const workFacts = (employee: EmployeeDetail): Fact[] => {
+		const managerName = [employee.manager_first_name, employee.manager_last_name]
+			.filter(Boolean)
+			.join(' ');
+		return [
+			{ label: m.department(), value: employee.department_name },
+			{ label: m.position(), value: employee.position },
+			{
+				label: m.manager(),
+				value: managerName || null,
+				href: employee.manager_employee_id
+					? resolve('/(app)/employees/[id]', { id: employee.manager_employee_id })
+					: undefined
+			},
+			{ label: m.employee_number(), value: employee.employee_number }
+		];
+	};
+
+	const contactFacts = (employee: EmployeeDetail): Fact[] => [
+		{
+			label: m.work_email(),
+			value: employee.work_email_address,
+			href: employee.work_email_address ? `mailto:${employee.work_email_address}` : undefined
+		},
+		{
+			label: m.work_phone(),
+			value: employee.work_phone_number,
+			href: employee.work_phone_number ? `tel:${employee.work_phone_number}` : undefined
+		},
+		{ label: m.private_email(), value: employee.private_email_address },
+		{ label: m.private_phone(), value: employee.private_phone_number },
+		{ label: m.home_telephone(), value: employee.home_telephone_number }
+	];
+
+	const contractFacts = (employee: EmployeeDetail): Fact[] => {
+		const start = formatDate(employee.contract_start_date);
+		const end = formatDate(employee.contract_end_date);
+		let period: string | null = null;
+		if (start && end) period = `${start} – ${end}`;
+		else if (start) period = m.employment_since_open({ date: start });
+		return [
+			{ label: m.contract_type(), value: employee.contract_type || null },
+			{
+				label: m.contract_hours(),
+				value:
+					employee.contract_hours == null
+						? null
+						: m.contract_hours_weekly({ hours: String(employee.contract_hours) })
+			},
+			{ label: m.contract_rate(), value: formatCurrency(employee.contract_rate) },
+			{ label: m.employment_period(), value: period }
+		];
+	};
+
+	const personalFacts = (employee: EmployeeDetail): Fact[] => {
+		const street = [
+			employee.street,
+			`${employee.house_number}${employee.house_number_addition ?? ''}`
+		]
+			.map((part) => part?.trim())
+			.filter(Boolean)
+			.join(' ');
+		const town = [employee.postal_code, employee.city].filter(Boolean).join(' ');
+		return [
+			{ label: m.date_of_birth(), value: formatDate(employee.date_of_birth) },
+			{ label: m.gender(), value: genderLabel(employee.gender) },
+			{ label: m.address(), value: [street, town].filter(Boolean).join(', ') || null },
+			{ label: m.bsn(), value: employee.bsn || null }
+		];
+	};
+
+	const statusFacts = (employee: EmployeeDetail): Fact[] => [
+		{
+			label: m.employee_service(),
+			value: employee.out_of_service ? m.out_of_service() : m.in_service()
+		},
+		{ label: m.borrowed_equipment(), value: employee.has_borrowed ? m.yes() : m.no() },
+		{ label: m.employee_archived(), value: employee.is_archived ? m.yes() : m.no() }
+	];
+
+	const openRoleModal = (employee: EmployeeDetail) => {
+		roleAssignmentId = employee.role?.id ?? '';
+		roleAssignmentError = '';
+		roleModalOpen = true;
+	};
+
+	async function saveRoleAssignment(employee: EmployeeDetail, roles: EmployeeRolesLoadResult) {
+		if (!roleAssignmentId || assigningRole) return;
 		assigningRole = true;
 		roleAssignmentError = '';
 		try {
-			await assignEmployeeRole(employee.id, roleId);
+			await assignEmployeeRole(employee.id, roleAssignmentId);
 			await invalidate('app:employees:detail');
+			roleModalOpen = false;
+			const roleName = roles.roles.find((role) => role.id === roleAssignmentId)?.role_name ?? '';
+			toast.success(m.role_assigned_toast({ name: getFullName(employee), role: roleName }));
 		} catch (error) {
 			roleAssignmentError = error instanceof Error ? error.message : m.failed_assign_role();
 		} finally {
 			assigningRole = false;
 		}
 	}
-
-	const getFullName = (employee: EmployeeDetail) =>
-		`${employee.first_name} ${employee.last_name}`.trim() || 'Unknown employee';
-
-	const getInitials = (employee: EmployeeDetail) =>
-		`${employee.first_name[0] ?? ''}${employee.last_name[0] ?? ''}`.toUpperCase() || 'EM';
-
-	const getManagerName = (employee: EmployeeDetail) =>
-		[employee.manager_first_name, employee.manager_last_name].filter(Boolean).join(' ');
-
-	const getAddress = (employee: EmployeeDetail) =>
-		`${employee.street} ${employee.house_number}${employee.house_number_addition ? employee.house_number_addition : ''}`;
-
-	const formatDate = (value: string | null) =>
-		value
-			? new Date(value).toLocaleDateString('nl-NL', {
-					day: '2-digit',
-					month: 'long',
-					year: 'numeric'
-				})
-			: 'Not set';
-
-	const formatCurrency = (value: number | null) =>
-		value == null
-			? 'Not set'
-			: new Intl.NumberFormat('nl-NL', {
-					style: 'currency',
-					currency: 'EUR',
-					maximumFractionDigits: 2
-				}).format(value);
-
-	const formatHours = (value: number | null) =>
-		value == null ? 'Not set' : `${value} hours / week`;
-
-	const getStatusCards = (employee: EmployeeDetail) => [
-		{
-			label: 'Employment status',
-			value: employee.is_archived ? 'Archived' : 'Active',
-			description: employee.is_archived
-				? 'Hidden from day-to-day planning'
-				: 'Available for planning',
-			className: employee.is_archived ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'
-		},
-		{
-			label: 'Service status',
-			value: employee.out_of_service ? 'Out of service' : 'In service',
-			description: employee.out_of_service ? 'Temporarily unavailable' : 'No service restrictions',
-			className: employee.out_of_service ? 'bg-error/10 text-error' : 'bg-brand/10 text-brand'
-		},
-		{
-			label: 'Borrowed equipment',
-			value: employee.has_borrowed ? 'Yes' : 'No',
-			description: employee.has_borrowed ? 'Assets assigned' : 'No borrowed items recorded',
-			className: employee.has_borrowed
-				? 'bg-secondary/10 text-secondary'
-				: 'bg-border/60 text-text-muted'
-		}
-	];
-
-	const getSections = (employee: EmployeeDetail): Section[] => {
-		const managerName = getManagerName(employee);
-		const address = getAddress(employee);
-
-		return [
-			{
-				title: 'Contact',
-				description: 'Primary ways to reach this employee.',
-				icon: Mail,
-				items: [
-					{ label: 'Work email', value: employee.work_email_address ?? 'Not set' },
-					{ label: 'Private email', value: employee.private_email_address ?? 'Not set' },
-					{ label: 'Work phone', value: employee.work_phone_number ?? 'Not set' },
-					{ label: 'Private phone', value: employee.private_phone_number ?? 'Not set' },
-					{ label: 'Home telephone', value: employee.home_telephone_number ?? 'Not set' }
-				]
-			},
-			{
-				title: 'Contract',
-				description: 'Current employment agreement and planning capacity.',
-				icon: BriefcaseBusiness,
-				items: [
-					{ label: 'Contract type', value: employee.contract_type },
-					{ label: 'Contract hours', value: formatHours(employee.contract_hours) },
-					{ label: 'Contract rate', value: formatCurrency(employee.contract_rate) },
-					{ label: 'Start date', value: formatDate(employee.contract_start_date) },
-					{ label: 'End date', value: formatDate(employee.contract_end_date) }
-				]
-			},
-			{
-				title: 'Organization',
-				description: 'Role, team ownership, and internal references.',
-				icon: Building2,
-				items: [
-					{ label: 'Department', value: employee.department_name ?? 'Not assigned' },
-					{ label: 'Position', value: employee.position ?? 'Not set' },
-					{ label: 'Role', value: employee.role?.name ?? 'Not assigned' },
-					{ label: 'Manager', value: managerName || 'Not assigned' },
-					{ label: 'Employee number', value: employee.employee_number ?? 'Not set' }
-				]
-			},
-			{
-				title: 'Personal',
-				description: 'Identity and residential details used by HR.',
-				icon: Home,
-				items: [
-					{ label: 'BSN', value: employee.bsn },
-					{ label: 'Date of birth', value: formatDate(employee.date_of_birth) },
-					{ label: 'Gender', value: employee.gender },
-					{ label: 'Street', value: address },
-					{ label: 'Postal code', value: employee.postal_code },
-					{ label: 'City', value: employee.city }
-				]
-			}
-		];
-	};
 </script>
 
 <svelte:head>
-	<title>Employee | MaiCare</title>
+	<title>{employeeName || m.breadcrumb_employee_detail()} | MaiCare</title>
 </svelte:head>
 
-<section class="space-y-6">
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<a
-			href={resolve('/(app)/employees')}
-			class="inline-flex items-center gap-2 text-sm font-bold text-text-muted transition hover:text-brand"
-		>
-			<ArrowLeft class="h-4 w-4" />
-			Back to employees
-		</a>
-
-		<div class="flex items-center gap-2">
-			<Button
-				variant="ghost"
-				class="text-text-muted hover:text-text"
-				onclick={() => (resetPasswordOpen = true)}
-			>
-				{m.reset_password()}
-			</Button>
-			<Button variant="primary" onclick={() => (editEmployeeOpen = true)}>Edit employee</Button>
-		</div>
-	</div>
-
-	{#await employeeDataPromise}
-		<header class="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
-			<div class="relative bg-gradient-to-br from-brand/15 via-surface to-success/10 p-6 sm:p-8">
-				<div class="flex animate-pulse flex-col gap-6 sm:flex-row sm:items-center">
-					<div class="h-24 w-24 rounded-3xl bg-border"></div>
-					<div class="flex-1 space-y-4">
-						<div class="h-4 w-36 rounded-full bg-border"></div>
-						<div class="h-10 max-w-md rounded-2xl bg-border"></div>
-						<div class="h-4 max-w-xl rounded-full bg-border"></div>
-					</div>
-				</div>
+{#snippet facts(rows: Fact[])}
+	<dl class="divide-y divide-border/60">
+		{#each rows as row (row.label)}
+			<div class="grid gap-0.5 px-5 py-2.5 text-sm sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-4">
+				<dt class="text-text-muted">{row.label}</dt>
+				<dd class="min-w-0 break-words">
+					{#if row.value && row.href}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- href is resolved above or is mailto/tel -->
+						<a
+							href={row.href}
+							class="text-brand hover:underline focus-visible:underline focus-visible:outline-none"
+							>{row.value}</a
+						>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{:else if row.value}
+						<span class="text-text">{row.value}</span>
+					{:else}
+						<span class="text-text-subtle">{m.not_set()}</span>
+					{/if}
+				</dd>
 			</div>
-		</header>
+		{/each}
+	</dl>
+{/snippet}
+
+<section class="space-y-6 pb-12">
+	{#await employeeDataPromise}
+		<div class="flex items-center gap-3">
+			<div class="h-12 w-12 animate-pulse rounded-full bg-border/70"></div>
+			<div class="h-10 w-72 max-w-full animate-pulse rounded bg-border/70"></div>
+		</div>
+		<div class="grid gap-6 lg:grid-cols-2">
+			<div class="h-56 animate-pulse rounded-card border border-border bg-surface"></div>
+			<div class="h-56 animate-pulse rounded-card border border-border bg-surface"></div>
+		</div>
 	{:then result}
 		{#if result.loadError || !result.employee}
 			<InlineErrorBanner
-				message={result.loadError ?? 'Employee could not be found.'}
+				message={result.loadError ?? m.employee_not_found()}
 				onRetry={() => invalidate('app:employees:detail')}
 			/>
 		{:else}
 			{@const employee = result.employee}
-			{@const fullName = getFullName(employee)}
-			{@const initials = getInitials(employee)}
-			{@const managerName = getManagerName(employee)}
-			{@const statusCards = getStatusCards(employee)}
-			{@const sections = getSections(employee)}
+			{@const status = statusOf(employee)}
+			{@const subtitle = [employee.position, employee.department_name, employee.employee_number]
+				.filter(Boolean)
+				.join(' · ')}
 
-			<header class="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
-				<div class="relative bg-gradient-to-br from-brand/15 via-surface to-success/10 p-6 sm:p-8">
-					<div class="absolute top-0 right-0 h-40 w-40 rounded-full bg-brand/20 blur-3xl"></div>
-					<div
-						class="absolute bottom-0 left-1/3 h-32 w-32 rounded-full bg-success/20 blur-3xl"
-					></div>
-
-					<div class="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-						<div class="flex flex-col gap-5 sm:flex-row sm:items-center">
-							<div
-								class="flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl bg-text text-3xl font-black tracking-tight text-surface shadow-lg shadow-brand/10"
-							>
-								{initials}
-							</div>
-							<div class="space-y-3">
-								<div class="flex flex-wrap items-center gap-2">
-									<span
-										class="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-bold text-success"
-									>
-										<BadgeCheck class="h-3.5 w-3.5" />
-										{employee.is_archived ? 'Archived employee' : 'Active employee'}
-									</span>
-									<span
-										class="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-xs font-bold text-brand"
-									>
-										<ShieldCheck class="h-3.5 w-3.5" />
-										{employee.role?.name ?? 'Not assigned'}
-									</span>
-								</div>
-								<div>
-									<h1 class="text-4xl font-black tracking-tighter text-text sm:text-5xl">
-										{fullName}
-									</h1>
-									<p class="mt-2 max-w-2xl text-sm font-semibold text-text-muted sm:text-base">
-										{employee.position ?? 'Employee'} in {employee.department_name ??
-											'No department'}. Responsible for care continuity, team coordination, and
-										client planning coverage.
-									</p>
-								</div>
-							</div>
+			<header class="flex flex-wrap items-start justify-between gap-3">
+				<div class="flex min-w-0 items-center gap-3">
+					<span
+						class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand/10 text-base font-semibold text-brand"
+						aria-hidden="true">{getInitials(employee)}</span
+					>
+					<div class="min-w-0">
+						<div class="flex flex-wrap items-center gap-2">
+							<h1 class="text-xl font-semibold text-text">{getFullName(employee)}</h1>
+							<Badge tone={status.tone} dot>{status.label}</Badge>
 						</div>
-
-						<div class="grid min-w-0 gap-3 sm:grid-cols-3 lg:min-w-[28rem]">
-							<div class="rounded-2xl border border-border/70 bg-surface/80 p-4 backdrop-blur">
-								<p class="text-xs font-bold text-text-subtle uppercase">Contract</p>
-								<p class="mt-1 text-lg font-black text-text">{employee.contract_type}</p>
-							</div>
-							<div class="rounded-2xl border border-border/70 bg-surface/80 p-4 backdrop-blur">
-								<p class="text-xs font-bold text-text-subtle uppercase">Hours</p>
-								<p class="mt-1 text-lg font-black text-text">
-									{employee.contract_hours == null ? 'Not set' : `${employee.contract_hours}h`}
-								</p>
-							</div>
-							<div class="rounded-2xl border border-border/70 bg-surface/80 p-4 backdrop-blur">
-								<p class="text-xs font-bold text-text-subtle uppercase">Rate</p>
-								<p class="mt-1 text-lg font-black text-text">
-									{formatCurrency(employee.contract_rate)}
-								</p>
-							</div>
-						</div>
+						{#if subtitle}<p class="text-sm text-text-muted">{subtitle}</p>{/if}
 					</div>
 				</div>
+				{#if canUpdate}
+					<div class="flex flex-wrap gap-2">
+						<Button variant="ghost" size="sm" onclick={() => (resetPasswordOpen = true)}>
+							<KeyRound class="h-4 w-4" aria-hidden="true" />
+							{m.reset_password()}
+						</Button>
+						<Button size="sm" onclick={() => (editEmployeeOpen = true)}>
+							<Pencil class="h-4 w-4" aria-hidden="true" />
+							{m.edit_employee()}
+						</Button>
+					</div>
+				{/if}
 			</header>
 
-			<div class="grid gap-4 md:grid-cols-3">
-				{#each statusCards as card (card.label)}
-					<article class="rounded-3xl border border-border bg-surface p-5 shadow-sm">
-						<div class="flex items-start justify-between gap-4">
-							<div>
-								<p class="text-sm font-bold text-text-muted">{card.label}</p>
-								<p class="mt-2 text-2xl font-black tracking-tight text-text">{card.value}</p>
-								<p class="mt-1 text-sm font-medium text-text-subtle">{card.description}</p>
-							</div>
-							<span class={`rounded-2xl p-3 ${card.className}`}>
-								<ShieldCheck class="h-5 w-5" />
-							</span>
+			<div class="grid items-start gap-6 lg:grid-cols-2">
+				<Card title={m.work()} padding="none" as="section"
+					>{@render facts(workFacts(employee))}</Card
+				>
+
+				<Card title={m.access_role()} as="section">
+					<div class="flex flex-wrap items-center justify-between gap-3">
+						<div class="min-w-0">
+							{#if employee.role}
+								<p class="text-sm font-medium text-text">{employee.role.name}</p>
+							{:else}
+								<p class="text-sm text-text-muted">{m.role_not_assigned()}</p>
+							{/if}
+							<p class="text-xs text-text-muted">{m.role_hint()}</p>
 						</div>
-					</article>
-				{/each}
+						{#if canAssignRole}
+							<Button variant="secondary" size="sm" onclick={() => openRoleModal(employee)}>
+								{employee.role ? m.change_role() : m.assign_role()}
+							</Button>
+						{/if}
+					</div>
+				</Card>
+
+				<Card title={m.employee_contact()} padding="none" as="section">
+					{@render facts(contactFacts(employee))}
+				</Card>
+
+				<Card title={m.employment_contract()} padding="none" as="section">
+					{@render facts(contractFacts(employee))}
+				</Card>
+
+				<Card title={m.employee_personal()} padding="none" as="section">
+					{@render facts(personalFacts(employee))}
+				</Card>
+
+				<Card title={m.employee_status()} padding="none" as="section">
+					{@render facts(statusFacts(employee))}
+				</Card>
 			</div>
 
-			<div class="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-				<div class="grid gap-6 lg:grid-cols-2">
-					{#each sections as section (section.title)}
-						<article class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-							<div class="mb-5 flex items-start gap-3">
-								<span
-									class="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand/10 text-brand"
-								>
-									<section.icon class="h-5 w-5" />
-								</span>
-								<div>
-									<h2 class="text-lg font-black tracking-tight text-text">{section.title}</h2>
-									<p class="text-sm font-medium text-text-muted">{section.description}</p>
-								</div>
-							</div>
-
-							<div class="divide-y divide-border/70">
-								{#each section.items as item (item.label)}
-									<div class="grid min-w-0 gap-1 py-3 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4">
-										<p class="text-xs font-bold tracking-wide text-text-subtle uppercase">
-											{item.label}
-										</p>
-										<p
-											class="min-w-0 text-sm font-bold [overflow-wrap:anywhere] break-words text-text"
-										>
-											{item.value}
-										</p>
-									</div>
-								{/each}
-							</div>
-						</article>
-					{/each}
-				</div>
-
-				<aside class="space-y-6">
-					{#if data.rolesData}
-						<PermissionGuard permission={PERMISSIONS.ROLES.ASSIGN}>
-							<article class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-								<div class="flex items-center gap-3">
-									<span
-										class="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand/10 text-brand"
-									>
-										<ShieldCheck class="h-5 w-5" />
-									</span>
-									<div>
-										<h2 class="text-lg font-black tracking-tight text-text">{m.access_role()}</h2>
-										<p class="text-sm font-medium text-text-muted">{m.access_role_description()}</p>
-									</div>
-								</div>
-								{#await data.rolesData}
-									<div class="mt-5 h-10 animate-pulse rounded-xl bg-border/60"></div>
-								{:then rolesResult}
-									{#if rolesResult.loadError}
-										<div class="mt-5"><InlineErrorBanner message={rolesResult.loadError} /></div>
-									{:else}
-										<div class="mt-5 flex flex-col gap-3 sm:flex-row">
-											<select
-												aria-label={m.access_role()}
-												value={roleAssignmentId || employee.role?.id || ''}
-												onchange={(event) => (roleAssignmentId = event.currentTarget.value)}
-												class="min-w-0 flex-1 rounded-xl border border-border bg-bg px-3 py-2 text-sm font-semibold text-text outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-											>
-												<option value="" disabled>{m.select_role()}</option>
-												{#each rolesResult.roles as role (role.id)}
-													<option value={role.id}>{role.role_name}</option>
-												{/each}
-											</select>
-											<Button
-												onclick={() => saveRoleAssignment(employee)}
-												isLoading={assigningRole}
-												disabled={!roleAssignmentId || roleAssignmentId === employee.role?.id}
-												>{m.save()}</Button
-											>
-										</div>
-										{#if roleAssignmentError}<div class="mt-3">
-												<InlineErrorBanner message={roleAssignmentError} />
-											</div>{/if}
-									{/if}
-								{/await}
-							</article>
-						</PermissionGuard>
-					{/if}
-					<article class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-						<div class="flex items-center gap-3">
-							<span
-								class="flex h-11 w-11 items-center justify-center rounded-2xl bg-secondary/10 text-secondary"
-							>
-								<UsersRound class="h-5 w-5" />
-							</span>
-							<div>
-								<h2 class="text-lg font-black tracking-tight text-text">Team snapshot</h2>
-								<p class="text-sm font-medium text-text-muted">
-									Quick context for planning decisions.
-								</p>
-							</div>
-						</div>
-
-						<div class="mt-6 space-y-4">
-							<div class="rounded-2xl bg-border/40 p-4">
-								<div class="flex items-center gap-3 text-sm font-bold text-text">
-									<Building2 class="h-4 w-4 text-brand" />
-									{employee.department_name ?? 'Not assigned'}
-								</div>
-								<p class="mt-2 text-sm font-medium text-text-muted">
-									Primary department assignment
-								</p>
-							</div>
-							<div class="rounded-2xl bg-border/40 p-4">
-								<div class="flex items-center gap-3 text-sm font-bold text-text">
-									<UserRound class="h-4 w-4 text-brand" />
-									{managerName || 'Not assigned'}
-								</div>
-								<p class="mt-2 text-sm font-medium text-text-muted">Direct manager</p>
-							</div>
-							<div class="rounded-2xl bg-border/40 p-4">
-								<div class="flex items-center gap-3 text-sm font-bold text-text">
-									<MapPin class="h-4 w-4 text-brand" />
-									{employee.city}
-								</div>
-								<p class="mt-2 text-sm font-medium text-text-muted">Residential region</p>
-							</div>
-						</div>
-					</article>
-
-					<article class="rounded-3xl border border-border bg-text p-6 text-surface shadow-sm">
-						<div class="flex items-center gap-3">
-							<span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface/10">
-								<Clock3 class="h-5 w-5" />
-							</span>
-							<div>
-								<h2 class="text-lg font-black tracking-tight">Operational notes</h2>
-								<p class="text-sm font-medium text-surface/60">
-									Static placeholders for the final API state.
-								</p>
-							</div>
-						</div>
-
-						<div class="mt-6 grid gap-3">
-							<div class="flex items-center justify-between rounded-2xl bg-surface/10 p-4">
-								<span class="flex items-center gap-2 text-sm font-bold"
-									><CalendarDays class="h-4 w-4" /> Started</span
-								>
-								<span class="text-sm font-black">{formatDate(employee.contract_start_date)}</span>
-							</div>
-							<div class="flex items-center justify-between rounded-2xl bg-surface/10 p-4">
-								<span class="flex items-center gap-2 text-sm font-bold"
-									><Euro class="h-4 w-4" /> Rate</span
-								>
-								<span class="text-sm font-black">{formatCurrency(employee.contract_rate)}</span>
-							</div>
-							<div class="flex items-center justify-between rounded-2xl bg-surface/10 p-4">
-								<span class="flex items-center gap-2 text-sm font-bold"
-									><Phone class="h-4 w-4" /> Work phone</span
-								>
-								<span class="text-sm font-black">{employee.work_phone_number ?? 'Not set'}</span>
-							</div>
-						</div>
-					</article>
-				</aside>
-			</div>
-		{/if}
-	{/await}
-
-	{#if editEmployeeOpen}
-		{#await employeeDataPromise then result}
-			<EditEmployeeForm
-				bind:open={editEmployeeOpen}
-				employee={result.employee}
-				onUpdated={() => invalidate('app:employees:detail')}
-			/>
-		{/await}
-	{/if}
-
-	{#if resetPasswordOpen}
-		{#await employeeDataPromise then result}
-			{#if result.employee}
-				<ResetPasswordModal
-					bind:open={resetPasswordOpen}
-					employeeId={result.employee.id}
-					employeeName={getFullName(result.employee)}
+			{#if canUpdate && editEmployeeOpen}
+				<EditEmployeeForm
+					bind:open={editEmployeeOpen}
+					{employee}
+					onUpdated={() => invalidate('app:employees:detail')}
 				/>
 			{/if}
-		{/await}
-	{/if}
+			{#if canUpdate && resetPasswordOpen}
+				<ResetPasswordModal
+					bind:open={resetPasswordOpen}
+					employeeId={employee.id}
+					employeeName={getFullName(employee)}
+				/>
+			{/if}
+
+			{#if canAssignRole && data.rolesData}
+				<Modal
+					bind:open={roleModalOpen}
+					size="sm"
+					dismissible={!assigningRole}
+					title={employee.role ? m.change_role() : m.assign_role()}
+					description={m.employee_role_description()}
+				>
+					{#await data.rolesData}
+						<div class="h-10 animate-pulse rounded-control bg-border/60"></div>
+					{:then rolesResult}
+						{#if rolesResult.loadError}
+							<InlineErrorBanner message={rolesResult.loadError} />
+						{:else}
+							<Select
+								label={m.access_role()}
+								value={roleAssignmentId}
+								onchange={(value) => (roleAssignmentId = value)}
+								placeholder={m.select_role()}
+								options={rolesResult.roles.map((role: RoleListItem) => ({
+									value: role.id,
+									label: role.role_name
+								}))}
+								error={roleAssignmentError || undefined}
+							/>
+						{/if}
+					{/await}
+					{#snippet footer()}
+						<Button variant="ghost" disabled={assigningRole} onclick={() => (roleModalOpen = false)}
+							>{m.cancel()}</Button
+						>
+						{#await data.rolesData then rolesResult}
+							<Button
+								isLoading={assigningRole}
+								disabled={!roleAssignmentId || roleAssignmentId === employee.role?.id}
+								onclick={() => saveRoleAssignment(employee, rolesResult)}>{m.save()}</Button
+							>
+						{/await}
+					{/snippet}
+				</Modal>
+			{/if}
+		{/if}
+	{/await}
 </section>
