@@ -1,6 +1,5 @@
 <script lang="ts">
 	import {
-		Calendar,
 		ClipboardList,
 		Search,
 		Eye,
@@ -10,13 +9,17 @@
 		Trash2
 	} from 'lucide-svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import DataTable from '$lib/components/ui/DataTable.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
-	import FilterMenu from '$lib/components/ui/FilterMenu.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
+	import SegmentedControl, { type FilterPill } from '$lib/components/ui/SegmentedControl.svelte';
+	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
+	import Input from '$lib/components/ui/Input.svelte';
 	import type { DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import type {
-		IntakeRow as IntakeRowData,
+		IntakeRow,
 		IntakeFilters,
 		IntakesLoadResult,
 		IntakesStatsLoadResult
@@ -32,10 +35,6 @@
 	import { getAuthState } from '$lib/state/auth.svelte';
 	import { getToastState } from '$lib/state/toast.svelte';
 	import { PERMISSIONS } from '$lib/config/permissions';
-
-	type IntakeRow = IntakeRowData & {
-		hasClient: boolean;
-	};
 
 	let { data } = $props<{
 		data: {
@@ -56,7 +55,6 @@
 	const pageSize = $derived.by(() => initial.pageSize);
 
 	const appliedSearch = $derived.by(() => (initial.filters.search ?? '').trim());
-	let searchTerm = $state(initial.filters.search ?? '');
 
 	const auth = getAuthState();
 	const toast = getToastState();
@@ -97,41 +95,29 @@
 		...initial.filters
 	}));
 
-	const careOptions: Array<{ key: keyof IntakeRow; label: string; className: string }> = [
-		{
-			key: 'careProtectedLiving',
-			label: m.protected_living(),
-			className: 'border border-success/25 bg-success/10 text-success'
-		},
-		{
-			key: 'careAssistedIndependentLiving',
-			label: m.assisted_independent_living(),
-			className: 'border border-info/25 bg-info/10 text-info'
-		},
-		{
-			key: 'careRoomTrainingCenter',
-			label: m.room_training_center(),
-			className: 'border border-brand/25 bg-brand/10 text-brand'
-		},
-		{
-			key: 'careAmbulatoryGuidance',
-			label: m.ambulatory_guidance(),
-			className: 'border border-warning/25 bg-warning/10 text-warning'
-		}
+	const careOptions: Array<{ key: keyof IntakeRow; label: string }> = [
+		{ key: 'careProtectedLiving', label: m.protected_living() },
+		{ key: 'careAssistedIndependentLiving', label: m.assisted_independent_living() },
+		{ key: 'careRoomTrainingCenter', label: m.room_training_center() },
+		{ key: 'careAmbulatoryGuidance', label: m.ambulatory_guidance() }
 	];
 
 	const columns: DataTableColumn[] = [
-		{ key: 'client', label: m.client(), headerClass: 'pl-14' },
-		{ key: 'intakeDate', label: m.intake_date() },
-		{ key: 'intakeStatus', label: m.intake_status() },
-		{ key: 'goalAssessment', label: m.goal_assessment() },
-		{ key: 'care', label: m.care_type() },
-		{ key: 'location', label: m.location() },
-		{ key: 'actions', label: '', align: 'right', width: '60px' }
+		{ key: 'client', label: m.client(), headerClass: 'pl-[52px]' },
+		{ key: 'bsn', label: m.bsn(), width: '120px' },
+		{ key: 'intakeDate', label: m.intake_date(), width: '130px' },
+		{ key: 'intakeStatus', label: m.intake_status(), width: '200px' },
+		{ key: 'goalAssessment', label: m.goal_assessment(), width: '150px' },
+		{ key: 'care', label: m.care_type(), width: '200px' },
+		{ key: 'location', label: m.location(), width: '140px' },
+		{ key: 'actions', label: '', align: 'right', width: '84px' }
 	];
 
 	const formatClientName = (row: IntakeRow) =>
 		`${row.clientFirstName} ${row.clientLastName}`.trim();
+
+	const initials = (row: IntakeRow) =>
+		`${row.clientFirstName?.charAt(0) ?? ''}${row.clientLastName?.charAt(0) ?? ''}`.toUpperCase();
 
 	const formatDate = (value?: string | null) => {
 		if (!value) return '—';
@@ -146,47 +132,22 @@
 
 	const getCareTags = (row: IntakeRow) => careOptions.filter((option) => Boolean(row[option.key]));
 
-	const statusStyles: Record<IntakeRow['intakeStatus'], string> = {
-		suitable: 'border-success/25 bg-success/10 text-success',
-		unsuitable: 'border-error/25 bg-error/10 text-error',
-		further_investigation: 'border-warning/25 bg-warning/10 text-warning',
-		possible_palcement_date: 'border-info/25 bg-info/10 text-info',
-		other: 'border-border bg-border/30 text-text-muted'
+	const statusMeta: Record<IntakeRow['intakeStatus'], { label: string; tone: BadgeTone }> = {
+		suitable: { label: m.suitable(), tone: 'success' },
+		unsuitable: { label: m.unsuitable(), tone: 'error' },
+		further_investigation: { label: m.further_investigation(), tone: 'warning' },
+		possible_palcement_date: { label: m.possible_placement_date(), tone: 'info' },
+		other: { label: m.other(), tone: 'neutral' }
 	};
 
-	const statusLabels: Record<IntakeRow['intakeStatus'], string> = {
-		suitable: m.suitable(),
-		unsuitable: m.unsuitable(),
-		further_investigation: m.further_investigation(),
-		possible_palcement_date: m.possible_placement_date(),
-		other: m.other()
-	};
-
-	const statusOptions: Array<{ value: IntakeFilters['status']; label: string }> = [
-		{ value: '', label: m.all() },
-		{ value: 'suitable', label: m.suitable() },
-		{ value: 'unsuitable', label: m.unsuitable() },
-		{ value: 'further_investigation', label: m.further_investigation() },
-		{ value: 'possible_palcement_date', label: m.possible_placement_date() },
-		{ value: 'other', label: m.other() }
+	const statusFilterPills: FilterPill[] = [
+		{ id: '', label: m.all() },
+		{ id: 'suitable', label: m.suitable(), color: 'success' },
+		{ id: 'unsuitable', label: m.unsuitable(), color: 'error' },
+		{ id: 'further_investigation', label: m.further_investigation(), color: 'warning' },
+		{ id: 'possible_palcement_date', label: m.possible_placement_date(), color: 'info' },
+		{ id: 'other', label: m.other(), color: 'neutral' }
 	];
-
-	const filterGroups = $derived([
-		{
-			label: m.status(),
-			items: statusOptions
-				.filter((o) => o.value !== '')
-				.map((o) => ({ key: o.value, label: o.label }))
-		}
-	]);
-
-	const currentDropdownFilters = $derived.by(() => {
-		const state: Record<string, boolean> = {};
-		if (filters.status) {
-			state[filters.status] = true;
-		}
-		return state;
-	});
 
 	const buildQuery = (pageValue: number, nextFilters: IntakeFilters) => {
 		const params = new SvelteURLSearchParams();
@@ -206,7 +167,7 @@
 	const updateQuery = (pageValue: number, nextFilters: IntakeFilters) => {
 		const nextQuery = buildQuery(pageValue, nextFilters);
 		if (page.url.searchParams.toString() === nextQuery) return;
-		const nextHref = `${resolve('/(app)/intakes')}?${nextQuery}`;
+		const nextHref = `${localizeHref(resolve('/(app)/intakes'))}?${nextQuery}`;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- route is resolved above; only query params are composed dynamically.
 		goto(nextHref, {
 			replaceState: true,
@@ -215,24 +176,12 @@
 		});
 	};
 
-	const viewIntake = (id: string) => goto(resolve('/(app)/intakes/[id]', { id }));
+	const intakeHref = (id: string) => localizeHref(resolve('/(app)/intakes/[id]', { id }));
 
-	const handleFilterUpdate = (newState: Record<string, boolean | string | number | undefined>) => {
-		const activeKeys = Object.entries(newState)
-			.filter(([, v]) => Boolean(v))
-			.map(([k]) => k);
-
-		let newStatus: IntakeFilters['status'] = '';
-
-		if (activeKeys.length === 1) {
-			newStatus = activeKeys[0] as IntakeFilters['status'];
-		} else if (activeKeys.length > 1) {
-			const currentStatus = filters.status;
-			const newItem = activeKeys.find((k) => k !== currentStatus);
-			newStatus = (newItem || activeKeys[activeKeys.length - 1]) as IntakeFilters['status'];
-		}
-
-		setFilters({ ...filters, status: newStatus });
+	const viewIntake = (id: string) => {
+		// intakeHref() is built with resolve() and then localized.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(intakeHref(id));
 	};
 
 	const applySearch = (value: string) => {
@@ -244,91 +193,74 @@
 	<title>{m.intake_page_title()}</title>
 </svelte:head>
 
-{#snippet tableFilters()}
-	<div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-		<div class="relative w-full sm:w-auto">
-			<Search
-				class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
-			/>
-			<input
-				type="text"
+{#snippet tableToolbar()}
+	<div class="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+		<SegmentedControl
+			pills={statusFilterPills}
+			activeId={filters.status}
+			onSelect={(id) => setFilters({ ...filters, status: id as IntakeFilters['status'] })}
+		/>
+
+		<div class="w-full sm:w-60">
+			<Input
+				type="search"
+				class="pl-9"
 				placeholder={m.search_intakes_placeholder()}
-				value={searchTerm}
-				class="h-9 w-full rounded-xl border border-border bg-surface pr-3 pl-9 text-sm font-medium text-text placeholder:text-text-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-64"
-				oninput={(e) => (searchTerm = e.currentTarget.value)}
+				aria-label={m.search_intakes_placeholder()}
+				value={appliedSearch}
 				onkeydown={(event) => {
 					if (event.key === 'Enter') {
 						applySearch((event.currentTarget as HTMLInputElement).value);
 					}
 				}}
 				onblur={(event) => applySearch((event.currentTarget as HTMLInputElement).value)}
-			/>
+			>
+				<Search
+					class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
+					aria-hidden="true"
+				/>
+			</Input>
 		</div>
-
-		<FilterMenu
-			filters={currentDropdownFilters}
-			groups={filterGroups}
-			onUpdate={handleFilterUpdate}
-			onClear={() => setFilters({ ...filters, status: '' })}
-			title={m.filter_by_status()}
-			buttonLabel={m.status()}
-		/>
 	</div>
 {/snippet}
 
 {#snippet clientCell(row: IntakeRow)}
-	<div class="flex items-center gap-3">
-		<div
-			class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand ring-1 ring-brand/20"
+	<div class="flex items-center gap-2.5">
+		<span
+			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-semibold text-brand"
+			aria-hidden="true"
 		>
-			<ClipboardList class="h-5 w-5" />
-		</div>
-		<div>
-			<div class="flex items-center gap-2">
-				<p class="text-sm font-semibold text-text">{formatClientName(row)}</p>
-				{#if row.hasClient}
-					<span
-						class="rounded-full bg-success/10 px-1.5 py-0.5 text-[10px] font-bold text-success ring-1 ring-success/20"
-					>
-						{m.converted()}
-					</span>
-				{/if}
-			</div>
-			<p class="text-xs text-text-subtle">{m.bsn()} {row.clientBsnNumber}</p>
-		</div>
+			{initials(row)}
+		</span>
+		<span class="truncate font-medium whitespace-nowrap text-text">{formatClientName(row)}</span>
+		{#if row.hasClient}
+			<Badge tone="success">{m.converted()}</Badge>
+		{/if}
 	</div>
+{/snippet}
+
+{#snippet bsnCell(row: IntakeRow)}
+	<span class="whitespace-nowrap text-text tabular-nums">{row.clientBsnNumber || '—'}</span>
 {/snippet}
 
 {#snippet intakeDateCell(row: IntakeRow)}
-	<div class="flex items-center gap-2 text-sm text-text-muted">
-		<Calendar class="h-4 w-4 text-text-subtle" />
-		<span>{formatDate(row.intakeDate)}</span>
-	</div>
+	<span class="whitespace-nowrap text-text tabular-nums">{formatDate(row.intakeDate)}</span>
 {/snippet}
 
 {#snippet intakeStatusCell(row: IntakeRow)}
-	<span
-		class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold {statusStyles[
-			row.intakeStatus
-		]}"
-	>
-		{statusLabels[row.intakeStatus]}
-	</span>
+	{@const meta = statusMeta[row.intakeStatus]}
+	<Badge tone={meta.tone} dot>{meta.label}</Badge>
 {/snippet}
 
 {#snippet goalAssessmentCell(row: IntakeRow)}
 	{#if row.goalAssessmentStatus === 'done'}
-		<span
-			class="inline-flex items-center rounded-full border border-success/25 bg-success/10 px-2.5 py-1 text-xs font-semibold text-success"
-		>
-			<CheckCircle class="mr-1.5 h-3.5 w-3.5" />
+		<span class="inline-flex items-center gap-1.5 whitespace-nowrap text-success-strong">
+			<CheckCircle class="h-3.5 w-3.5" aria-hidden="true" />
 			{m.done()}
 		</span>
 	{:else}
-		<span
-			class="inline-flex items-center rounded-full border border-warning/25 bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning"
-		>
-			<Clock class="mr-1.5 h-3.5 w-3.5" />
+		<span class="inline-flex items-center gap-1.5 whitespace-nowrap text-text-muted">
+			<Clock class="h-3.5 w-3.5" aria-hidden="true" />
 			{m.pending()}
 		</span>
 	{/if}
@@ -336,26 +268,22 @@
 
 {#snippet careCell(row: IntakeRow)}
 	{@const tags = getCareTags(row)}
-	<div class="flex flex-wrap gap-2">
-		{#if tags.length === 0}
-			<span class="text-xs text-text-subtle">—</span>
-		{:else}
-			{#each tags as tag (tag.key)}
-				<span
-					class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold {tag.className}"
-				>
-					{tag.label}
-				</span>
-			{/each}
-		{/if}
-	</div>
+	{#if tags.length === 0}
+		<span class="text-text-subtle">—</span>
+	{:else}
+		<span class="whitespace-nowrap text-text">
+			{tags.map((tag) => tag.label).join(', ')}
+		</span>
+	{/if}
 {/snippet}
 
 {#snippet locationCell(row: IntakeRow)}
-	<div class="space-y-1">
-		<span class="text-sm font-medium text-text-muted">{row.assignedLocationCity}</span>
-		<span class="block text-xs text-text-subtle">{row.assignedLocationAddress}</span>
-	</div>
+	<span
+		class="whitespace-nowrap text-text"
+		title={row.assignedLocationAddress !== '—' ? row.assignedLocationAddress : undefined}
+	>
+		{row.assignedLocationCity}
+	</span>
 {/snippet}
 
 {#snippet actionsCell(row: IntakeRow)}
@@ -369,15 +297,17 @@
 			: 'Delete intake form'}
 
 	<div class="flex justify-end gap-1">
-		<button
-			type="button"
-			onclick={() => viewIntake(row.id)}
-			class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition hover:bg-border/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none"
+		<!-- intakeHref() uses resolve(); the rule does not see through the helper. -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -->
+		<a
+			href={intakeHref(row.id)}
+			class="flex h-7 w-7 items-center justify-center rounded-control text-text-subtle transition hover:bg-bg hover:text-text"
 			aria-label={m.view_intake()}
 			title={m.view_intake()}
 		>
 			<Eye class="h-4 w-4" />
-		</button>
+		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
 		<Tooltip content={deleteTooltip}>
 			<button
@@ -391,7 +321,7 @@
 						showDeleteModal = true;
 					}
 				}}
-				class="flex h-8 w-8 items-center justify-center rounded-lg transition {isDisabled
+				class="flex h-7 w-7 items-center justify-center rounded-control transition {isDisabled
 					? 'cursor-not-allowed text-text-subtle opacity-40'
 					: 'text-text-subtle hover:bg-error/10 hover:text-error'}"
 				aria-label={deleteTooltip}
@@ -402,36 +332,25 @@
 	</div>
 {/snippet}
 
-<section class="space-y-6">
-	<header
-		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
-	>
-		<div
-			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-brand/10 to-info/10 blur-2xl"
-		></div>
-		<div class="relative flex flex-wrap items-start justify-between gap-6">
-			<div class="space-y-3">
-				<div class="flex items-center gap-3 text-sm font-semibold text-brand">
-					<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10">
-						<ClipboardCheck class="h-5 w-5" />
-					</span>
-					<span>{m.care_coordination()}</span>
-				</div>
-				<h1 class="text-3xl font-bold tracking-tighter text-text">{m.intake_management()}</h1>
-				<p class="max-w-2xl text-sm font-medium text-text-muted">
-					{m.intake_management_description()}
-				</p>
-			</div>
-		</div>
-	</header>
+{#snippet statSkeleton()}
+	<div class="rounded-card border border-border bg-surface px-4 py-3 shadow-sm" aria-busy="true">
+		<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-6 w-12 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-3 w-32 animate-pulse rounded bg-border/70"></div>
+	</div>
+{/snippet}
+
+<section class="space-y-5">
+	<PageHeader
+		title={m.intake_management()}
+		description={m.intake_management_description()}
+		icon={ClipboardCheck}
+	/>
 
 	{#await intakesDataPromise}
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-			{#each [1, 2, 3] as _ (_)}
-				<div class="rounded-3xl border border-border bg-surface p-5 shadow-sm" aria-busy="true">
-					<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
-					<div class="mt-3 h-8 w-16 animate-pulse rounded bg-border/70"></div>
-				</div>
+			{#each [1, 2, 3] as i (i)}
+				{@render statSkeleton()}
 			{/each}
 		</div>
 
@@ -448,11 +367,11 @@
 			}}
 			onRowClick={(row) => viewIntake(row.id)}
 			rowKey="id"
-			title={m.intake()}
-			description={m.intake_management_description()}
-			toolbar={tableFilters}
+			caption={m.intake()}
+			toolbar={tableToolbar}
 			cells={{
 				client: clientCell,
+				bsn: bsnCell,
 				intakeDate: intakeDateCell,
 				intakeStatus: intakeStatusCell,
 				goalAssessment: goalAssessmentCell,
@@ -467,6 +386,16 @@
 				message={intakesData.loadError}
 				onRetry={() => invalidate('app:intakes:list')}
 			/>
+		{:else}
+			<!-- One error banner per page: the stats error only shows when the list itself loaded. -->
+			{#await statsDataPromise then statsData}
+				{#if statsData.loadError}
+					<InlineErrorBanner
+						message={statsData.loadError}
+						onRetry={() => invalidate('app:intakes:stats')}
+					/>
+				{/if}
+			{/await}
 		{/if}
 
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -478,29 +407,10 @@
 			/>
 
 			{#await statsDataPromise}
-				<StatCard
-					label={m.further_investigation()}
-					value="—"
-					description={m.global_total_scope()}
-					icon={Search}
-					color="amber"
-				/>
-				<StatCard
-					label={m.without_goals()}
-					value="—"
-					description={m.global_total_scope()}
-					icon={Clock}
-					color="rose"
-				/>
+				{#each [1, 2] as i (i)}
+					{@render statSkeleton()}
+				{/each}
 			{:then statsData}
-				{#if statsData.loadError}
-					<div class="sm:col-span-2 xl:col-span-2">
-						<InlineErrorBanner
-							message={statsData.loadError}
-							onRetry={() => invalidate('app:intakes:stats')}
-						/>
-					</div>
-				{/if}
 				<StatCard
 					label={m.further_investigation()}
 					value={statsData.stats.furtherInvestigation}
@@ -530,11 +440,11 @@
 			}}
 			onRowClick={(row) => viewIntake(row.id)}
 			rowKey="id"
-			title={m.intake()}
-			description={m.intake_management_description()}
-			toolbar={tableFilters}
+			caption={m.intake()}
+			toolbar={tableToolbar}
 			cells={{
 				client: clientCell,
+				bsn: bsnCell,
 				intakeDate: intakeDateCell,
 				intakeStatus: intakeStatusCell,
 				goalAssessment: goalAssessmentCell,
@@ -555,7 +465,7 @@
 			deletingRow = null;
 		}
 	}}
-	title="Delete Intake Form"
+	title="Delete intake form"
 >
 	<div class="space-y-4">
 		<p class="text-sm font-medium text-text-muted">

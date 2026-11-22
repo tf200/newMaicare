@@ -1,26 +1,19 @@
 <script lang="ts">
-	import {
-		FileText,
-		Users,
-		Calendar,
-		Eye,
-		Search,
-		Clock,
-		CheckCircle2,
-		XCircle,
-		Timer,
-		SquareMinus,
-		Plus
-	} from 'lucide-svelte';
+	import { FileText, Eye, Search, Clock, CheckCircle2, Timer, Plus } from 'lucide-svelte';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
+	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import FilterMenu from '$lib/components/ui/FilterMenu.svelte';
+	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
+	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
+	import Input from '$lib/components/ui/Input.svelte';
+	import SegmentedControl, { type FilterPill } from '$lib/components/ui/SegmentedControl.svelte';
 	import CreateContractForm from '$lib/components/forms/CreateContractForm.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
@@ -131,44 +124,33 @@
 	];
 
 	const columns: DataTableColumn[] = [
-		{ key: 'client', label: m.client(), headerClass: 'pl-14' },
-		{ key: 'care', label: m.care(), width: '300px' },
-		{ key: 'financing', label: m.financing(), width: '150px' },
-		{ key: 'period', label: m.period(), width: '200px' },
-		{ key: 'status', label: m.status(), width: '140px' },
-		{ key: 'actions', label: '', align: 'right', width: '80px' }
+		{ key: 'client', label: m.client(), headerClass: 'pl-[52px]' },
+		{ key: 'fileNumber', label: m.file_number_label(), width: '110px' },
+		{ key: 'care', label: m.care() },
+		{ key: 'careType', label: m.care_type(), width: '130px' },
+		{ key: 'sender', label: m.sender(), width: '180px' },
+		{ key: 'financing', label: m.financing(), width: '110px' },
+		{ key: 'period', label: m.period(), width: '230px' },
+		{ key: 'status', label: m.status(), width: '130px' },
+		{ key: 'actions', label: '', align: 'right', width: '52px' }
 	];
 
-	const statusMeta: Record<
-		ContractStatus,
-		{ label: string; className: string; icon: typeof CheckCircle2 }
-	> = {
-		approved: {
-			label: m.approved(),
-			className: 'border border-success-strong/30 bg-success/15 text-success-strong',
-			icon: CheckCircle2
-		},
-		draft: {
-			label: m.draft(),
-			className: 'border border-warning-strong/30 bg-warning/15 text-warning-strong',
-			icon: Timer
-		},
-		terminated: {
-			label: m.terminated(),
-			className: 'border border-error-strong/30 bg-error/15 text-error-strong',
-			icon: XCircle
-		},
-		stopped: {
-			label: m.stopped(),
-			className: 'border border-info-strong/30 bg-info/15 text-info-strong',
-			icon: SquareMinus
-		},
-		expired: {
-			label: m.expired(),
-			className: 'border border-border bg-bg text-text-muted',
-			icon: Clock
-		}
+	const statusMeta: Record<ContractStatus, { label: string; tone: BadgeTone }> = {
+		approved: { label: m.approved(), tone: 'success' },
+		draft: { label: m.draft(), tone: 'warning' },
+		terminated: { label: m.terminated(), tone: 'error' },
+		stopped: { label: m.stopped(), tone: 'info' },
+		expired: { label: m.expired(), tone: 'neutral' }
 	};
+
+	const financingOptionPills: FilterPill[] = [
+		{ id: '', label: m.all() },
+		{ id: 'ZIN', label: 'ZIN' },
+		{ id: 'PGB', label: 'PGB' }
+	];
+
+	const initials = (row: ContractsRow) =>
+		`${row.clientFirstName?.charAt(0) ?? ''}${row.clientLastName?.charAt(0) ?? ''}`.toUpperCase();
 
 	const formatDate = (date: string) =>
 		new Intl.DateTimeFormat(getLocale() === 'nl' ? 'nl-NL' : 'en-GB', {
@@ -210,7 +192,10 @@
 	const updateQuery = (pageValue: number, filters: ContractsFilters) => {
 		const nextQuery = buildQuery(pageValue, filters);
 		if (page.url.searchParams.toString() === nextQuery) return;
-		goto(resolve(`/(app)/contracts?${nextQuery}`), {
+		const pathname = localizeHref(resolve('/(app)/contracts'));
+		// The pathname is already produced by resolve() and then localized.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(`${pathname}?${nextQuery}`, {
 			replaceState: true,
 			keepFocus: true,
 			noScroll: true
@@ -273,8 +258,12 @@
 	};
 
 	const refreshContracts = () => invalidate('app:contracts:list');
-	const openContract = (row: ContractsRow) =>
-		goto(resolve('/(app)/contracts/[id]', { id: row.id }));
+	const contractHref = (id: string) => localizeHref(resolve('/(app)/contracts/[id]', { id }));
+	const openContract = (row: ContractsRow) => {
+		// contractHref() is built with resolve() and then localized.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(contractHref(row.id));
+	};
 	const careTypeLabel = (careType: ContractCareType) =>
 		careType === 'ambulante' ? m.ambulante() : m.accommodation();
 </script>
@@ -283,188 +272,151 @@
 	<title>{m.contracts_page_title()}</title>
 </svelte:head>
 
-{#snippet tableFilters()}
-	<div class="flex flex-wrap items-center gap-4">
-		<div class="relative w-full sm:w-64">
-			<Search
-				class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
-				aria-hidden="true"
-			/>
-			<input
-				type="search"
-				class="h-9 w-full rounded-xl border border-border bg-surface pr-3 pl-9 text-sm font-medium text-text placeholder:text-text-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
-				placeholder={m.search_contracts_placeholder()}
-				value={appliedSearch}
-				onkeydown={(event) => {
-					if (event.key === 'Enter') {
-						applySearch((event.currentTarget as HTMLInputElement).value);
-					}
-				}}
-				onblur={(event) => applySearch((event.currentTarget as HTMLInputElement).value)}
-			/>
-		</div>
-
-		<FilterMenu
-			filters={activeFilters}
-			groups={filterGroups}
-			title={m.contract_filters()}
-			buttonLabel={m.filters()}
-			clearLabel={m.clear_all()}
-			onUpdate={handleFilterUpdate}
-			onClear={clearFilters}
+{#snippet tableToolbar()}
+	<div class="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+		<SegmentedControl
+			pills={financingOptionPills}
+			activeId={appliedFinancingOption[0] ?? ''}
+			onSelect={(id) => applyFinancingOption(id as ContractFinancingOption | '')}
 		/>
 
-		<div class="hidden h-6 w-px bg-border sm:block"></div>
+		<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+			<div class="w-full sm:w-60">
+				<Input
+					type="search"
+					class="pl-9"
+					placeholder={m.search_contracts_placeholder()}
+					aria-label={m.search_contracts_placeholder()}
+					value={appliedSearch}
+					onkeydown={(event) => {
+						if (event.key === 'Enter') {
+							applySearch((event.currentTarget as HTMLInputElement).value);
+						}
+					}}
+					onblur={(event) => applySearch((event.currentTarget as HTMLInputElement).value)}
+				>
+					<Search
+						class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
+						aria-hidden="true"
+					/>
+				</Input>
+			</div>
 
-		<div class="flex flex-wrap items-center gap-2">
-			<button
-				type="button"
-				onclick={() => applyFinancingOption('')}
-				class="h-9 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none {appliedFinancingOption.length ===
-				0
-					? 'bg-btn-primary-bg text-btn-primary-text shadow-sm'
-					: 'border border-border text-text-muted hover:bg-border/30 hover:text-text'}"
-			>
-				{m.all()}
-			</button>
-			<button
-				type="button"
-				onclick={() => applyFinancingOption('ZIN')}
-				class="h-9 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none {appliedFinancingOption[0] ===
-				'ZIN'
-					? 'bg-btn-primary-bg text-btn-primary-text shadow-sm'
-					: 'border border-border text-text-muted hover:bg-border/30 hover:text-text'}"
-			>
-				ZIN
-			</button>
-			<button
-				type="button"
-				onclick={() => applyFinancingOption('PGB')}
-				class="h-9 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none {appliedFinancingOption[0] ===
-				'PGB'
-					? 'bg-btn-primary-bg text-btn-primary-text shadow-sm'
-					: 'border border-border text-text-muted hover:bg-border/30 hover:text-text'}"
-			>
-				PGB
-			</button>
+			<FilterMenu
+				filters={activeFilters}
+				groups={filterGroups}
+				title={m.contract_filters()}
+				buttonLabel={m.filters()}
+				clearLabel={m.clear_all()}
+				onUpdate={handleFilterUpdate}
+				onClear={clearFilters}
+			/>
 		</div>
 	</div>
 {/snippet}
 
 {#snippet clientCell(row: ContractsRow)}
-	<div class="flex items-center gap-3">
-		<div
-			class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand ring-1 ring-brand/20"
+	<div class="flex items-center gap-2.5">
+		<span
+			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-semibold text-brand"
+			aria-hidden="true"
 		>
-			<Users class="h-5 w-5" />
-		</div>
-		<div>
-			<p class="text-sm font-semibold text-text">{row.clientFirstName} {row.clientLastName}</p>
-			<p class="text-xs font-medium text-text-muted">
-				{m.file_number_label()}: {row.clientFileNumber || '—'}
-			</p>
-		</div>
+			{initials(row)}
+		</span>
+		<span class="truncate font-medium whitespace-nowrap text-text">
+			{row.clientFirstName}
+			{row.clientLastName}
+		</span>
 	</div>
+{/snippet}
+
+{#snippet fileNumberCell(row: ContractsRow)}
+	<span class="whitespace-nowrap text-text tabular-nums">{row.clientFileNumber || '—'}</span>
 {/snippet}
 
 {#snippet careCell(row: ContractsRow)}
-	<div class="space-y-1">
-		<p class="text-sm font-semibold text-text">{row.careName}</p>
-		<p class="text-xs font-medium text-text-muted">
-			{careTypeLabel(row.careType)} - {row.senderName}
-		</p>
-	</div>
+	<span class="whitespace-nowrap text-text">{row.careName}</span>
+{/snippet}
+
+{#snippet careTypeCell(row: ContractsRow)}
+	<span class="whitespace-nowrap text-text">{careTypeLabel(row.careType)}</span>
+{/snippet}
+
+{#snippet senderCell(row: ContractsRow)}
+	<span class="block max-w-[180px] truncate whitespace-nowrap text-text" title={row.senderName}>
+		{row.senderName || '—'}
+	</span>
 {/snippet}
 
 {#snippet financingCell(row: ContractsRow)}
-	<div>
-		<p class="text-sm font-bold text-text">{row.financingAct}</p>
-		<p class="text-xs font-semibold text-text-muted">{row.financingOption}</p>
-	</div>
+	<span class="whitespace-nowrap text-text">
+		{row.financingAct}
+		<span class="text-text-muted">· {row.financingOption}</span>
+	</span>
 {/snippet}
 
 {#snippet periodCell(row: ContractsRow)}
-	<div class="space-y-1">
-		<div class="flex items-center gap-2 text-sm font-semibold text-text">
-			<Calendar class="h-4 w-4 text-text-muted" />
-			<span>{formatDate(row.endDate)}</span>
-		</div>
+	<span class="whitespace-nowrap tabular-nums">
+		<span class="text-text">{formatDate(row.endDate)}</span>
 		{#if row.daysLeft >= 0}
-			<p class="text-xs font-semibold text-success-strong">
-				{m.days_left({ days: row.daysLeft })}
-			</p>
+			<span class="text-text-muted">· {m.days_left({ days: row.daysLeft })}</span>
 		{:else}
-			<p class="text-xs font-semibold text-error-strong">
-				{m.expired_days_ago({ days: -row.daysLeft })}
-			</p>
+			<span class="font-medium text-error-strong">
+				· {m.expired_days_ago({ days: -row.daysLeft })}
+			</span>
 		{/if}
-	</div>
+	</span>
 {/snippet}
 
 {#snippet actionsCell(row: ContractsRow)}
 	<div class="flex justify-end">
+		<!-- contractHref() uses resolve(); the rule does not see through the helper. -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -->
 		<a
-			href={resolve('/(app)/contracts/[id]', { id: row.id })}
-			class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition-colors hover:bg-border/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+			href={contractHref(row.id)}
+			class="flex h-7 w-7 items-center justify-center rounded-control text-text-subtle transition hover:bg-bg hover:text-text"
 			title={m.view_details()}
 			aria-label={m.view_details()}
 		>
 			<Eye class="h-4 w-4" />
 		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	</div>
 {/snippet}
 
 {#snippet statusCell(row: ContractsRow)}
 	{@const meta = statusMeta[row.status]}
-	<span
-		class="inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold {meta.className}"
-	>
-		<meta.icon class="h-3.5 w-3.5" />
-		{meta.label}
-	</span>
+	<Badge tone={meta.tone} dot>{meta.label}</Badge>
 {/snippet}
 
-<section class="space-y-6">
-	<header
-		class="relative overflow-hidden rounded-3xl border border-border bg-surface p-6 shadow-sm"
-	>
-		<div
-			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-brand/10 blur-2xl"
-		></div>
-		<div class="relative flex flex-wrap items-start justify-between gap-6">
-			<div class="space-y-3">
-				<div class="flex items-center gap-3 text-sm font-semibold text-brand">
-					<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10">
-						<FileText class="h-5 w-5" />
-					</span>
-					<span>{m.care_coordination()}</span>
-				</div>
-				<h1 class="text-2xl font-bold tracking-tight text-text">{m.contracts()}</h1>
-				<p class="max-w-2xl text-sm font-medium text-text-muted">
-					{m.contracts_page_description()}
-				</p>
-			</div>
+{#snippet statSkeleton()}
+	<div class="rounded-card border border-border bg-surface px-4 py-3 shadow-sm" aria-busy="true">
+		<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-6 w-12 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-3 w-32 animate-pulse rounded bg-border/70"></div>
+	</div>
+{/snippet}
 
+<section class="space-y-5">
+	<PageHeader title={m.contracts()} description={m.contracts_page_description()} icon={FileText}>
+		{#snippet actions()}
 			<PermissionGuard permission={PERMISSIONS.CONTRACT.CREATE}>
 				<Button class="gap-2" onclick={() => (showCreateContract = true)}>
 					<Plus class="h-4 w-4" />
 					{m.create_contract()}
 				</Button>
 			</PermissionGuard>
-		</div>
-	</header>
+		{/snippet}
+	</PageHeader>
 
 	<PermissionGuard permission={PERMISSIONS.CONTRACT.CREATE}>
 		<CreateContractForm bind:open={showCreateContract} onCreated={refreshContracts} />
 	</PermissionGuard>
 
 	{#await contractsDataPromise}
-		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
-			{#each Array.from({ length: 4 }, (_, index) => index) as index (index)}
-				<div class="rounded-3xl border border-border bg-surface p-5 shadow-sm">
-					<div class="h-3 w-28 animate-pulse rounded bg-border/70"></div>
-					<div class="mt-3 h-8 w-16 animate-pulse rounded bg-border/70"></div>
-				</div>
+		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+			{#each [1, 2, 3, 4] as i (i)}
+				{@render statSkeleton()}
 			{/each}
 		</div>
 
@@ -480,12 +432,14 @@
 				onPageChange: (nextPage) => updateQuery(nextPage, initial.filters)
 			}}
 			rowKey="id"
-			title={m.contracts()}
-			description={m.contracts_table_description()}
-			toolbar={tableFilters}
+			caption={m.contracts()}
+			toolbar={tableToolbar}
 			cells={{
 				client: clientCell,
+				fileNumber: fileNumberCell,
 				care: careCell,
+				careType: careTypeCell,
+				sender: senderCell,
 				financing: financingCell,
 				period: periodCell,
 				status: statusCell,
@@ -493,7 +447,9 @@
 			}}
 		/>
 	{:then contractsData}
-		{#if !contractsData.loadError}
+		{#if contractsData.loadError}
+			<InlineErrorBanner message={contractsData.loadError} onRetry={refreshContracts} />
+		{:else}
 			<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 				<StatCard
 					label={m.total_contracts()}
@@ -536,15 +492,15 @@
 				onPageChange: (nextPage) => updateQuery(nextPage, initial.filters)
 			}}
 			rowKey="id"
-			title={m.contracts()}
-			description={m.contracts_table_description()}
-			toolbar={tableFilters}
-			error={contractsData.loadError ?? undefined}
-			onRetry={refreshContracts}
+			caption={m.contracts()}
+			toolbar={tableToolbar}
 			onRowClick={openContract}
 			cells={{
 				client: clientCell,
+				fileNumber: fileNumberCell,
 				care: careCell,
+				careType: careTypeCell,
+				sender: senderCell,
 				financing: financingCell,
 				period: periodCell,
 				status: statusCell,

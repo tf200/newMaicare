@@ -1,6 +1,5 @@
 <script lang="ts">
 	import {
-		Calendar,
 		ClipboardList,
 		ShieldAlert,
 		Search,
@@ -12,12 +11,16 @@
 		Trash2
 	} from 'lucide-svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import DataTable from '$lib/components/ui/DataTable.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import type { DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import Filters from '$lib/components/ui/FilterMenu.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
 	import SegmentedControl, { type FilterPill } from '$lib/components/ui/SegmentedControl.svelte';
+	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
+	import Input from '$lib/components/ui/Input.svelte';
 	import type {
 		RegistrationCountsLoadResult,
 		RegistrationRow,
@@ -28,7 +31,6 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
-	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import { PERMISSIONS } from '$lib/config/permissions';
 	import Tooltip from '$lib/components/ui/Tooltip.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
@@ -142,78 +144,55 @@
 		...initial.filters
 	}));
 
-	const careOptions: Array<{ key: keyof RegistrationRow; label: string; className: string }> = [
-		{
-			key: 'careProtectedLiving',
-			label: m.protected_living(),
-			className: 'bg-emerald-600 text-white border border-emerald-700/60'
-		},
-		{
-			key: 'careAssistedIndependentLiving',
-			label: m.assisted_independent_living(),
-			className: 'bg-blue-600 text-white border border-blue-700/60'
-		},
-		{
-			key: 'careRoomTrainingCenter',
-			label: m.room_training_center(),
-			className: 'bg-purple-600 text-white border border-purple-700/60'
-		},
-		{
-			key: 'careAmbulatoryGuidance',
-			label: m.ambulatory_guidance(),
-			className: 'bg-amber-500 text-white border border-amber-600/60'
-		}
+	const careOptions: Array<{ key: keyof RegistrationRow; label: string }> = [
+		{ key: 'careProtectedLiving', label: m.protected_living() },
+		{ key: 'careAssistedIndependentLiving', label: m.assisted_independent_living() },
+		{ key: 'careRoomTrainingCenter', label: m.room_training_center() },
+		{ key: 'careAmbulatoryGuidance', label: m.ambulatory_guidance() }
 	];
 
 	const registrationFilterPills: FilterPill[] = [
 		{ id: '', label: m.all() },
-		{ id: 'pending', label: m.pending(), color: 'amber' },
-		{ id: 'processed', label: m.processed(), color: 'emerald' },
-		{ id: 'rejected', label: m.rejected(), color: 'rose' }
+		{ id: 'pending', label: m.pending(), color: 'warning' },
+		{ id: 'processed', label: m.processed(), color: 'success' },
+		{ id: 'rejected', label: m.rejected(), color: 'error' }
 	];
 
-	const statusMeta: Record<RegistrationRow['formStatus'], { label: string; className: string }> = {
-		pending: {
-			label: m.pending(),
-			className: 'bg-secondary text-white border border-secondary/70 shadow-sm shadow-secondary/30'
-		},
-		processed: {
-			label: m.processed(),
-			className:
-				'bg-emerald-600 text-white border border-emerald-700/60 shadow-sm shadow-emerald-700/30'
-		},
-		rejected: {
-			label: m.rejected(),
-			className: 'bg-rose-600 text-white border border-rose-700/60 shadow-sm shadow-rose-700/30'
-		}
+	const statusMeta: Record<RegistrationRow['formStatus'], { label: string; tone: BadgeTone }> = {
+		pending: { label: m.pending(), tone: 'warning' },
+		processed: { label: m.processed(), tone: 'success' },
+		rejected: { label: m.rejected(), tone: 'error' }
 	};
 
 	const getStatusMeta = (status: string) =>
 		statusMeta[status as RegistrationRow['formStatus']] ?? {
 			label: status || m.unknown(),
-			className: 'bg-border text-text-muted border border-border'
+			tone: 'neutral' as BadgeTone
 		};
 
+	// Risk count: red from 4 risks, amber from 2, otherwise muted.
 	const riskTone = (risk: number) => {
-		if (risk >= 4)
-			return 'bg-rose-600 text-white border border-rose-700/60 shadow-sm shadow-rose-700/30';
-		if (risk >= 2)
-			return 'bg-amber-500 text-white border border-amber-600/60 shadow-sm shadow-amber-600/30';
-		return 'bg-border text-text-muted border border-border';
+		if (risk >= 4) return 'font-medium text-error-strong';
+		if (risk >= 2) return 'font-medium text-warning-strong';
+		return 'text-text-muted';
 	};
 
 	const columns: DataTableColumn[] = [
-		{ key: 'client', label: m.client(), headerClass: 'pl-14' },
-		{ key: 'referrer', label: m.referrer() },
-		{ key: 'care', label: m.care_type() },
-		{ key: 'risk', label: m.risk(), align: 'center', width: '90px' },
+		{ key: 'client', label: m.client(), headerClass: 'pl-[52px]' },
+		{ key: 'bsn', label: m.bsn(), width: '120px' },
+		{ key: 'referrer', label: m.referrer(), width: '180px' },
+		{ key: 'care', label: m.care_type(), width: '220px' },
+		{ key: 'risk', label: m.risk(), width: '80px', numeric: true },
 		{ key: 'status', label: m.status(), width: '130px' },
-		{ key: 'submitted', label: m.submitted(), width: '180px' },
-		{ key: 'actions', label: '', align: 'right', width: '60px' }
+		{ key: 'submitted', label: m.submitted(), width: '130px' },
+		{ key: 'actions', label: '', align: 'right', width: '84px' }
 	];
 
 	const formatClientName = (row: RegistrationRow) =>
 		`${row.clientFirstName} ${row.clientLastName}`.trim();
+
+	const initials = (row: RegistrationRow) =>
+		`${row.clientFirstName?.charAt(0) ?? ''}${row.clientLastName?.charAt(0) ?? ''}`.toUpperCase();
 
 	const formatReferrer = (row: RegistrationRow) =>
 		`${row.referrerFirstName} ${row.referrerLastName}`.trim();
@@ -265,7 +244,10 @@
 	const updateQuery = (pageValue: number, nextFilters: RegistrationFilters) => {
 		const nextQuery = buildQuery(pageValue, nextFilters);
 		if (page.url.searchParams.toString() === nextQuery) return;
-		goto(resolve(`/(app)/registrations?${nextQuery}`), {
+		const pathname = localizeHref(resolve('/(app)/registrations'));
+		// The pathname is already produced by resolve() and then localized.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(`${pathname}?${nextQuery}`, {
 			replaceState: true,
 			keepFocus: true,
 			noScroll: true
@@ -282,43 +264,53 @@
 		updateQuery(1, { ...defaultFilters });
 	};
 
-	const registrationHref = (id: string) => resolve('/(app)/registrations/[id]', { id });
+	const registrationHref = (id: string) =>
+		localizeHref(resolve('/(app)/registrations/[id]', { id }));
+
+	const openRegistration = (row: RegistrationRow) => {
+		// registrationHref() is built with resolve() and then localized.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(registrationHref(row.id));
+	};
 </script>
 
-{#snippet tableFilters()}
-	<div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-		<div class="relative w-full sm:w-auto">
-			<Search
-				class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
-			/>
-			<input
-				type="text"
-				placeholder={m.search_registrations()}
-				bind:value={searchTerm}
-				class="h-9 w-full rounded-xl border border-border bg-surface pr-3 pl-9 text-sm font-medium text-text placeholder:text-text-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-48 lg:w-56"
-				onkeydown={(event) => {
-					if (event.key === 'Enter') applySearch();
-				}}
-				onblur={applySearch}
-			/>
-		</div>
-
+{#snippet tableToolbar()}
+	<div class="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
 		<SegmentedControl
 			pills={registrationFilterPills}
 			activeId={filters.status}
 			onSelect={(id) => setFilters({ ...filters, status: id })}
 		/>
 
-		<div class="hidden h-6 w-px bg-border sm:block"></div>
+		<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+			<div class="w-full sm:w-60">
+				<Input
+					type="search"
+					class="pl-9"
+					placeholder={m.search_registrations()}
+					aria-label={m.search_registrations()}
+					bind:value={searchTerm}
+					onkeydown={(event) => {
+						if (event.key === 'Enter') applySearch();
+					}}
+					onblur={applySearch}
+				>
+					<Search
+						class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
+						aria-hidden="true"
+					/>
+				</Input>
+			</div>
 
-		<Filters
-			{filters}
-			groups={filterGroups}
-			title={m.filter_registrations()}
-			iconOnly
-			onUpdate={(nextFilters) => setFilters(nextFilters as unknown as RegistrationFilters)}
-			onClear={clearFilters}
-		/>
+			<Filters
+				{filters}
+				groups={filterGroups}
+				title={m.filter_registrations()}
+				iconOnly
+				onUpdate={(nextFilters) => setFilters(nextFilters as unknown as RegistrationFilters)}
+				onClear={clearFilters}
+			/>
+		</div>
 	</div>
 {/snippet}
 
@@ -327,78 +319,64 @@
 </svelte:head>
 
 {#snippet clientCell(row: RegistrationRow)}
-	<div class="flex items-center gap-3">
-		<div
-			class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand ring-1 ring-brand/20"
+	<div class="flex items-center gap-2.5">
+		<span
+			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-semibold text-brand"
+			aria-hidden="true"
 		>
-			<ClipboardList class="h-5 w-5" />
-		</div>
-		<div>
-			<div class="flex items-center gap-2">
-				<p class="text-sm font-semibold text-text">{formatClientName(row)}</p>
-				{#if row.intakeFormId}
-					<div
-						class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm"
-						title={m.intake_started()}
-					>
-						<ClipboardCheck class="h-2.5 w-2.5" />
-					</div>
-				{/if}
-			</div>
-			<p class="text-xs text-text-subtle">{m.bsn()} {row.clientBsnNumber}</p>
-		</div>
-	</div>
-{/snippet}
-
-{#snippet referrerCell(row: RegistrationRow)}
-	<div class="space-y-1">
-		<span class="text-sm font-medium text-text">{formatReferrer(row)}</span>
-		<span class="text-xs text-text-subtle">{m.referrer()}</span>
-	</div>
-{/snippet}
-
-{#snippet careCell(row: RegistrationRow)}
-	{@const tags = getCareTags(row)}
-	<div class="flex flex-wrap gap-2">
-		{#if tags.length === 0}
-			<span class="text-xs text-text-subtle">—</span>
-		{:else}
-			{#each tags as tag (tag.key)}
-				<span
-					class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold {tag.className}"
-				>
-					{tag.label}
-				</span>
-			{/each}
+			{initials(row)}
+		</span>
+		<span class="truncate font-medium whitespace-nowrap text-text">{formatClientName(row)}</span>
+		{#if row.intakeFormId}
+			<span class="shrink-0 text-success-strong" title={m.intake_started()}>
+				<ClipboardCheck class="h-3.5 w-3.5" aria-hidden="true" />
+				<span class="sr-only">{m.intake_started()}</span>
+			</span>
 		{/if}
 	</div>
 {/snippet}
 
+{#snippet bsnCell(row: RegistrationRow)}
+	<span class="whitespace-nowrap text-text tabular-nums">{row.clientBsnNumber || '—'}</span>
+{/snippet}
+
+{#snippet referrerCell(row: RegistrationRow)}
+	<span class="whitespace-nowrap text-text">{formatReferrer(row) || '—'}</span>
+{/snippet}
+
+{#snippet careCell(row: RegistrationRow)}
+	{@const tags = getCareTags(row)}
+	{#if tags.length === 0}
+		<span class="text-text-subtle">—</span>
+	{:else}
+		<span
+			class="whitespace-nowrap text-text"
+			title={tags.length > 1 ? tags.map((tag) => tag.label).join(', ') : undefined}
+		>
+			{tags[0].label}
+			{#if tags.length > 1}
+				<span class="text-text-muted tabular-nums">+{tags.length - 1}</span>
+			{/if}
+		</span>
+	{/if}
+{/snippet}
+
 {#snippet riskCell(row: RegistrationRow)}
 	<span
-		class="inline-flex items-center justify-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold {riskTone(
-			row.riskCount
-		)}"
+		class="inline-flex items-center gap-1 whitespace-nowrap tabular-nums {riskTone(row.riskCount)}"
 	>
-		<ShieldAlert class="h-3.5 w-3.5" />
+		<ShieldAlert class="h-3.5 w-3.5" aria-hidden="true" />
 		{row.riskCount}
 	</span>
 {/snippet}
 
 {#snippet statusCell(row: RegistrationRow)}
 	{@const meta = getStatusMeta(row.formStatus)}
-	<span
-		class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold {meta.className}"
-	>
-		{meta.label}
-	</span>
+	<Badge tone={meta.tone} dot>{meta.label}</Badge>
 {/snippet}
 
 {#snippet submittedCell(row: RegistrationRow)}
-	<div class="flex items-center gap-2 text-sm text-text-muted">
-		<Calendar class="h-4 w-4 text-text-subtle" />
-		<span>{formatDate(row.submittedAt)}</span>
-	</div>
+	<span class="whitespace-nowrap text-text tabular-nums">{formatDate(row.submittedAt)}</span>
 {/snippet}
 
 {#snippet actionsCell(row: RegistrationRow)}
@@ -412,13 +390,17 @@
 			: 'Delete registration form'}
 
 	<div class="flex justify-end gap-1">
+		<!-- registrationHref() uses resolve(); the rule does not see through the helper. -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -->
 		<a
 			href={registrationHref(row.id)}
-			class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition hover:bg-border/50 hover:text-text"
+			class="flex h-7 w-7 items-center justify-center rounded-control text-text-subtle transition hover:bg-bg hover:text-text"
 			title={m.view_registration()}
+			aria-label={m.view_registration()}
 		>
 			<Eye class="h-4 w-4" />
 		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
 		<Tooltip content={deleteTooltip}>
 			<button
@@ -432,7 +414,7 @@
 						showDeleteModal = true;
 					}
 				}}
-				class="flex h-8 w-8 items-center justify-center rounded-lg transition {isDisabled
+				class="flex h-7 w-7 items-center justify-center rounded-control transition {isDisabled
 					? 'cursor-not-allowed text-text-subtle opacity-40'
 					: 'text-text-subtle hover:bg-error/10 hover:text-error'}"
 				aria-label={deleteTooltip}
@@ -443,46 +425,47 @@
 	</div>
 {/snippet}
 
-<section class="space-y-6">
-	<header
-		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
-	>
-		<div
-			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-brand/10 to-emerald-100/20 blur-2xl"
-		></div>
-		<div class="relative flex flex-wrap items-start justify-between gap-6">
-			<div class="space-y-3">
-				<div class="flex items-center gap-3 text-sm font-semibold text-brand">
-					<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10">
-						<ClipboardList class="h-5 w-5" />
-					</span>
-					<span>{m.registrations()}</span>
-				</div>
-				<h1 class="text-3xl font-bold tracking-tighter text-text">{m.care_registrations()}</h1>
-				<p class="max-w-2xl text-sm font-medium text-text-muted">
-					{m.registrations_description()}
-				</p>
-			</div>
-		</div>
-	</header>
+{#snippet statSkeleton()}
+	<div class="rounded-card border border-border bg-surface px-4 py-3 shadow-sm" aria-busy="true">
+		<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-6 w-12 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-3 w-32 animate-pulse rounded bg-border/70"></div>
+	</div>
+{/snippet}
+
+<section class="space-y-5">
+	<PageHeader
+		title={m.care_registrations()}
+		description={m.registrations_description()}
+		icon={ClipboardList}
+	/>
+
+	<!-- One error banner per page: the counts error only shows when the list itself loaded. -->
+	{#await registrationsDataPromise then registrationsData}
+		{#if registrationsData.loadError}
+			<InlineErrorBanner
+				message={registrationsData.loadError}
+				onRetry={() => invalidate('app:registrations:list')}
+			/>
+		{:else}
+			{#await registrationsCountsDataPromise then countsData}
+				{#if countsData.loadError}
+					<InlineErrorBanner
+						message={countsData.loadError}
+						onRetry={() => invalidate('app:registrations:stats')}
+					/>
+				{/if}
+			{/await}
+		{/if}
+	{/await}
 
 	{#await registrationsCountsDataPromise}
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 			{#each [1, 2, 3, 4] as item (item)}
-				<div class="rounded-3xl border border-border bg-surface p-5 shadow-sm" aria-busy="true">
-					<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
-					<div class="mt-3 h-8 w-16 animate-pulse rounded bg-border/70"></div>
-				</div>
+				{@render statSkeleton()}
 			{/each}
 		</div>
 	{:then countsData}
-		{#if countsData.loadError}
-			<InlineErrorBanner
-				message={countsData.loadError}
-				onRetry={() => invalidate('app:registrations:stats')}
-			/>
-		{/if}
-
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 			<StatCard
 				label={m.total_forms()}
@@ -526,13 +509,13 @@
 				totalCount: 0,
 				onPageChange: (nextPage) => updateQuery(nextPage, { ...filters })
 			}}
-			onRowClick={(row) => goto(registrationHref(row.id))}
+			onRowClick={openRegistration}
 			rowKey="id"
-			title={m.registration_intake()}
-			description={m.registration_intake_description()}
-			toolbar={tableFilters}
+			caption={m.registration_intake()}
+			toolbar={tableToolbar}
 			cells={{
 				client: clientCell,
+				bsn: bsnCell,
 				referrer: referrerCell,
 				care: careCell,
 				risk: riskCell,
@@ -542,18 +525,9 @@
 			}}
 		/>
 	{:then registrationsData}
-		{@const registrations = registrationsData.registrations}
-
-		{#if registrationsData.loadError}
-			<InlineErrorBanner
-				message={registrationsData.loadError}
-				onRetry={() => invalidate('app:registrations:list')}
-			/>
-		{/if}
-
 		<DataTable
 			{columns}
-			rows={registrations}
+			rows={registrationsData.registrations}
 			pagination={{
 				mode: 'server',
 				page: registrationsData.pagination.page,
@@ -561,13 +535,13 @@
 				totalCount: registrationsData.pagination.count,
 				onPageChange: (nextPage) => updateQuery(nextPage, { ...filters })
 			}}
-			onRowClick={(row) => goto(registrationHref(row.id))}
+			onRowClick={openRegistration}
 			rowKey="id"
-			title={m.registration_intake()}
-			description={m.registration_intake_description()}
-			toolbar={tableFilters}
+			caption={m.registration_intake()}
+			toolbar={tableToolbar}
 			cells={{
 				client: clientCell,
+				bsn: bsnCell,
 				referrer: referrerCell,
 				care: careCell,
 				risk: riskCell,
@@ -588,7 +562,7 @@
 			deletingRow = null;
 		}
 	}}
-	title="Delete Registration Form"
+	title="Delete registration form"
 >
 	<div class="space-y-4">
 		<p class="text-sm font-medium text-text-muted">
