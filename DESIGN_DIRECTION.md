@@ -125,7 +125,7 @@ Page groups, in order. The first page of group A is the pilot: it sets the patte
 - [x] Before we start: local backend with seed data; before screenshots in `.design-shots/before/` (not committed).
 - [x] Stage 1.1 Tokens: calmer red (`#d9434b`) and amber (`#e3a008`), `rounded-card` 16px, `rounded-control` 10px, `text-page-title` 22px, `w-sidebar`/`h-topbar`, 14px body text; STANDARDS.md §8 updated.
 - [x] Stage 1.2 Shell: sidebar docked (232px, 64px collapsed, own `bg-sidebar` colour so dark mode uses a deep blue instead of the bright brand blue), top bar docked (52px, white, bottom border), page padding 24px. The Support box was removed rather than moved: it had no link or action. Add a Support item to the account menu once there is a real link or email.
-- [ ] Stage 1.3 New layout components
+- [x] Stage 1.3 New layout components: `PageHeader` (icon, title, description, actions, optional extra line) and `Card` (optional header with title, count, description, actions; `padding="none"` for tables), both in the showcase. `PageLayout` still to decide before Stage 2.
 - [ ] Stage 1.4 Existing components
 - [ ] Stage 1.5 Showcase
 

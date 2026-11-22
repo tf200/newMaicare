@@ -19,11 +19,13 @@
 	import Menus from './sections/Menus.svelte';
 	import Feedback from './sections/Feedback.svelte';
 	import Data from './sections/Data.svelte';
+	import Layout from './sections/Layout.svelte';
 
 	const theme = getThemeState();
 
 	const nav = [
 		{ id: 'foundations', label: 'Foundations' },
+		{ id: 'layout', label: 'Page header & card' },
 		{ id: 'buttons', label: 'Buttons' },
 		{ id: 'form-fields', label: 'Text fields' },
 		{ id: 'choices', label: 'Checkbox & switch' },
@@ -74,6 +76,7 @@
 
 	<main class="mx-auto max-w-6xl space-y-10 px-4 py-8 lg:px-8">
 		<Foundations />
+		<Layout />
 		<Buttons />
 		<FormFields />
 		<Choices />
