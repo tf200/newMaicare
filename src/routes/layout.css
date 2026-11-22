@@ -15,6 +15,8 @@
 	--color-secondary: #159fd3;
 	--color-secondary-strong: #0369a1;
 	--color-brand-hover: #204f8d;
+	/* Docked sidebar background */
+	--color-sidebar: #2867a8;
 	--color-success: #10b981;
 	--color-success-strong: #047857;
 	/* Calmer red and amber (DESIGN_DIRECTION.md, quick win 2) */
@@ -71,6 +73,7 @@
 	--color-secondary: #27aae1;
 	--color-secondary-strong: #7dd3fc;
 	--color-brand-hover: #258dc4;
+	--color-sidebar: #17375f;
 	--color-success: #34d399;
 	--color-success-strong: #6ee7b7;
 	--color-error: #f07178;

@@ -102,6 +102,7 @@ Use semantic Tailwind utilities backed by `src/routes/layout.css`:
 - Subtle text: `text-text-subtle`
 - Brand: `bg-brand`, `text-brand`, `border-brand`
 - Brand emphasis: `bg-brand-strong`, `text-brand-strong`
+- Sidebar background: `bg-sidebar` (brand blue in light mode, a deep blue in dark mode)
 - Secondary accent: `bg-secondary`, `text-secondary` (an accent colour, not a button colour)
 - Status colors: `success`, `error`, `warning`, `info`, and `neutral` (archived, resolved, out of care)
 

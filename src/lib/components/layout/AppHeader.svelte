@@ -86,10 +86,12 @@
 		return user.email?.slice(0, 2).toUpperCase() ?? 'MC';
 	});
 
+	// Docked to the top, next to the sidebar: 52px (h-topbar), white with a bottom border.
 	const headerBase =
-		'fixed top-3 inset-x-3 z-30 flex h-16 items-center rounded-2xl bg-glass-surface px-4 backdrop-blur-xl ring-1 ring-border/50 shadow-sm transition-[left,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none lg:px-8';
-	const headerOffset = () =>
-		collapsed ? 'lg:left-[calc(5rem+12px)]' : 'lg:left-[calc(18rem+12px)]';
+		'fixed top-0 right-0 left-0 z-30 flex h-topbar items-center border-b border-border bg-surface px-4 transition-[left] duration-300 ease-in-out motion-reduce:transition-none lg:px-6';
+	const headerOffset = () => (collapsed ? 'lg:left-16' : 'lg:left-sidebar');
+	const iconButton =
+		'inline-flex h-8 w-8 items-center justify-center rounded-control text-text-muted transition-colors hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none motion-reduce:transition-none';
 </script>
 
 <header class="{headerBase} {headerOffset()}">
@@ -97,23 +99,19 @@
 		<div class="flex min-w-0 items-center gap-3">
 			<button
 				onclick={() => onOpenSidebar?.()}
-				class="inline-flex items-center justify-center rounded-2xl border border-border/60 bg-glass-surface p-2 text-text-muted shadow-sm backdrop-blur-xl transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
+				class={iconButton}
 				aria-label={m.toggle_navigation()}
 			>
 				<PanelLeft class="h-4 w-4" />
 			</button>
-			<div class="hidden min-w-0 sm:block" class:lg:hidden={collapsed}>
+			<div class="hidden min-w-0 sm:block">
 				<Breadcrumbs items={activeBreadcrumbs} />
 			</div>
 		</div>
 
-		<div class="flex shrink-0 items-center gap-2 sm:gap-4">
-			<div class="flex items-center gap-1.5 sm:gap-3">
-				<button
-					class="flex h-10 w-10 items-center justify-center rounded-xl border border-border/70 bg-surface/70 text-text-muted shadow-sm transition hover:bg-border/50 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
-					aria-label={m.toggle_theme()}
-					onclick={theme.toggle}
-				>
+		<div class="flex shrink-0 items-center gap-2 sm:gap-3">
+			<div class="flex items-center gap-1 sm:gap-2">
+				<button class={iconButton} aria-label={m.toggle_theme()} onclick={theme.toggle}>
 					{#if theme.isDark}
 						<Sun class="h-4 w-4" />
 					{:else}
@@ -125,26 +123,26 @@
 				<DropdownMenu align="right" width="w-64" ariaLabel={m.profile()} class="rounded-full">
 					{#snippet trigger()}
 						<div
-							class="group flex items-center gap-2 rounded-full p-0.5 transition-[box-shadow,transform] duration-300 hover:ring-4 hover:ring-border/50 active:scale-95 motion-reduce:transition-none"
+							class="group flex items-center gap-2 rounded-control py-0.5 pr-2 pl-0.5 transition-colors hover:bg-bg motion-reduce:transition-none"
 						>
 							<div
-								class="flex h-8 w-8 items-center justify-center rounded-full bg-linear-to-br from-brand to-success text-[10px] font-bold text-white shadow-sm ring-2 ring-surface"
+								class="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-[11px] font-semibold text-white"
 							>
 								{displayInitials}
 							</div>
 							<div class="hidden flex-col items-start text-left sm:flex">
-								<span class="text-xs leading-none font-bold text-text"
+								<span class="text-xs leading-none font-semibold text-text"
 									>{displayName || m.dashboard()}</span
 								>
-								<span class="text-[10px] font-medium text-text-muted">{displaySubtitle}</span>
+								<span class="mt-0.5 text-[11px] text-text-muted">{displaySubtitle}</span>
 							</div>
 						</div>
 					{/snippet}
 
 					{#snippet content()}
 						<div class="mb-1 border-b border-border/50 px-3 py-2">
-							<p class="text-xs font-bold text-text">{displayName || m.dashboard()}</p>
-							<p class="truncate text-[10px] text-text-muted">{displaySubtitle}</p>
+							<p class="text-xs font-semibold text-text">{displayName || m.dashboard()}</p>
+							<p class="truncate text-xs text-text-muted">{displaySubtitle}</p>
 						</div>
 						<DropdownMenuItem
 							label="User Preferences"

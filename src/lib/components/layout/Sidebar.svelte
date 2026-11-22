@@ -8,7 +8,6 @@
 		CalendarCheck,
 		Clock,
 		X,
-		HelpCircle,
 		ChevronDown,
 		HeartHandshake,
 		ArrowLeft,
@@ -26,7 +25,7 @@
 	interface NavItem {
 		label: string;
 		href?: string;
-		icon: any;
+		icon: typeof LayoutDashboard;
 		permission?: string;
 		anyOf?: string[];
 		children?: { label: string; href: string; permission?: string }[];
@@ -131,6 +130,12 @@
 		}
 	];
 
+	// localizeHref adds the locale prefix that resolve() alone would drop.
+	function navigate(href: string) {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(localizeHref(href));
+	}
+
 	const items = $derived(sidebarState.scopedConfig?.items ?? defaultItems);
 	const title = $derived(sidebarState.scopedConfig?.title);
 
@@ -148,9 +153,9 @@
 
 	const transitionClass = 'transition-all duration-300 ease-in-out';
 
-	const baseItem = `group relative flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium ${transitionClass} active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-white/30`;
+	const baseItem = `group relative flex h-9 w-full items-center gap-3 rounded-control px-2.5 text-sm font-medium ${transitionClass} active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-white/30`;
 
-	const activeItem = 'bg-white/10 text-white';
+	const activeItem = 'bg-white/15 text-white';
 
 	const inactiveItem = 'text-white/80 hover:bg-white/10 hover:text-white';
 
@@ -199,35 +204,35 @@
 ></div>
 
 <!-- Sidebar Container -->
+<!-- Docked to the left edge, full height: 232px (w-sidebar), 64px when collapsed. -->
 <aside
-	class="fixed top-3 bottom-3 left-3 z-50 flex flex-col rounded-2xl bg-brand/90 shadow-2xl ring-1 ring-white/15 backdrop-blur-xl {transitionClass}"
-	class:w-[calc(18rem-24px)]={!collapsed}
+	class="fixed inset-y-0 left-0 z-50 flex w-sidebar flex-col bg-sidebar {transitionClass}"
 	class:translate-x-0={mobileOpen}
 	class:-translate-x-full={!mobileOpen}
 	class:lg:translate-x-0={true}
-	class:lg:w-[calc(5rem-12px)]={collapsed}
+	class:lg:w-16={collapsed}
 >
 	<!-- Header -->
-	<div class="flex h-16 items-center justify-between px-4">
+	<div class="flex h-topbar shrink-0 items-center justify-between border-b border-white/10 px-3.5">
 		<button
-			onclick={() => goto(localizeHref('/dashboard'))}
+			onclick={() => navigate('/dashboard')}
 			class="group flex items-center gap-3 overflow-hidden outline-none"
 		>
 			<!-- Logo Icon -->
 			<div
-				class="flex h-10 w-10 shrink-0 items-center justify-center transition-transform duration-300 group-hover:scale-105 group-active:scale-95"
+				class="flex h-9 w-9 shrink-0 items-center justify-center transition-transform duration-300 group-hover:scale-105 group-active:scale-95"
 			>
 				<img
 					src="/maicare-mark.svg"
 					alt="MaiCare"
-					class="h-10 w-10 object-contain brightness-0 invert"
+					class="h-8 w-8 object-contain brightness-0 invert"
 					loading="eager"
 				/>
 			</div>
 
 			<!-- Logo Text -->
 			<span
-				class="text-lg font-bold tracking-tight whitespace-nowrap text-white {transitionClass}"
+				class="text-base font-bold tracking-tight whitespace-nowrap text-white {transitionClass}"
 				class:opacity-0={collapsed}
 				class:w-0={collapsed}
 				class:translate-x-[-10px]={collapsed}
@@ -249,43 +254,41 @@
 	</div>
 
 	<!-- Navigation -->
-	<div class="scrollarea flex-1 overflow-x-hidden overflow-y-auto px-3 py-6">
+	<div class="scrollarea flex-1 overflow-x-hidden overflow-y-auto px-3 py-4">
 		{#if sidebarState.scopedConfig}
-			<div class="mb-6 space-y-4 px-2" transition:slide={{ duration: 300 }}>
+			<div class="mb-4 space-y-3" transition:slide={{ duration: 300 }}>
 				<!-- Back Button -->
 				<button
 					onclick={() => {
 						sidebarState.clearScopedSidebar();
-						goto(localizeHref('/clients'));
+						navigate('/clients');
 					}}
-					class="group flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95"
+					class="group flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-[13px] font-medium text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95"
 					class:justify-center={collapsed}
 				>
 					<ArrowLeft class="h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-0.5" />
 					{#if !collapsed}
-						<span class="tracking-widest uppercase">{m.back()}</span>
+						<span>{m.back()}</span>
 					{/if}
 				</button>
 
 				<!-- Client Info Card -->
 				<div
-					class="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 p-2 transition-all duration-300"
+					class="flex items-center gap-2.5 rounded-control bg-white/10 p-2 transition-all duration-300"
 					class:p-1={collapsed}
 					class:justify-center={collapsed}
 				>
 					<div
-						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-sm font-bold text-white shadow-inner ring-1 ring-white/20 transition-transform duration-300"
+						class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/20 text-xs font-semibold text-white transition-transform duration-300"
 					>
 						{sidebarState.scopedConfig.initials || 'CP'}
 					</div>
 					{#if !collapsed}
 						<div class="flex flex-1 flex-col overflow-hidden">
-							<span
-								class="mb-1 text-[10px] leading-none font-bold tracking-widest text-white/50 uppercase"
-							>
+							<span class="text-xs leading-none text-white/60">
 								{m.client()}
 							</span>
-							<span class="truncate text-sm font-bold text-white">
+							<span class="mt-0.5 truncate text-sm font-semibold text-white">
 								{title || m.client_profile()}
 							</span>
 						</div>
@@ -294,15 +297,15 @@
 			</div>
 
 			<!-- Separator -->
-			<div class="mx-3 mb-6 border-b border-white/15"></div>
+			<div class="mb-4 border-b border-white/10"></div>
 		{:else if title && !collapsed}
 			<div class="mb-4 px-3" transition:slide={{ duration: 300 }}>
-				<h2 class="text-xs font-semibold tracking-wider text-white/50 uppercase">
+				<h2 class="text-xs font-medium text-white/60">
 					{title}
 				</h2>
 			</div>
 		{/if}
-		<nav class="space-y-1">
+		<nav class="space-y-0.5">
 			{#each items as item (item.label)}
 				{@const active = isItemActive(item)}
 				{@const hasChildren = item.children && item.children.length > 0}
@@ -310,23 +313,23 @@
 				{@const activeChildHref = hasChildren ? getActiveChildHref(item) : null}
 
 				<PermissionGuard permission={item.permission} anyOf={item.anyOf}>
-					<div class="space-y-1">
+					<div class="space-y-0.5">
 						<Tooltip content={item.label} position="right" disabled={!collapsed}>
 							<button
 								onclick={() => {
 									if (hasChildren) {
 										toggleExpand(item.label);
 									} else if (item.href) {
-										goto(localizeHref(item.href));
+										navigate(item.href);
 									}
 								}}
 								class="{baseItem} {active ? activeItem : inactiveItem}"
 								aria-current={active && !hasChildren ? 'page' : undefined}
 							>
 								<item.icon
-									class="h-5 w-5 shrink-0 transition-colors duration-300 {active
+									class="h-[18px] w-[18px] shrink-0 transition-colors duration-300 {active
 										? 'text-white'
-										: 'text-white/40 group-hover:text-white/60'}"
+										: 'text-white/60 group-hover:text-white/80'}"
 								/>
 
 								<span
@@ -349,14 +352,17 @@
 						</Tooltip>
 
 						{#if hasChildren && isExpanded && !collapsed}
-							<div class="ml-9 space-y-1" transition:slide={{ duration: 300 }}>
+							<div
+								class="ml-[30px] space-y-0.5 border-l border-white/15 pl-2"
+								transition:slide={{ duration: 300 }}
+							>
 								{#each item.children as child (child.label)}
 									<PermissionGuard permission={child.permission}>
 										{@const childActive = activeChildHref === child.href}
 										<button
-											onclick={() => goto(localizeHref(child.href))}
-											class="group flex h-9 w-full items-center rounded-lg px-3 text-sm font-medium {transitionClass} outline-none active:scale-95
-										{childActive ? 'bg-white/10 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'}"
+											onclick={() => navigate(child.href)}
+											class="group flex h-8 w-full items-center rounded-lg px-2.5 text-[13px] font-medium {transitionClass} outline-none focus-visible:ring-2 focus-visible:ring-white/30 active:scale-95
+										{childActive ? 'bg-white/15 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'}"
 										>
 											{child.label}
 										</button>
@@ -368,29 +374,6 @@
 				</PermissionGuard>
 			{/each}
 		</nav>
-	</div>
-
-	<!-- Footer / Support -->
-	<div class="p-3">
-		<button
-			class="group relative flex w-full items-center gap-3 overflow-hidden rounded-xl border border-white/20 bg-white/10 p-3 text-left transition-all duration-300 outline-none hover:border-white/40 hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/30 active:scale-95"
-		>
-			<div
-				class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white/70 shadow-sm"
-			>
-				<HelpCircle class="h-4 w-4" />
-			</div>
-
-			<div
-				class="overflow-hidden whitespace-nowrap {transitionClass}"
-				class:opacity-0={collapsed}
-				class:w-0={collapsed}
-				class:translate-x-[-10px]={collapsed}
-			>
-				<span class="block text-sm font-semibold text-white">{m.support()}</span>
-				<span class="text-xs text-white/80">{m.assistance_24_7()}</span>
-			</div>
-		</button>
 	</div>
 </aside>
 

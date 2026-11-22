@@ -10,7 +10,7 @@
 
 	const auth = getAuthState();
 	const ws = setWebSocketState();
-	const breadcrumbs = setBreadcrumbsState();
+	setBreadcrumbsState();
 	const toast = setToastState();
 
 	$effect(() => {
@@ -45,7 +45,7 @@
 			}}
 		/>
 		<main
-			class={`relative px-4 pt-24 pb-12 transition-[margin] duration-300 ease-in-out lg:px-8 ${isSidebarCollapsed ? 'lg:ml-[calc(5rem+12px)]' : 'lg:ml-[calc(18rem+12px)]'}`}
+			class={`relative px-4 pt-[calc(var(--spacing-topbar)+1rem)] pb-8 transition-[margin] duration-300 ease-in-out lg:px-6 lg:pt-[calc(var(--spacing-topbar)+1.5rem)] ${isSidebarCollapsed ? 'lg:ml-16' : 'lg:ml-sidebar'}`}
 		>
 			<div class="mx-auto w-full max-w-7xl">
 				{@render children()}

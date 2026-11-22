@@ -60,7 +60,7 @@
 <div class="language-switcher relative inline-block text-left">
 	<button
 		type="button"
-		class="group flex items-center gap-2.5 rounded-xl border border-border/50 bg-glass-surface px-3.5 py-2 text-sm font-bold tracking-wide text-text-muted shadow-sm backdrop-blur-md transition-all hover:border-brand/30 hover:text-text focus:ring-4 focus:ring-brand focus:outline-none"
+		class="group flex h-8 items-center gap-1.5 rounded-control px-2 text-xs font-semibold text-text-muted transition-colors hover:bg-bg hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
 		onclick={toggleDropdown}
 		aria-expanded={isOpen}
 		aria-haspopup="true"
@@ -70,11 +70,6 @@
 			<Globe
 				class="h-4 w-4 text-text-subtle transition-colors duration-300 group-hover:text-brand"
 			/>
-			{#if isOpen}
-				<span
-					class="absolute -top-1 -right-1 h-1.5 w-1.5 animate-pulse rounded-full bg-brand shadow-[0_0_8px_theme(colors.brand-strong/60%)]"
-				></span>
-			{/if}
 		</div>
 
 		<span class="uppercase">{currentLocale}</span>
@@ -94,12 +89,14 @@
 			in:fly={{ y: -8, duration: 250, opacity: 0 }}
 			out:fade={{ duration: 150 }}
 		>
-			<div class="mb-1 px-3 py-2 text-[10px] font-bold tracking-widest text-text-subtle uppercase">
+			<div class="mb-1 px-3 py-2 text-xs font-medium text-text-subtle">
 				{m.select_language()}
 			</div>
 
 			{#each locales as locale (locale)}
 				{@const active = currentLocale === locale}
+				<!-- localizeHref already returns the final, locale-prefixed path. -->
+				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				<a
 					href={localizeHref(page.url.pathname, { locale })}
 					class="group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-all {active
@@ -120,6 +117,7 @@
 						<Check class="h-4 w-4" />
 					{/if}
 				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/each}
 		</div>
 	{/if}
