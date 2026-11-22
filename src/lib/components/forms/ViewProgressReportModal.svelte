@@ -441,12 +441,7 @@
 	{#snippet footer()}
 		<div class="flex items-center justify-between gap-3">
 			{#if report}
-				<Button
-					variant="secondary"
-					class="text-rose-600"
-					disabled={actionLoading || loading}
-					onclick={requestDelete}
-				>
+				<Button variant="destructive" disabled={actionLoading || loading} onclick={requestDelete}>
 					<Trash2 class="h-4 w-4" />
 					{m.delete()}
 				</Button>

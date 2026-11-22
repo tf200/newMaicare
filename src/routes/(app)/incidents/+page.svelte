@@ -302,7 +302,7 @@
 			</div>
 
 			<PermissionGuard permission={PERMISSIONS.CLIENT.INCIDENT_CREATE}>
-				<Button variant="secondary" class="gap-2" onclick={() => (showCreateIncident = true)}>
+				<Button variant="primary" class="gap-2" onclick={() => (showCreateIncident = true)}>
 					<Plus aria-hidden="true" class="h-4 w-4" />
 					{m.create_incident()}
 				</Button>

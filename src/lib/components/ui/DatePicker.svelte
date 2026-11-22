@@ -41,7 +41,7 @@
 		error = undefined,
 		minDate = undefined,
 		maxDate = undefined,
-		size = 'lg',
+		size = 'md',
 		compact = false,
 		required = false,
 		id = generatedId
@@ -134,11 +134,11 @@
 	calendarLabel={label ?? m.select_date_placeholder()}
 	errorMessageId={error ? errorId : undefined}
 >
-	<div class="space-y-2">
+	<div class="space-y-1.5">
 		{#if label}
 			<DatePicker.Label>
 				{#snippet child({ props })}
-					<label {...props} for={id} class="ml-1 text-sm font-semibold text-text-muted">
+					<label {...props} for={id} class="text-sm font-medium text-text">
 						{label}
 					</label>
 				{/snippet}
@@ -149,7 +149,7 @@
 			{id}
 			aria-invalid={error ? true : undefined}
 			aria-describedby={error ? errorId : undefined}
-			class="flex w-full items-center gap-2 rounded-xl border bg-surface {sizeClass} text-left text-text transition-[border-color,box-shadow,background-color] duration-150 focus-within:ring-2 focus-within:ring-brand/20 data-disabled:opacity-60 data-invalid:border-error {error
+			class="flex w-full items-center gap-2 rounded-control border bg-surface {sizeClass} text-left text-text transition-[border-color,box-shadow,background-color] duration-150 focus-within:ring-2 focus-within:ring-brand/20 data-disabled:opacity-60 data-invalid:border-error {error
 				? 'border-error'
 				: 'border-border'}"
 		>
@@ -186,7 +186,7 @@
 		</DatePicker.Input>
 
 		{#if error}
-			<p id={errorId} class="ml-1 text-xs font-medium text-error">{error}</p>
+			<p id={errorId} class="text-xs font-medium text-error">{error}</p>
 		{/if}
 	</div>
 

@@ -143,7 +143,7 @@
 
 			<!-- Primary & Ghost Actions -->
 			<form class="space-y-4" onsubmit={handleVerify} in:fly={{ ...transition, delay: 300 }}>
-				<Button class="w-full py-7 text-lg shadow-brand/10" type="submit" {isLoading}>
+				<Button size="lg" class="w-full" type="submit" {isLoading}>
 					{isLoading ? m.twofa_verifying() : m.twofa_verify()}
 				</Button>
 

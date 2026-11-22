@@ -315,7 +315,7 @@
 											</Button>
 											<Button
 												type="button"
-												variant="secondary"
+												variant="primary"
 												onclick={() => saveShift(draft._localId)}
 												isLoading={draft.isSaving}
 												class="w-full min-w-[140px] sm:w-auto"

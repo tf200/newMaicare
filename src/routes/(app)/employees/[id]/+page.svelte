@@ -208,7 +208,7 @@
 			>
 				{m.reset_password()}
 			</Button>
-			<Button variant="secondary" onclick={() => (editEmployeeOpen = true)}>Edit employee</Button>
+			<Button variant="primary" onclick={() => (editEmployeeOpen = true)}>Edit employee</Button>
 		</div>
 	</div>
 

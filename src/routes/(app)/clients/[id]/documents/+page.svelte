@@ -324,7 +324,7 @@
 							>
 						{/if}
 						<Button
-							variant="secondary"
+							variant="primary"
 							isLoading={isGenerating}
 							onclick={() => generateDocument(appointmentCard.client_id)}
 						>

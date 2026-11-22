@@ -245,7 +245,7 @@
 	{#snippet footer()}
 		<div class="flex justify-end gap-3">
 			<Button variant="ghost" onclick={handleCancel} disabled={$delayed}>{m.cancel()}</Button>
-			<Button variant="secondary" class="gap-2" form={formId} type="submit" isLoading={$delayed}>
+			<Button variant="primary" class="gap-2" form={formId} type="submit" isLoading={$delayed}>
 				<Plus class="h-4 w-4" />
 				{$delayed ? m.creating_report() : m.create_report()}
 			</Button>

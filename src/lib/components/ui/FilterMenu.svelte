@@ -78,7 +78,7 @@
 <Popover.Root bind:open>
 	<Popover.Trigger
 		aria-label={title || buttonLabel}
-		class="group inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border bg-surface px-3 text-sm font-medium transition-all hover:border-brand/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand/20 focus-visible:outline-none data-[state=open]:border-brand/50 data-[state=open]:ring-2 data-[state=open]:ring-brand/20 sm:w-auto sm:justify-start {activeFilterCount >
+		class="group inline-flex h-9 w-full items-center justify-between gap-2 rounded-control border bg-surface px-3 text-sm font-medium transition-all hover:border-brand/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand/20 focus-visible:outline-none data-[state=open]:border-brand/50 data-[state=open]:ring-2 data-[state=open]:ring-brand/20 sm:w-auto sm:justify-start {activeFilterCount >
 		0
 			? 'border-brand/20 bg-brand/5 text-brand'
 			: 'border-border text-text-muted data-[state=open]:text-text'}"
@@ -90,7 +90,7 @@
 			{/if}
 			{#if activeFilterCount > 0}
 				<span
-					class="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-brand/10 px-1 text-[10px] font-bold text-brand"
+					class="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-brand/10 px-1 text-[11px] font-semibold text-brand tabular-nums"
 				>
 					{activeFilterCount}
 				</span>
@@ -133,7 +133,7 @@
 									<button
 										type="button"
 										onclick={() => onClear?.()}
-										class="min-h-11 rounded-lg px-2 text-xs font-medium text-text-muted hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+										class="h-8 rounded-lg px-2 text-xs font-medium text-text-muted hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
 									>
 										{clearLabel}
 									</button>
@@ -144,7 +144,7 @@
 								<div class="space-y-6">
 									{#each groups as group (group.label)}
 										<div>
-											<h4 class="mb-3 text-xs font-bold tracking-wider text-text-subtle uppercase">
+											<h4 class="mb-2 text-xs font-semibold text-text-muted">
 												{group.label}
 											</h4>
 											<div class="space-y-2">
@@ -153,7 +153,7 @@
 														<div class="px-2 py-1">
 															<label
 																for={item.key}
-																class="mb-1.5 block text-[10px] font-bold text-text-subtle uppercase"
+																class="mb-1 block text-xs font-medium text-text-muted"
 															>
 																{item.label}
 															</label>
@@ -169,7 +169,7 @@
 															type="button"
 															onclick={() => toggleFilter(item.key)}
 															aria-pressed={isChecked}
-															class="flex min-h-11 w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+															class="flex min-h-9 w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
 														>
 															<span class={isChecked ? 'font-medium text-text' : 'text-text-muted'}>
 																{item.label}

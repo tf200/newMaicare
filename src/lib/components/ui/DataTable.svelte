@@ -8,6 +8,8 @@
 		headerClass?: string;
 		cellClass?: string;
 		sortable?: boolean;
+		/** Amounts and counts: right-aligned (unless `align` is set). Cells always use tabular numbers. */
+		numeric?: boolean;
 	}
 
 	export interface DataTablePagination {
@@ -102,6 +104,9 @@
 		class: className = ''
 	}: Props = $props();
 
+	const columnAlign = (column: DataTableColumn): DataTableColumn['align'] =>
+		column.align ?? (column.numeric ? 'right' : 'left');
+
 	const alignClass = (align: DataTableColumn['align'] = 'left') => {
 		if (align === 'center') return 'text-center';
 		if (align === 'right') return 'text-right';
@@ -192,23 +197,23 @@
 <section
 	aria-busy={loading}
 	class="{surface === 'card'
-		? 'rounded-3xl border border-border bg-surface shadow-sm'
+		? 'rounded-card border border-border bg-surface shadow-sm'
 		: ''} {className}"
 >
 	{#if showHeader()}
 		<div
-			class="flex flex-col gap-4 p-4 sm:px-6 sm:pb-6 {surface === 'card'
+			class="flex flex-col gap-3 px-4 pt-4 pb-3 sm:px-5 {surface === 'card'
 				? 'sm:flex-row sm:items-end sm:justify-between'
 				: ''} {headerInline ? 'sm:flex-row sm:items-end sm:justify-between' : ''}"
 		>
 			<div class="max-w-[320px] shrink-0">
 				{#if title}
-					<h2 class="text-lg font-semibold tracking-tight text-text">
+					<h2 class="text-base font-semibold text-text">
 						{title}
 					</h2>
 				{/if}
 				{#if description}
-					<p class="max-w-[320px] text-sm font-medium text-text-muted">
+					<p class="max-w-[320px] text-sm text-text-muted">
 						{description}
 					</p>
 				{/if}
@@ -233,38 +238,38 @@
 	{#if error}
 		<div
 			role="alert"
-			class="mx-4 mb-4 flex items-center justify-between gap-3 rounded-2xl border border-error/20 bg-error/5 px-4 py-3 text-sm font-medium text-error-strong sm:mx-6"
+			class="mx-4 mb-3 flex items-center justify-between gap-3 rounded-control border border-error/25 bg-error/5 px-4 py-2.5 text-sm font-medium text-error-strong sm:mx-5"
 		>
 			<span>{error}</span>
 			{#if onRetry}
 				<button
 					type="button"
-					class="min-h-11 rounded-lg px-3 text-xs font-bold hover:bg-error/10 focus-visible:ring-2 focus-visible:ring-error focus-visible:outline-none"
+					class="h-8 rounded-lg px-3 text-xs font-semibold hover:bg-error/10 focus-visible:ring-2 focus-visible:ring-error focus-visible:outline-none"
 					onclick={onRetry}>{m.retry()}</button
 				>
 			{/if}
 		</div>
 	{/if}
 
-	<div class="overflow-x-auto px-4 sm:px-6">
+	<div class="overflow-x-auto px-2 sm:px-3">
 		{#if loading}<span class="sr-only" role="status">{m.loading()}</span>{/if}
 		<table class="min-w-full text-left">
 			{#if title}<caption class="sr-only">{title}</caption>{/if}
-			<thead class="text-xs font-semibold text-text-muted">
+			<thead class="border-b border-border text-xs font-semibold text-text-muted">
 				<tr>
 					{#each columns as column (column.key)}
 						<th
 							scope="col"
-							class="group px-6 py-4 {alignClass(column.align)} {column.headerClass ??
-								column.class ??
-								''}"
+							class="group px-3 py-2.5 whitespace-nowrap {alignClass(
+								columnAlign(column)
+							)} {column.headerClass ?? column.class ?? ''}"
 							style={column.width ? `width:${column.width}` : undefined}
 							aria-sort={getAriaSort(column)}
 						>
 							{#if column.sortable && onSort}
 								<button
 									type="button"
-									class="inline-flex min-h-11 items-center gap-1.5 rounded-lg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+									class="inline-flex h-6 items-center gap-1 rounded hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
 									onclick={() => handleSort(column.key)}
 								>
 									{column.label}
@@ -288,16 +293,16 @@
 			<tbody>
 				{#if loading}
 					{#each Array.from({ length: loadingRows }, (_, index) => index) as index (index)}
-						<tr class="border-b border-border/50 py-4 last:border-0">
+						<tr class="border-b border-border/60 last:border-0">
 							{#each columns as column (column.key)}
 								<td
-									class="px-6 py-4 text-sm font-medium text-text-muted tabular-nums {alignClass(
-										column.align
+									class="h-11 px-3 py-2 text-sm font-medium text-text-muted tabular-nums {alignClass(
+										columnAlign(column)
 									)} {column.cellClass ?? ''}"
 								>
 									<div
 										class="h-4 animate-pulse rounded-md bg-border/70 {skeletonAlignClass(
-											column.align
+											columnAlign(column)
 										)}"
 										style={`width:${column.width ?? (column.label ? '70%' : '40%')}`}
 									></div>
@@ -311,7 +316,7 @@
 					</tr>
 				{:else if rows.length === 0}
 					<tr>
-						<td colspan={columns.length} class="px-6 py-12 text-center">
+						<td colspan={columns.length} class="px-6 py-4 text-center">
 							<EmptyState
 								title={empty?.title ?? emptyTitle}
 								description={empty?.description ?? emptyDescription}
@@ -330,14 +335,14 @@
 					{#each paginatedRows as row, index (getRowKey(row, index))}
 						<tr
 							onclick={(event) => handleRowClick(event, row)}
-							class="border-b border-border/50 py-4 transition-colors duration-200 last:border-0 hover:bg-border/20 {onRowClick
+							class="border-b border-border/60 transition-colors duration-150 last:border-0 hover:bg-bg/70 {onRowClick
 								? 'cursor-pointer'
 								: ''}"
 						>
 							{#each columns as column (column.key)}
 								<td
-									class="px-6 py-4 text-sm font-medium text-text-muted tabular-nums {alignClass(
-										column.align
+									class="h-11 px-3 py-2 text-sm font-medium text-text-muted tabular-nums {alignClass(
+										columnAlign(column)
 									)} {column.cellClass ?? ''}"
 								>
 									{#if cells?.[column.key]}
@@ -355,7 +360,7 @@
 	</div>
 
 	{#if paginationEnabled && !error}
-		<div class="border-t border-border px-6 py-4">
+		<div class="border-t border-border px-4 py-3 sm:px-5">
 			<Pagination
 				currentPage={displayedPage}
 				pageSize={displayedPageSize}

@@ -299,7 +299,7 @@
 				{text('system_settings_roles_title', 'Access roles')}
 			</h3>
 			<PermissionGuard permission={PERMISSIONS.ROLES.CREATE}>
-				<Button variant="ghost" class="h-9 px-3 text-brand" onclick={openCreateRole}>
+				<Button variant="ghost" class="text-brand" onclick={openCreateRole}>
 					<Plus class="h-4 w-4" aria-hidden="true" />
 					{text('system_settings_new_role', 'New role')}
 				</Button>

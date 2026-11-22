@@ -385,12 +385,7 @@
 								</div>
 							{:else}
 								<PermissionGuard permission={PERMISSIONS.INTAKE_FORM.CREATE}>
-									<Button
-										variant="secondary"
-										onclick={() => (isGoalModalOpen = true)}
-										class="h-9 px-3 text-xs"
-									>
-										<span class="h-1.5 w-1.5 rounded-full bg-white/40"></span>
+									<Button variant="secondary" size="sm" onclick={() => (isGoalModalOpen = true)}>
 										{intake.intake_goals_assigned.length > 0 ? m.edit_goals() : m.add_goals()}
 									</Button>
 								</PermissionGuard>
@@ -485,11 +480,7 @@
 									</div>
 								{:else}
 									<PermissionGuard permission={PERMISSIONS.INTAKE_FORM.CREATE}>
-										<Button
-											variant="secondary"
-											onclick={() => (isGoalModalOpen = true)}
-											class="mt-6 px-6 py-3"
-										>
+										<Button variant="primary" onclick={() => (isGoalModalOpen = true)} class="mt-6">
 											<Plus class="h-5 w-5" />
 											{m.start_assessment()}
 										</Button>

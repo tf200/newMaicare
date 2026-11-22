@@ -132,13 +132,13 @@
 							aria-labelledby={title ? (props['aria-labelledby'] as string) : undefined}
 							aria-describedby={description ? (props['aria-describedby'] as string) : undefined}
 							aria-busy={loading}
-							class="pointer-events-auto relative flex max-h-[90vh] w-full flex-col rounded-3xl bg-surface shadow-2xl ring-1 ring-border outline-none {maxWidths[
+							class="pointer-events-auto relative flex max-h-[90vh] w-full flex-col rounded-card bg-surface shadow-2xl ring-1 ring-border outline-none {maxWidths[
 								size
 							]} {className}"
 							transition:scale={{ start: 0.95, duration: 200 }}
 						>
 							<div
-								class="flex items-center justify-between gap-3 rounded-t-3xl border-b border-border px-6 py-3"
+								class="flex items-center justify-between gap-3 rounded-t-card border-b border-border px-5 py-3"
 							>
 								{#if header}
 									{#if title}<Dialog.Title class="sr-only">{title}</Dialog.Title>{/if}
@@ -149,7 +149,7 @@
 								{:else}
 									<div class="min-w-0">
 										{#if title}
-											<Dialog.Title class="text-lg font-bold text-text">{title}</Dialog.Title>
+											<Dialog.Title class="text-base font-semibold text-text">{title}</Dialog.Title>
 										{/if}
 										{#if description}
 											<Dialog.Description class="text-xs text-text-muted">
@@ -163,14 +163,14 @@
 										type="button"
 										onclick={close}
 										aria-label={closeLabel}
-										class="shrink-0 rounded-full p-2 text-text-subtle transition-colors hover:bg-border/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+										class="shrink-0 rounded-control p-1.5 text-text-subtle transition-colors hover:bg-border/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
 									>
 										<X class="h-5 w-5" />
 									</button>
 								{/if}
 							</div>
 
-							<div class="flex-1 overflow-y-auto p-6">
+							<div class="flex-1 overflow-y-auto p-5">
 								{#if loading}
 									{#if loadingContent}
 										<div role="status" aria-live="polite" aria-label={loadingLabel}>
@@ -182,7 +182,7 @@
 											role="status"
 											aria-live="polite"
 										>
-											<div class="rounded-2xl border border-border bg-bg/60 p-3 shadow-sm">
+											<div class="rounded-control border border-border bg-bg/60 p-3">
 												<LoaderCircle class="h-6 w-6 animate-spin text-brand" aria-hidden="true" />
 											</div>
 											<p class="text-sm font-medium text-text-muted">{loadingLabel}</p>
@@ -196,7 +196,7 @@
 							{#if footer && !loading}
 								<!-- Bare buttons sit right; a caller's wrapper element takes the full row. -->
 								<div
-									class="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-b-3xl border-t border-border bg-bg/50 px-6 py-3 [&>:not(button)]:w-full"
+									class="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-b-card border-t border-border bg-bg/50 px-5 py-3 [&>:not(button)]:w-full"
 								>
 									{@render footer()}
 								</div>

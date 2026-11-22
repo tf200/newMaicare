@@ -50,7 +50,7 @@
 		error = undefined,
 		id = generatedId,
 		className = '',
-		size = 'lg',
+		size = 'md',
 		compact = false,
 		item,
 		loadOptions,
@@ -171,9 +171,9 @@
 	}
 </script>
 
-<div class="{compact ? '' : 'space-y-2'} {className}">
+<div class="{compact ? '' : 'space-y-1.5'} {className}">
 	{#if label}
-		<label for={id} class="ml-1 text-sm font-semibold text-text-muted">{label}</label>
+		<label for={id} class="text-sm font-medium text-text">{label}</label>
 	{/if}
 
 	<Combobox.Root
@@ -201,7 +201,7 @@
 					<input
 						{...props}
 						value={inputText}
-						class="w-full truncate rounded-xl border bg-surface pr-16 text-text outline-hidden transition-[border-color,box-shadow,background-color] duration-150 placeholder:text-text-subtle focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-60 {sizeClass} {error
+						class="w-full truncate rounded-control border bg-surface pr-16 text-text outline-hidden transition-[border-color,box-shadow,background-color] duration-150 placeholder:text-text-subtle focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-60 {sizeClass} {error
 							? 'border-error'
 							: 'border-border'} {hasValue && !open ? 'font-medium' : ''}"
 					/>
@@ -292,5 +292,5 @@
 			</Combobox.Content>
 		</Combobox.Portal>
 	</Combobox.Root>
-	{#if error}<p id={errorId} class="ml-1 text-xs font-medium text-error">{error}</p>{/if}
+	{#if error}<p id={errorId} class="text-xs font-medium text-error">{error}</p>{/if}
 </div>

@@ -590,7 +590,7 @@
 		<div class="flex justify-end gap-3">
 			<Button variant="ghost" onclick={handleCancel} disabled={$submitting}>{m.cancel()}</Button>
 			<Button
-				variant="secondary"
+				variant="primary"
 				class="gap-2"
 				form={formId}
 				type="submit"

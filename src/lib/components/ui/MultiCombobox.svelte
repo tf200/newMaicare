@@ -164,9 +164,9 @@
 	}
 </script>
 
-<div class="space-y-2">
+<div class="space-y-1.5">
 	{#if label}
-		<label for={id} class="ml-1 text-sm font-semibold text-text-muted">
+		<label for={id} class="text-sm font-medium text-text">
 			{label}
 		</label>
 	{/if}
@@ -174,7 +174,7 @@
 	<Combobox.Root type="multiple" bind:open={() => open, setOpen} bind:value>
 		<div
 			bind:this={fieldEl}
-			class="flex w-full flex-wrap items-center gap-2 rounded-xl border bg-surface {sizeClass} text-text transition-[border-color,box-shadow,background-color] duration-150 focus-within:ring-2 focus-within:ring-brand/20 {error
+			class="flex w-full flex-wrap items-center gap-2 rounded-control border bg-surface {sizeClass} text-text transition-[border-color,box-shadow,background-color] duration-150 focus-within:ring-2 focus-within:ring-brand/20 {error
 				? 'border-error'
 				: 'border-border'}"
 		>
@@ -289,6 +289,6 @@
 		</Combobox.Portal>
 	</Combobox.Root>
 	{#if error}
-		<p id={errorId} class="ml-1 text-xs font-medium text-error">{error}</p>
+		<p id={errorId} class="text-xs font-medium text-error">{error}</p>
 	{/if}
 </div>

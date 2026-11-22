@@ -550,7 +550,7 @@
 				{m.cancel()}
 			</Button>
 			<Button
-				variant="secondary"
+				variant="primary"
 				form={formId}
 				type="submit"
 				isLoading={$delayed}

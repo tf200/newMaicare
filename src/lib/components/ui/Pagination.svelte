@@ -40,20 +40,20 @@
 <div class="flex flex-wrap items-center justify-between gap-4 {className}">
 	<button
 		type="button"
-		class="min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-semibold text-text-muted transition hover:bg-border/50 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+		class="h-8 rounded-control border border-border bg-surface px-3 text-xs font-semibold text-text transition hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
 		onclick={previousPage}
 		disabled={currentPage <= 1}
 	>
 		{m.previous()}
 	</button>
-	<span class="text-xs text-text-muted">
+	<span class="text-xs text-text-muted tabular-nums">
 		{rangeStart}—{rangeEnd}
 		{m.of()}
 		{totalCount}
 	</span>
 	<button
 		type="button"
-		class="min-h-11 rounded-xl border border-border px-4 py-2 text-sm font-semibold text-text-muted transition hover:bg-border/50 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+		class="h-8 rounded-control border border-border bg-surface px-3 text-xs font-semibold text-text transition hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
 		onclick={nextPage}
 		disabled={currentPage >= totalPages}
 	>

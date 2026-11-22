@@ -274,7 +274,7 @@
 				/>
 				<Button
 					type="submit"
-					variant="secondary"
+					variant="primary"
 					disabled={call.status !== 'live' || !message.trim()}
 					aria-label={m.voice_agent_playground_type_label()}
 				>

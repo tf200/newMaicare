@@ -908,9 +908,7 @@
 						<ChevronRight class="h-4 w-4" />
 					</button>
 				</div>
-				<Button variant="ghost" class="rounded-xl" onclick={() => (weekOffset = 0)}
-					>{m.this_week()}</Button
-				>
+				<Button variant="ghost" onclick={() => (weekOffset = 0)}>{m.this_week()}</Button>
 				<Button
 					class="rounded-xl"
 					onclick={() => {
@@ -946,9 +944,7 @@
 						<ChevronRight class="h-4 w-4" />
 					</button>
 				</div>
-				<Button variant="ghost" class="rounded-xl" onclick={() => (monthOffset = 0)}
-					>{m.this_month()}</Button
-				>
+				<Button variant="ghost" onclick={() => (monthOffset = 0)}>{m.this_month()}</Button>
 			{/if}
 		</div>
 	</header>

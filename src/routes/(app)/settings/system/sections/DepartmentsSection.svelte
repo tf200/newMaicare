@@ -206,7 +206,7 @@
 >
 	{#snippet actions()}
 		<PermissionGuard permission={PERMISSIONS.SETTINGS.DEPARTMENT.CREATE}>
-			<Button class="gap-2 rounded-xl" onclick={openCreateModal}>
+			<Button class="gap-2" onclick={openCreateModal}>
 				<Plus class="h-4 w-4" aria-hidden="true" />
 				{m.create()}
 				{m.department()}

@@ -13,17 +13,16 @@
 	let { title = m.unable_load_data(), message, actionLabel = m.retry(), onRetry }: Props = $props();
 </script>
 
-<div class="rounded-2xl border border-error/30 bg-error/10 px-4 py-3 text-sm" role="alert">
-	<div class="flex flex-wrap items-center gap-3">
-		<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-error/15 text-error">
-			<AlertTriangle class="h-5 w-5" />
-		</div>
-		<div class="min-w-[200px] flex-1 space-y-0.5">
-			<p class="text-sm font-semibold text-error">{title}</p>
-			<p class="text-sm text-text-muted">{message}</p>
-		</div>
+<!-- One banner per page, under the page header. -->
+<div class="rounded-control border border-error/25 bg-error/5 px-4 py-2.5 text-sm" role="alert">
+	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+		<AlertTriangle class="h-4 w-4 shrink-0 text-error" aria-hidden="true" />
+		<p class="min-w-[200px] flex-1">
+			<span class="font-semibold text-error-strong">{title}</span>
+			<span class="text-text-muted">{message}</span>
+		</p>
 		{#if onRetry}
-			<Button variant="ghost" class="min-h-11 px-4 text-sm" onclick={onRetry}>
+			<Button variant="secondary" size="sm" onclick={onRetry}>
 				{actionLabel}
 			</Button>
 		{/if}

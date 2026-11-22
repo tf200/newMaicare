@@ -14,7 +14,7 @@
 		label,
 		error,
 		value = $bindable(),
-		size = 'lg',
+		size = 'md',
 		id,
 		'aria-describedby': ariaDescribedby,
 		'aria-invalid': ariaInvalid,
@@ -30,9 +30,9 @@
 	let sizeClass = $derived(selectSizeClasses[size]);
 </script>
 
-<div class="space-y-2">
+<div class="space-y-1.5">
 	{#if label}
-		<label for={textareaId} class="ml-1 text-sm font-semibold text-text-muted">
+		<label for={textareaId} class="text-sm font-medium text-text">
 			{label}
 		</label>
 	{/if}
@@ -43,12 +43,12 @@
 			bind:value
 			aria-invalid={error ? true : ariaInvalid}
 			aria-describedby={describedBy}
-			class="min-h-[100px] w-full rounded-xl border bg-surface text-text outline-hidden transition-all placeholder:text-text-subtle focus:ring-2 {error
+			class="min-h-[100px] w-full rounded-control border bg-surface text-text outline-hidden transition-all placeholder:text-text-subtle focus:ring-2 {error
 				? 'border-error focus:border-error focus:ring-error/20'
 				: 'border-border focus:border-brand focus:ring-brand/20'} {sizeClass} {className}"
 		></textarea>
 	</div>
 	{#if error}
-		<p id={errorId} class="ml-1 text-xs font-medium text-error">{error}</p>
+		<p id={errorId} class="text-xs font-medium text-error">{error}</p>
 	{/if}
 </div>

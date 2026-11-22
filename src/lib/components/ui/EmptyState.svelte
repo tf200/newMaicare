@@ -32,53 +32,52 @@
 
 	const sizeClasses = {
 		sm: {
-			container: 'py-10',
-			icon: 'h-12 w-12',
-			iconBox: 'h-14 w-14',
-			title: 'text-lg',
+			container: 'py-8',
+			icon: 'h-5 w-5',
+			iconBox: 'h-10 w-10',
+			title: 'text-sm',
 			desc: 'text-xs'
 		},
 		md: {
-			container: 'py-16',
-			icon: 'h-14 w-14',
-			iconBox: 'h-20 w-20',
-			title: 'text-xl',
+			container: 'py-12',
+			icon: 'h-6 w-6',
+			iconBox: 'h-12 w-12',
+			title: 'text-base',
 			desc: 'text-sm'
 		},
 		lg: {
-			container: 'py-24',
-			icon: 'h-16 w-16',
-			iconBox: 'h-24 w-24',
-			title: 'text-2xl',
+			container: 'py-16',
+			icon: 'h-7 w-7',
+			iconBox: 'h-14 w-14',
+			title: 'text-lg',
 			desc: 'text-sm'
 		}
 	};
-
 	const classes = $derived(sizeClasses[size]);
 </script>
 
 <div
 	class="flex flex-col items-center justify-center text-center {classes.container} {variant ===
 	'dashed'
-		? 'rounded-3xl border border-dashed border-border bg-surface'
+		? 'rounded-card border border-dashed border-border bg-surface'
 		: variant === 'subtle'
-			? 'rounded-3xl bg-bg/50'
+			? 'rounded-card bg-bg/50'
 			: ''}"
 >
 	{#if Icon}
 		<div
-			class="mb-5 flex items-center justify-center rounded-3xl border border-border bg-bg shadow-sm {classes.iconBox}"
+			class="mb-3 flex items-center justify-center rounded-control border border-border bg-bg {classes.iconBox}"
 		>
 			<Icon class="text-text-muted {classes.icon}" />
 		</div>
 	{/if}
 
-	<h3 class="font-bold tracking-tight text-text {classes.title}">
+	<h3 class="font-semibold text-text {classes.title}">
 		{title}
 	</h3>
 
 	{#if description}
-		<p class="mt-2 max-w-sm text-text-muted {classes.desc}">
+		<p class="mt-1 max-w-sm text-text-muted {classes.desc}">
 			{description}
 		</p>
 	{/if}
@@ -90,13 +89,13 @@
 	{/if}
 
 	{#if primaryAction || secondaryAction}
-		<div class="mt-5 flex items-center gap-3">
+		<div class="mt-4 flex items-center gap-2">
 			{#if primaryAction}
 				<button
 					type="button"
 					onclick={primaryAction.onclick}
 					disabled={primaryAction.disabled}
-					class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-btn-primary-bg px-5 text-sm font-semibold text-btn-primary-text shadow-sm transition-all hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
+					class="inline-flex h-9 items-center gap-2 rounded-control bg-btn-primary-bg px-3.5 text-sm font-semibold text-btn-primary-text shadow-sm transition-all hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
 				>
 					{primaryAction.label}
 				</button>
@@ -105,7 +104,7 @@
 				<button
 					type="button"
 					onclick={secondaryAction.onclick}
-					class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-text-muted transition-all hover:bg-border/30 hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none active:scale-95"
+					class="inline-flex h-9 items-center gap-2 rounded-control border border-border bg-surface px-3.5 text-sm font-semibold text-text shadow-sm transition-all hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none active:scale-95"
 				>
 					{secondaryAction.label}
 				</button>

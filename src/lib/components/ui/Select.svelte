@@ -42,7 +42,7 @@
 		error = undefined,
 		id = generatedId,
 		className = '',
-		size = 'lg',
+		size = 'md',
 		prefix
 	}: Props = $props();
 
@@ -63,7 +63,7 @@
 
 <div class="space-y-2 {className}">
 	{#if label}
-		<label for={id} class="ml-1 text-sm font-semibold text-text-muted">
+		<label for={id} class="text-sm font-medium text-text">
 			{label}
 		</label>
 	{/if}
@@ -80,7 +80,7 @@
 			{id}
 			aria-invalid={error ? true : undefined}
 			aria-describedby={error ? errorId : undefined}
-			class="flex w-full items-center justify-between rounded-xl border bg-surface text-left text-text outline-hidden transition-[border-color,box-shadow,background-color] duration-150 focus-visible:ring-2 focus-visible:ring-brand/20 data-disabled:cursor-not-allowed data-disabled:opacity-60 data-[state=open]:border-brand/50 data-[state=open]:ring-2 data-[state=open]:ring-brand/20 {sizeClass} {error
+			class="flex w-full items-center justify-between rounded-control border bg-surface text-left text-text outline-hidden transition-[border-color,box-shadow,background-color] duration-150 focus-visible:ring-2 focus-visible:ring-brand/20 data-disabled:cursor-not-allowed data-disabled:opacity-60 data-[state=open]:border-brand/50 data-[state=open]:ring-2 data-[state=open]:ring-brand/20 {sizeClass} {error
 				? 'border-error'
 				: 'border-border'} {disabled ? '' : 'hover:border-brand/50'}"
 		>
@@ -142,6 +142,6 @@
 	</Select.Root>
 
 	{#if error}
-		<p id={errorId} class="ml-1 text-xs font-medium text-error">{error}</p>
+		<p id={errorId} class="text-xs font-medium text-error">{error}</p>
 	{/if}
 </div>

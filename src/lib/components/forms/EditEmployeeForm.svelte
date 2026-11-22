@@ -247,7 +247,7 @@
 	{#snippet footer()}<div class="flex justify-end gap-3">
 			<Button variant="ghost" onclick={() => (open = false)} disabled={$delayed}
 				>{m.cancel()}</Button
-			><Button variant="secondary" form={formId} type="submit" isLoading={$delayed}
+			><Button variant="primary" form={formId} type="submit" isLoading={$delayed}
 				>{m.save_changes()}</Button
 			>
 		</div>{/snippet}

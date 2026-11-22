@@ -91,14 +91,14 @@
 		value={toItemValue(activeId ?? '')}
 		onValueChange={handleValueChange}
 		aria-label={label}
-		class="flex flex-wrap items-center gap-2"
+		class="flex flex-wrap items-center gap-1.5"
 	>
 		{#each pills as pill (pill.id)}
 			{@const isActive = activeId === pill.id}
 			{@const color: PillColor = pill.color ?? 'brand'}
 			<ToggleGroup.Item
 				value={toItemValue(pill.id)}
-				class="min-h-11 cursor-pointer rounded-full px-4 text-xs font-semibold transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none {isActive
+				class="h-8 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none {isActive
 					? activeColorMap[color]
 					: inactiveClass}"
 			>

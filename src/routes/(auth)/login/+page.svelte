@@ -159,7 +159,7 @@
 
 					<!-- Form Action -->
 					<div in:fly={{ ...transition, delay: 240 }}>
-						<Button type="submit" class="w-full py-6 text-base" {isLoading}>
+						<Button type="submit" size="lg" class="w-full" {isLoading}>
 							{isLoading ? m.verifying() : m.sign_in()}
 						</Button>
 					</div>

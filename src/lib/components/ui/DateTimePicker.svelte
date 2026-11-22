@@ -161,11 +161,11 @@
 	calendarLabel={dialogLabel}
 	errorMessageId={error ? errorId : undefined}
 >
-	<div class="space-y-2">
+	<div class="space-y-1.5">
 		{#if label}
 			<DatePicker.Label>
 				{#snippet child({ props })}
-					<label {...props} for={id} class="ml-1 text-sm font-semibold text-text">
+					<label {...props} for={id} class="text-sm font-medium text-text">
 						{label}
 					</label>
 				{/snippet}
@@ -176,7 +176,7 @@
 			{id}
 			aria-invalid={error ? true : undefined}
 			aria-describedby={error ? errorId : undefined}
-			class="flex w-full items-center gap-2 rounded-xl border bg-surface px-4 py-3.5 text-left text-sm text-text transition-[border-color,box-shadow,background-color] duration-150 focus-within:ring-2 focus-within:ring-brand/20 data-invalid:border-error {error
+			class="flex min-h-9 w-full items-center gap-2 rounded-control border bg-surface px-3 py-[7px] text-left text-sm text-text transition-[border-color,box-shadow,background-color] duration-150 focus-within:ring-2 focus-within:ring-brand/20 data-invalid:border-error {error
 				? 'border-error'
 				: 'border-border'}"
 		>
@@ -213,7 +213,7 @@
 		</DatePicker.Input>
 
 		{#if error}
-			<p id={errorId} class="ml-1 text-xs font-medium text-error">{error}</p>
+			<p id={errorId} class="text-xs font-medium text-error">{error}</p>
 		{/if}
 	</div>
 

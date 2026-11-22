@@ -764,7 +764,7 @@
 										<span class="ml-1 text-sm font-semibold text-text-muted"
 											>{m.client_goals()}</span
 										>
-										<Button variant="ghost" onclick={addGoal} class="h-8 gap-1 text-xs">
+										<Button variant="ghost" size="sm" onclick={addGoal} class="gap-1">
 											<Plus class="h-3.5 w-3.5" />
 											{m.add_goal()}
 										</Button>

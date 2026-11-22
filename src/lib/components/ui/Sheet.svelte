@@ -90,9 +90,7 @@
 						]} {className}"
 						transition:fly={{ x: 100, duration: 300 }}
 					>
-						<div
-							class="flex items-center justify-between gap-3 border-b border-border/60 px-6 py-4"
-						>
+						<div class="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
 							{#if header}
 								{#if title}<Dialog.Title class="sr-only">{title}</Dialog.Title>{/if}
 								{#if description}
@@ -102,10 +100,10 @@
 							{:else}
 								<div class="min-w-0">
 									{#if title}
-										<Dialog.Title class="text-lg font-bold text-text">{title}</Dialog.Title>
+										<Dialog.Title class="text-base font-semibold text-text">{title}</Dialog.Title>
 									{/if}
 									{#if description}
-										<Dialog.Description class="mt-1 text-sm text-text-muted">
+										<Dialog.Description class="mt-0.5 text-sm text-text-muted">
 											{description}
 										</Dialog.Description>
 									{/if}
@@ -114,21 +112,21 @@
 							<button
 								type="button"
 								onclick={close}
-								class="shrink-0 rounded-full p-2 text-text-muted transition-colors hover:bg-bg hover:text-text focus-visible:outline-2 focus-visible:outline-brand"
+								class="shrink-0 rounded-control p-1.5 text-text-muted transition-colors hover:bg-bg hover:text-text focus-visible:outline-2 focus-visible:outline-brand"
 								aria-label={m.close()}
 							>
 								<X class="h-5 w-5" />
 							</button>
 						</div>
 
-						<div class="flex-1 overflow-y-auto px-6 py-6">
+						<div class="flex-1 overflow-y-auto p-5">
 							{@render children?.()}
 						</div>
 
 						{#if footer}
 							<!-- Bare buttons sit right; a caller's wrapper element takes the full row. -->
 							<div
-								class="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-border/60 bg-surface px-6 py-4 [&>:not(button)]:w-full"
+								class="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-border bg-surface px-5 py-3 [&>:not(button)]:w-full"
 							>
 								{@render footer()}
 							</div>

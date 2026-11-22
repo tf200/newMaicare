@@ -10,7 +10,7 @@
 	import { Check, ChevronDown, ChevronUp, ChevronsUpDown, X } from 'lucide-svelte';
 	import { scale } from 'svelte/transition';
 	import { m } from '$lib/paraglide/messages';
-	import { selectSizeClasses, type SelectSize } from './_sizes';
+	import { multiSelectSizeClasses, type SelectSize } from './_sizes';
 
 	type Option = { label: string; value: string };
 
@@ -44,7 +44,7 @@
 	let triggerEl = $state<HTMLButtonElement | null>(null);
 	let errorId = $derived(`${id}-error`);
 	let resolvedPlaceholder = $derived(placeholder ?? m.select_items_placeholder());
-	let sizeClass = $derived(selectSizeClasses[size]);
+	let sizeClass = $derived(multiSelectSizeClasses[size]);
 	let selectedOptions = $derived(options.filter((option) => value.includes(option.value)));
 
 	function remove(optionValue: string) {
@@ -61,18 +61,18 @@
 	}
 </script>
 
-<div class="space-y-2">
-	{#if label}<label for={id} class="ml-1 text-sm font-semibold text-text-muted">{label}</label>{/if}
+<div class="space-y-1.5">
+	{#if label}<label for={id} class="text-sm font-medium text-text">{label}</label>{/if}
 
 	<Select.Root type="multiple" bind:open bind:value items={options} {disabled}>
 		<div
 			bind:this={anchorEl}
-			class="flex w-full flex-wrap items-center gap-2 rounded-xl border bg-surface text-text transition-[border-color,box-shadow,background-color] duration-150 focus-within:ring-2 focus-within:ring-brand/20 {sizeClass} {error
+			class="flex w-full flex-wrap items-center gap-1.5 rounded-control border bg-surface text-text transition-[border-color,box-shadow,background-color] duration-150 focus-within:ring-2 focus-within:ring-brand/20 {sizeClass} {error
 				? 'border-error'
 				: 'border-border'} {disabled ? 'opacity-60' : ''}"
 		>
 			{#if selectedOptions.length > 0}
-				<div class="flex min-w-0 flex-wrap gap-2" aria-label={label}>
+				<div class="flex min-w-0 flex-wrap gap-1.5" aria-label={label}>
 					{#each selectedOptions as item (item.value)}
 						<span
 							class="inline-flex min-w-0 items-center gap-1 rounded-lg bg-surface px-2 py-1 text-xs font-medium text-text shadow-sm ring-1 ring-border"
@@ -163,5 +163,5 @@
 		</Select.Portal>
 	</Select.Root>
 
-	{#if error}<p id={errorId} class="ml-1 text-xs font-medium text-error">{error}</p>{/if}
+	{#if error}<p id={errorId} class="text-xs font-medium text-error">{error}</p>{/if}
 </div>
