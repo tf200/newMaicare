@@ -24,7 +24,7 @@
 			<p class="mt-2 max-w-2xl text-sm text-text-muted">{description}</p>
 		{/if}
 	</header>
-	<div class="grid gap-6 md:grid-cols-2">
+	<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
 		{@render children()}
 	</div>
 </section>

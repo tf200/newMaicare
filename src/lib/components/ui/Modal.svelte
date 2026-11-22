@@ -14,11 +14,7 @@
 	import { fade, scale } from 'svelte/transition';
 	import { LoaderCircle, X } from 'lucide-svelte';
 	import { m } from '$lib/paraglide/messages';
-	import {
-		allowFocusInPortalLayers,
-		closeOnlyFromBackdrop,
-		keepOpenWhilePanelOpen
-	} from './_dialog';
+	import { closeOnlyFromBackdrop } from './_dialog';
 
 	type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | 'full';
 
@@ -80,7 +76,6 @@
 
 	function onEscapeKeydown(event: KeyboardEvent) {
 		if (!dismissible) event.preventDefault();
-		else keepOpenWhilePanelOpen(event);
 	}
 
 	function onInteractOutside(event: PointerEvent) {
@@ -94,10 +89,6 @@
 		event.preventDefault();
 		target.focus();
 	}
-
-	$effect(() => {
-		if (open) return allowFocusInPortalLayers();
-	});
 
 	const maxWidths: Record<ModalSize, string> = {
 		sm: 'max-w-sm',

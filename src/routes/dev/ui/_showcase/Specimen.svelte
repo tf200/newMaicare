@@ -12,9 +12,9 @@
 	let { label, wide = false, children }: Props = $props();
 </script>
 
-<div class={['rounded-xl border border-border bg-surface', wide && 'md:col-span-2']}>
+<div class={['min-w-0 rounded-xl border border-border bg-surface', wide && 'md:col-span-2']}>
 	<div class="border-b border-border px-4 py-2 text-xs font-medium text-text-muted">{label}</div>
-	<div class="p-4">
+	<div class="overflow-x-auto p-4">
 		{@render children()}
 	</div>
 </div>

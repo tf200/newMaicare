@@ -13,11 +13,7 @@
 	import { fade, fly } from 'svelte/transition';
 	import { X } from 'lucide-svelte';
 	import { m } from '$lib/paraglide/messages';
-	import {
-		allowFocusInPortalLayers,
-		closeOnlyFromBackdrop,
-		keepOpenWhilePanelOpen
-	} from './_dialog';
+	import { closeOnlyFromBackdrop } from './_dialog';
 
 	type SheetSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
@@ -56,10 +52,6 @@
 		else close();
 	}
 
-	$effect(() => {
-		if (open) return allowFocusInPortalLayers();
-	});
-
 	const maxWidths: Record<SheetSize, string> = {
 		sm: 'sm:max-w-sm',
 		md: 'sm:max-w-md',
@@ -85,7 +77,6 @@
 		<Dialog.Content
 			forceMount
 			preventBodyPointerEvents={false}
-			onEscapeKeydown={keepOpenWhilePanelOpen}
 			onInteractOutside={closeOnlyFromBackdrop}
 		>
 			{#snippet child({ props, open: isOpen })}

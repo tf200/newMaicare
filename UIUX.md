@@ -21,7 +21,7 @@ Use these instead of writing raw elements with ad-hoc styling. Read the componen
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Actions     | `Button` (primary, secondary, ghost, destructive; `isLoading`)                                                                       |
 | Text fields | `Input`, `Textarea` (label, error, size `sm`/`md`/`lg`)                                                                              |
-| Choices     | `Checkbox`, `Switch`                                                                                                                 |
+| Choices     | `Checkbox` (`indeterminate`), `Switch`                                                                                               |
 | Selects     | `Select`, `Combobox` (type to search, async), `MultiSelect`, `MultiCombobox` (async), `YearSelect`, `FilterMenu`, `SegmentedControl` |
 | Dates       | `DatePicker`, `DateTimePicker`, `RRuleBuilder`, `Calendar` (full appointment calendar)                                               |
 | Overlays    | `Modal`, `Sheet`, `DropdownMenu` + `DropdownMenuItem`, `Tooltip`, `OnboardingTip`, `WelcomeModal`                                    |
@@ -29,7 +29,7 @@ Use these instead of writing raw elements with ad-hoc styling. Read the componen
 | Data        | `DataTable`, `Pagination`, `StatCard`, `Breadcrumbs`                                                                                 |
 | Other       | `FileUpload`, `RichTextEditor`, `LanguageSwitcher`, `PermissionGuard`                                                                |
 
-Control sizes come from `_sizes.ts` (`SelectSize`). Components not yet on bits-ui position their floating panels with the homemade `floating` and `portal` actions in `src/lib/actions`.
+Control sizes come from `_sizes.ts` (`SelectSize`). Files starting with `_` are internal helpers, not for pages: `_sizes.ts`, `_dialog.ts` (backdrop-only closing for Modal and Sheet), `_DatePickerCalendar.svelte` (the calendar panel shared by both date pickers).
 
 ### Naming
 
@@ -45,11 +45,11 @@ Components use the standard names that bits-ui, Radix and shadcn use, so the nam
 
 ## Interactive primitives: moving to bits-ui
 
-[bits-ui](https://bits-ui.com) (headless, Svelte 5) is installed. Interactive components are being rebuilt on it **one at a time, keeping each component's current props**, so pages do not change. bits-ui handles behavior: keyboard navigation, focus trapping and return, ARIA, positioning, scroll lock and outside clicks. Our Tailwind classes and tokens handle the look.
+[bits-ui](https://bits-ui.com) (headless, Svelte 5) is the base for every interactive component. They were rebuilt on it **keeping each component's props**, so pages did not change. bits-ui handles behavior: keyboard navigation, focus trapping and return, ARIA, positioning, scroll lock and outside clicks. Our Tailwind classes and tokens handle the look.
 
-Planned order: Tooltip and DropdownMenu (these set the pattern), then Modal and Sheet, the Select family, DatePicker and DateTimePicker, and finally Checkbox and Switch. `Calendar`, `RichTextEditor` and `DataTable` stay custom.
+Done: Tooltip, DropdownMenu, Modal, Sheet, Select, MultiSelect, Combobox, MultiCombobox, FilterMenu (Popover), SegmentedControl (ToggleGroup), YearSelect, DatePicker, DateTimePicker, Checkbox, Switch. Still custom: `OnboardingTip` (its own positioning; a Popover candidate), `Calendar`, `RichTextEditor`, `DataTable`. The homemade `floating`/`portal` actions are gone; do not write new hand-positioned panels.
 
-Rules for a migrated component:
+Rules for a new or changed interactive component:
 
 - Same props and bindings as before. If a prop must change, update every caller in the same change.
 - Style with semantic tokens only (no zinc, indigo or other raw palette colors).
@@ -61,13 +61,16 @@ How a migrated component is built (see `Tooltip.svelte`, `DropdownMenu.svelte`, 
 
 - A short comment at the top says what the component is and what bits-ui handles.
 - Our `Props` interface stays the public API; bits-ui parts are an internal detail. Callers never import from `bits-ui` directly.
-- Floating parts (`Content`) render in a `Portal`, with `sideOffset={8}` and `collisionPadding={10}`.
+- Floating parts (`Content`) render in a `Portal`, with `sideOffset={8}` and `collisionPadding={10}`. bits-ui stacks its own layers, so a Select or DatePicker inside a Modal works with no extra code.
+- Put the z-index class on the styled `props` element, not the `wrapperProps` wrapper: bits-ui copies the content's z-index onto the wrapper as an inline style, so a class on the wrapper is overridden and the panel can end up behind a Modal.
 - Enter/exit animation: `forceMount` on `Content` plus the `child` snippet, rendering `{#if open}` with a Svelte transition on the inner element. Spread `wrapperProps` on an unstyled wrapper and `props` on the styled element.
 - Style states with bits-ui data attributes (`data-highlighted:`, `data-disabled:`, `data-state=open`) instead of `:hover` or local state, so mouse and keyboard look the same.
-- Done: **Tooltip**, **DropdownMenu**, **DropdownMenuItem**.
+- `Select.Viewport` hides the scrollbar; long lists need the ScrollUp/ScrollDown buttons (see `Select.svelte`).
+- Values stay plain strings for callers. DatePicker takes and emits `YYYY-MM-DD`, DateTimePicker emits an ISO string; the conversion to `@internationalized/date` happens inside the component. Do not use bits-ui `initialFocus` on the date popover (the page jumps); focus the day from `onOpenAutoFocus` with `preventScroll`.
+- Modal/Sheet footer: bare buttons sit on the right; a single wrapper element gets the full row, so a caller can use its own `justify-between`.
 
 ## Known drift (being cleaned up)
 
-- Header controls without behavior: the "New" button, the search box, and the always-on notification dot in `AppHeader.svelte`. The admin dashboard shows hardcoded sample data.
+- The admin dashboard shows hardcoded sample data. (The header's dead "New" button, search box and bell were removed; the backend has `GET /notifications` if a real bell is wanted later.)
 - 147 uses of `text-[10px]`; heavy use of `font-bold` and uppercase `tracking-widest` labels.
 - Some status colors still use raw Tailwind palettes (`rose`, `amber`, `emerald`, `cyan`, `sky`, `purple`) instead of the `success`/`error`/`warning`/`info`/`neutral` tokens.
