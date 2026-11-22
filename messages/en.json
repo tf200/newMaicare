@@ -11,7 +11,7 @@
 	"employee": "Employee",
 	"department": "Department",
 	"contract_type_label": "Contract",
-	"contract_end": "Contract End",
+	"contract_end": "Contract end",
 	"employment_state": "Employment state",
 	"archived_employees": "Archived employees",
 	"out_of_service": "Out of service",
