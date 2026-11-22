@@ -1,6 +1,6 @@
 # MaiCare design direction
 
-Agreed on 2026-11-22. **Not implemented yet.** Until it is, [STANDARDS.md §8](STANDARDS.md#8-design-system) describes the app as it is today. When the work lands, update §8 to match this document and mark the items below as done.
+Agreed on 2026-11-22. **Being implemented** (see the progress list under the implementation plan). [STANDARDS.md §8](STANDARDS.md#8-design-system) already states the new rules; pages not yet updated still show the older style.
 
 Visual reference: the comparison page "MaiCare Look Refresh" (private artifact, https://claude.ai/artifact/PUy3jcqXRd5REXQC1aVUxZ). It shows the clients page at 1366 × 768 in today's look and the refined one.
 
@@ -119,6 +119,15 @@ Page groups, in order. The first page of group A is the pilot: it sets the patte
 | **F. Settings**           | user settings (1,160 lines), system settings, voice agent                                                                                                   | Tweak or rework; many cards and uppercase labels today.                                                                   |
 | **G. Outside the app**    | login, 2FA, register, registration preview                                                                                                                  | Tweak, so they match.                                                                                                     |
 | **Not in scope**          | admin dashboard                                                                                                                                             | Has its own plan in `DASHBOARD.md`.                                                                                       |
+
+### Progress
+
+- [x] Before we start: local backend with seed data; before screenshots in `.design-shots/before/` (not committed).
+- [x] Stage 1.1 Tokens: calmer red (`#d9434b`) and amber (`#e3a008`), `rounded-card` 16px, `rounded-control` 10px, `text-page-title` 22px, `w-sidebar`/`h-topbar`, 14px body text; STANDARDS.md §8 updated.
+- [ ] Stage 1.2 Shell
+- [ ] Stage 1.3 New layout components
+- [ ] Stage 1.4 Existing components
+- [ ] Stage 1.5 Showcase
 
 ### Order and parallel work
 

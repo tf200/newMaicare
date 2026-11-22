@@ -102,21 +102,35 @@ Use semantic Tailwind utilities backed by `src/routes/layout.css`:
 - Subtle text: `text-text-subtle`
 - Brand: `bg-brand`, `text-brand`, `border-brand`
 - Brand emphasis: `bg-brand-strong`, `text-brand-strong`
-- Secondary accent: `bg-secondary`, `text-secondary`
+- Secondary accent: `bg-secondary`, `text-secondary` (an accent colour, not a button colour)
 - Status colors: `success`, `error`, `warning`, `info`, and `neutral` (archived, resolved, out of care)
 
 Do not use arbitrary hex colors. Add a named token to `layout.css` when an intentional system color is missing. The root CSS already defines light and dark values; prefer semantic tokens so both modes work automatically.
 
+### Layout And Cards
+
+The look is described in [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md) (agreed 2026-11-22, being rolled out page by page). Pages not yet updated may still show the older, larger style; new and touched code follows these rules.
+
+- **A card holds content.** Tables, forms and detail panels sit in cards. The app shell, page titles and section headings are not cards, and cards do not sit inside cards.
+- The sidebar (`w-sidebar`, 232px) and top bar (`h-topbar`, 52px) are docked to the window edges, not floating.
+- Page padding is `p-6` (24px); the gap between page sections is `gap-4` (16px).
+- Stat cards stay separate cards with their icon, about 82px tall.
+
 ### Shape, Depth, And Type
 
-- Cards use `rounded-3xl`, `border-border`, `bg-surface`, and the card shadow token or established `shadow-sm` treatment.
-- Inputs and buttons use `rounded-xl`.
+- Cards and modals use `rounded-card` (16px), `border-border`, `bg-surface`, and the card shadow token or `shadow-sm`.
+- Inputs and buttons use `rounded-control` (10px) and are 36px tall (`h-9`) by default.
 - Compact badges use `rounded-lg` or `rounded-full`.
-- The application font is Plus Jakarta Sans, configured by `layout.css`.
-- Page titles use `text-2xl font-bold tracking-tight` unless an established page pattern requires a larger responsive title.
-- Section headers use `text-lg font-semibold tracking-tight`.
+- The application font is Plus Jakarta Sans, configured by `layout.css`. The base size is 14px (`text-sm`).
+- Page titles use `text-page-title font-bold tracking-tight` (22px).
+- Card and section titles use `text-base font-semibold`.
 - Body and controls use `text-sm`; captions use `text-xs text-text-muted`.
-- Prefer `gap-2` for compact internals, `gap-4` for standard groups, `gap-6` for cards and page sections, and `gap-8` for major layout separation.
+- Use **sentence case** for table headings, form labels and card labels. Uppercase with wide letter spacing is only for very small tags, if anywhere.
+- Use `font-bold` only for page and card titles. Labels and table cells use `font-medium` or `font-semibold`. Do not use `font-black`.
+- Numbers in tables and stat cards use `tabular-nums`; amounts and counts are right-aligned in tables.
+- One main action per page uses the brand-blue primary button; other actions use the white `secondary` button with a border.
+- Show one error banner per page, under the page header.
+- Prefer `gap-2` for compact internals, `gap-3` or `gap-4` for standard groups and cards, and `gap-6` for major layout separation.
 
 ### Interaction, Accessibility, And Motion
 

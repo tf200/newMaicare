@@ -17,9 +17,10 @@
 	--color-brand-hover: #204f8d;
 	--color-success: #10b981;
 	--color-success-strong: #047857;
-	--color-error: #f43f5e;
-	--color-error-strong: #be123c;
-	--color-warning: #fbbf24;
+	/* Calmer red and amber (DESIGN_DIRECTION.md, quick win 2) */
+	--color-error: #d9434b;
+	--color-error-strong: #b42318;
+	--color-warning: #e3a008;
 	--color-warning-strong: #92400e;
 	--color-info: #168fc2;
 	--color-info-strong: #0e7490;
@@ -37,16 +38,24 @@
 
 	/* Leave Type Colors */
 	--color-leave-vacation: #2867a8;
-	--color-leave-sick: #f43f5e;
+	--color-leave-sick: #d9434b;
 	--color-leave-maternity: #ec4899;
-	--color-leave-late: #fbbf24;
+	--color-leave-late: #e3a008;
 
 	/* Radii & Shadows */
-	--radius-card: 24px;
-	--radius-control: 12px;
+	--radius-card: 16px; /* rounded-card: cards, modals */
+	--radius-control: 10px; /* rounded-control: buttons, fields */
 	--radius-pill: 999px;
 	--shadow-card: 0 12px 32px -20px rgba(22, 57, 101, 0.28);
 	--font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+	/* Type scale additions: text-page-title for page headers */
+	--text-page-title: 1.375rem;
+	--text-page-title--line-height: 1.75rem;
+
+	/* Shell sizes (docked sidebar and top bar) */
+	--spacing-sidebar: 232px;
+	--spacing-topbar: 52px;
 }
 
 /* Dark mode overrides - controlled by JS toggle which respects system preference on init */
@@ -64,9 +73,9 @@
 	--color-brand-hover: #258dc4;
 	--color-success: #34d399;
 	--color-success-strong: #6ee7b7;
-	--color-error: #fb7185;
-	--color-error-strong: #fda4af;
-	--color-warning: #fbbf24;
+	--color-error: #f07178;
+	--color-error-strong: #fca5a5;
+	--color-warning: #eab308;
 	--color-warning-strong: #fde68a;
 	--color-info: #55c7ec;
 	--color-info-strong: #7dd3fc;
@@ -81,7 +90,7 @@
 
 	/* Leave Type Colors - Dark Mode */
 	--color-leave-vacation: #42a9dc;
-	--color-leave-sick: #fb7185;
+	--color-leave-sick: #f07178;
 	--color-leave-maternity: #f9a8d4;
 	--color-leave-late: #fcd34d;
 
@@ -93,6 +102,9 @@ body {
 	background-image: radial-gradient(circle at 100% 0%, rgba(39, 170, 225, 0.07), transparent 32rem);
 	color: var(--color-text);
 	font-family: var(--font-sans);
+	/* 14px base: the app is a dense productivity tool */
+	font-size: 0.875rem;
+	line-height: 1.25rem;
 }
 
 @keyframes shake {
