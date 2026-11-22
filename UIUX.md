@@ -29,7 +29,7 @@ Use these instead of writing raw elements with ad-hoc styling. Read the componen
 | Data        | `DataTable`, `Pagination`, `StatCard`, `Breadcrumbs`                                                                                 |
 | Other       | `FileUpload`, `RichTextEditor`, `LanguageSwitcher`, `PermissionGuard`                                                                |
 
-Control sizes come from `_sizes.ts` (`SelectSize`). Floating panels currently use the homemade `floating` and `portal` actions in `src/lib/actions`.
+Control sizes come from `_sizes.ts` (`SelectSize`). Components not yet on bits-ui position their floating panels with the homemade `floating` and `portal` actions in `src/lib/actions`.
 
 ### Naming
 
@@ -55,6 +55,16 @@ Rules for a migrated component:
 - Style with semantic tokens only (no zinc, indigo or other raw palette colors).
 - Keyboard checklist on the showcase: Tab to it; open with Enter, Space or arrows; move with arrows; select with Enter; Escape closes and returns focus to the trigger.
 - Check light and dark mode, the narrow (mobile) width, and the component inside a `Modal`.
+- Reload the showcase after the dev server pre-bundles a new bits-ui part for the first time; the first load can fail with "Failed to fetch dynamically imported module". If it keeps failing after renaming files, restart `bun run dev`.
+
+How a migrated component is built (see `Tooltip.svelte`, `DropdownMenu.svelte`, `DropdownMenuItem.svelte`):
+
+- A short comment at the top says what the component is and what bits-ui handles.
+- Our `Props` interface stays the public API; bits-ui parts are an internal detail. Callers never import from `bits-ui` directly.
+- Floating parts (`Content`) render in a `Portal`, with `sideOffset={8}` and `collisionPadding={10}`.
+- Enter/exit animation: `forceMount` on `Content` plus the `child` snippet, rendering `{#if open}` with a Svelte transition on the inner element. Spread `wrapperProps` on an unstyled wrapper and `props` on the styled element.
+- Style states with bits-ui data attributes (`data-highlighted:`, `data-disabled:`, `data-state=open`) instead of `:hover` or local state, so mouse and keyboard look the same.
+- Done: **Tooltip**, **DropdownMenu**, **DropdownMenuItem**.
 
 ## Known drift (being cleaned up)
 

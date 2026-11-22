@@ -14,11 +14,11 @@
 	id="menus"
 	title="Dropdown menu & tooltip"
 	files="ui/DropdownMenu.svelte, ui/DropdownMenuItem.svelte, ui/Tooltip.svelte"
-	description="Check: menu opens with Enter/Space, arrows move between items, Escape closes and returns focus. Tooltips show on hover and on keyboard focus."
+	description="Check: menu opens with Enter/Space/ArrowDown, arrows move between items, typing a letter jumps to an item, Escape closes and returns focus. Tooltips show on hover and on keyboard focus, also around a disabled button."
 >
 	<Specimen label="Dropdown menu">
 		<div class="flex flex-wrap items-center gap-6">
-			<DropdownMenu>
+			<DropdownMenu align="left">
 				{#snippet trigger()}
 					<span
 						class="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-text"
@@ -65,7 +65,7 @@
 	<Specimen label="Tooltip positions">
 		<div class="flex flex-wrap items-center gap-4 py-6">
 			{#each positions as position (position)}
-				<Tooltip content="Tooltip on the {position}" {position}>
+				<Tooltip content="Tooltip on the {position}" {position} class="inline-block">
 					<button
 						type="button"
 						class="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm text-text"
@@ -75,7 +75,16 @@
 					</button>
 				</Tooltip>
 			{/each}
-			<Tooltip content="Never shown" disabled>
+			<Tooltip content="You cannot delete a signed intake" class="inline-block">
+				<button
+					type="button"
+					disabled
+					class="rounded-xl border border-border px-3 py-2 text-sm text-text-subtle disabled:cursor-not-allowed"
+				>
+					on disabled button
+				</button>
+			</Tooltip>
+			<Tooltip content="Never shown" disabled class="inline-block">
 				<button type="button" class="rounded-xl border border-border px-3 py-2 text-sm text-text">
 					disabled
 				</button>

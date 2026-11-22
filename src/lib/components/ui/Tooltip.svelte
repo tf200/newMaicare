@@ -1,147 +1,77 @@
+<!--
+	Tooltip: short text shown on hover and on keyboard focus.
+	Built on bits-ui Tooltip (positioning, collision handling, Escape to close, aria-describedby).
+
+	The trigger is a wrapper element around `children`, not the child itself, so a tooltip
+	can explain why a *disabled* button is disabled (disabled buttons get no pointer events).
+	Keyboard focus inside the wrapper (focusin/focusout) opens and closes it.
+-->
 <script lang="ts">
-	import { fade, fly } from 'svelte/transition';
-	import { cubicOut } from 'svelte/easing';
+	import type { Snippet } from 'svelte';
+	import { Tooltip } from 'bits-ui';
+	import { fade } from 'svelte/transition';
 
 	interface Props {
-		children?: import('svelte').Snippet;
+		children?: Snippet;
 		content: string;
 		position?: 'top' | 'bottom' | 'left' | 'right';
+		/** Hover delay in ms before the tooltip shows. */
 		delay?: number;
 		disabled?: boolean;
+		/** Classes for the wrapper around `children`. Defaults to a full-width block. */
+		class?: string;
 	}
 
-	let { children, content, position = 'right', delay = 300, disabled = false }: Props = $props();
+	let {
+		children,
+		content,
+		position = 'right',
+		delay = 300,
+		disabled = false,
+		class: className = 'block w-full'
+	}: Props = $props();
 
-	let visible = $state(false);
-	let timeout: ReturnType<typeof setTimeout>;
-	let triggerNode: HTMLElement | undefined = $state();
-	let tooltipNode: HTMLElement | undefined = $state();
-
-	// Default to off-screen to avoid flash
-	let coords = $state({ top: -9999, left: -9999 });
-
-	function show() {
-		if (disabled) return;
-		timeout = setTimeout(() => {
-			visible = true;
-			// We calculate initially based on trigger
-			updatePosition();
-		}, delay);
+	/**
+	 * The trigger props are meant for a <button>. For the wrapper <div>: drop the tab stop and
+	 * `disabled` (focus lands on the real control inside), and use focusin/focusout, which
+	 * bubble up from that control, in place of focus/blur.
+	 */
+	function asWrapper(props: Record<string, unknown>): Record<string, unknown> {
+		const attrs: Record<string, unknown> = {
+			...props,
+			onfocusin: props.onfocus,
+			onfocusout: props.onblur
+		};
+		for (const key of ['tabindex', 'disabled', 'onfocus', 'onblur']) delete attrs[key];
+		return attrs;
 	}
-
-	function hide() {
-		clearTimeout(timeout);
-		visible = false;
-	}
-
-	function getBaseCoords(rect: DOMRect) {
-		const gap = 10;
-		let top = 0;
-		let left = 0;
-
-		// Initial placement logic
-		if (position === 'right') {
-			top = rect.top + rect.height / 2;
-			left = rect.right + gap;
-		} else if (position === 'left') {
-			top = rect.top + rect.height / 2;
-			left = rect.left - gap;
-		} else if (position === 'top') {
-			top = rect.top - gap;
-			left = rect.left + rect.width / 2;
-		} else {
-			// bottom
-			top = rect.bottom + gap;
-			left = rect.left + rect.width / 2;
-		}
-
-		return { top, left };
-	}
-
-	function updatePosition() {
-		if (!triggerNode) return;
-		coords = getBaseCoords(triggerNode.getBoundingClientRect());
-	}
-
-	// Adjust position once rendered to prevent overflow
-	$effect(() => {
-		if (visible && tooltipNode && triggerNode) {
-			const rect = tooltipNode.getBoundingClientRect();
-			const padding = 10;
-			const { innerWidth, innerHeight } = window;
-			let { top, left } = getBaseCoords(triggerNode.getBoundingClientRect());
-
-			// Horizontal Clamping
-			// If positioning left/right, we are centered vertically (transform: -50% Y)
-			if (position === 'left' || position === 'right') {
-				const halfHeight = rect.height / 2;
-				if (top - halfHeight < padding) top = padding + halfHeight;
-				if (top + halfHeight > innerHeight - padding) top = innerHeight - padding - halfHeight;
-			}
-			// If positioning top/bottom, we are centered horizontally (transform: -50% X)
-			else {
-				const halfWidth = rect.width / 2;
-				if (left - halfWidth < padding) left = padding + halfWidth;
-				if (left + halfWidth > innerWidth - padding) left = innerWidth - padding - halfWidth;
-			}
-
-			// Screen Edge Flipping (Simple version)
-			// Logic depends on the CSS transform applied (which depends on 'position' prop)
-
-			// CASE: Prop is RIGHT (Transform: 0, -50%)
-			if (position === 'right' && left + rect.width > innerWidth - padding) {
-				const triggerRect = triggerNode?.getBoundingClientRect();
-				if (triggerRect) {
-					// Move to left of trigger
-					// Since transform is 0 (anchored left), we subtract width to simulate right anchor
-					left = triggerRect.left - 10 - rect.width;
-				}
-			}
-
-			// CASE: Prop is LEFT (Transform: -100%, -50%)
-			if (position === 'left' && left - rect.width < padding) {
-				// left here is the anchor (right edge of tooltip)
-				const triggerRect = triggerNode?.getBoundingClientRect();
-				if (triggerRect) {
-					// Move to right of trigger
-					// Since transform is -100% (anchored right), we add width to simulate left anchor
-					left = triggerRect.right + 10 + rect.width;
-				}
-			}
-
-			// Apply adjustments
-			coords = { top, left };
-		}
-	});
 </script>
 
-<div
-	class="block w-full"
-	role="presentation"
-	onmouseenter={show}
-	onmouseleave={hide}
-	onfocusin={show}
-	onfocusout={hide}
-	bind:this={triggerNode}
->
-	{@render children?.()}
-</div>
-
-{#if visible && !disabled}
-	<div
-		role="tooltip"
-		bind:this={tooltipNode}
-		class="pointer-events-none fixed z-[9999] rounded-lg border border-border/30 bg-text px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-surface shadow-xl"
-		style="top: {coords.top}px; left: {coords.left}px; transform: translate({position === 'left'
-			? '-100%, -50%'
-			: position === 'right'
-				? '0, -50%'
-				: position === 'top'
-					? '-50%, -100%'
-					: '-50%, 0'});"
-		in:fly={{ y: 2, duration: 200, easing: cubicOut }}
-		out:fade={{ duration: 150 }}
-	>
-		{content}
-	</div>
-{/if}
+<Tooltip.Provider delayDuration={delay} disableHoverableContent>
+	<Tooltip.Root {disabled}>
+		<Tooltip.Trigger>
+			{#snippet child({ props })}
+				<div {...asWrapper(props)} class={className}>
+					{@render children?.()}
+				</div>
+			{/snippet}
+		</Tooltip.Trigger>
+		<Tooltip.Portal>
+			<Tooltip.Content side={position} sideOffset={8} collisionPadding={10} forceMount>
+				{#snippet child({ wrapperProps, props, open })}
+					{#if open}
+						<div {...wrapperProps}>
+							<div
+								{...props}
+								class="z-[9999] max-w-xs rounded-lg bg-text px-2.5 py-1.5 text-xs font-semibold text-surface shadow-xl"
+								transition:fade={{ duration: 120 }}
+							>
+								{content}
+							</div>
+						</div>
+					{/if}
+				{/snippet}
+			</Tooltip.Content>
+		</Tooltip.Portal>
+	</Tooltip.Root>
+</Tooltip.Provider>

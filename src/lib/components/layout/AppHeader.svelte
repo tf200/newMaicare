@@ -167,11 +167,10 @@
 				</button>
 				<LanguageSwitcher />
 
-				<DropdownMenu align="right" width="w-64">
+				<DropdownMenu align="right" width="w-64" ariaLabel={m.profile()} class="rounded-full">
 					{#snippet trigger()}
 						<div
-							class="group flex items-center gap-2 rounded-full p-0.5 transition-[box-shadow,transform] duration-300 hover:ring-4 hover:ring-border/50 focus-visible:ring-4 focus-visible:ring-brand/15 focus-visible:outline-none active:scale-95 motion-reduce:transition-none"
-							aria-label={m.profile()}
+							class="group flex items-center gap-2 rounded-full p-0.5 transition-[box-shadow,transform] duration-300 hover:ring-4 hover:ring-border/50 active:scale-95 motion-reduce:transition-none"
 						>
 							<div
 								class="flex h-8 w-8 items-center justify-center rounded-full bg-linear-to-br from-brand to-success text-[10px] font-bold text-white shadow-sm ring-2 ring-surface"
