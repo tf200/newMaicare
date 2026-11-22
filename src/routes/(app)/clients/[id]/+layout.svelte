@@ -41,11 +41,15 @@
 				label: m.medical_dossier(),
 				active: routeId === '/(app)/clients/[id]/medical'
 			},
-			{
-				href: localizeHref(resolve('/(app)/clients/[id]/documents', { id })),
-				label: m.appointment_card(),
-				active: routeId === '/(app)/clients/[id]/documents'
-			},
+			...(auth.hasPermission(PERMISSIONS.APPOINTMENT_CARD.VIEW)
+				? [
+						{
+							href: localizeHref(resolve('/(app)/clients/[id]/documents', { id })),
+							label: m.appointment_card(),
+							active: routeId === '/(app)/clients/[id]/documents'
+						}
+					]
+				: []),
 			{
 				href: localizeHref(resolve('/(app)/clients/[id]/goals', { id })),
 				label: m.goals(),

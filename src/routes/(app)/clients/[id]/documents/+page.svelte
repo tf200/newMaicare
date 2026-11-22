@@ -17,6 +17,8 @@
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
+	import { PERMISSIONS } from '$lib/config/permissions';
+	import { getAuthState } from '$lib/state/auth.svelte';
 	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
 	import { getToastState } from '$lib/state/toast.svelte';
 	import type { AppointmentCardSections } from '$lib/types/api';
@@ -35,6 +37,9 @@
 	const clientId = $derived(page.params.id ?? '');
 	const appointmentCardDataPromise = $derived(data.appointmentCardData);
 	const toast = getToastState();
+	const auth = getAuthState();
+	const canEdit = $derived(auth.hasPermission(PERMISSIONS.APPOINTMENT_CARD.UPDATE));
+	const canDownload = $derived(auth.hasPermission(PERMISSIONS.APPOINTMENT_CARD.GENERATE_DOCUMENT));
 
 	const breadcrumbs = getBreadcrumbsState();
 	$effect(() => {
@@ -196,10 +201,12 @@
 						: m.appointment_card_not_created()}
 				</p>
 			</div>
-			<Button variant="secondary" size="sm" isLoading={isDownloading} onclick={downloadPdf}>
-				<Download class="h-4 w-4" aria-hidden="true" />
-				{m.download_pdf()}
-			</Button>
+			{#if canDownload}
+				<Button variant="secondary" size="sm" isLoading={isDownloading} onclick={downloadPdf}>
+					<Download class="h-4 w-4" aria-hidden="true" />
+					{m.download_pdf()}
+				</Button>
+			{/if}
 		</div>
 
 		{#if appointmentCardData.loadError}
@@ -246,7 +253,7 @@
 								<h3 id="card-{section.key}-title" class="text-sm font-semibold text-text">
 									{title}
 								</h3>
-								{#if !isEditing}
+								{#if canEdit && !isEditing}
 									<button
 										type="button"
 										onclick={() => startEditing(card, section.key)}
