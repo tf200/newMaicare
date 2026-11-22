@@ -1,17 +1,5 @@
 <script lang="ts">
-	import {
-		Bell,
-		ChevronRight,
-		Moon,
-		PanelLeft,
-		Plus,
-		Search,
-		Sun,
-		User,
-		LogOut,
-		Settings,
-		AudioLines
-	} from 'lucide-svelte';
+	import { Moon, PanelLeft, Sun, User, LogOut, Settings, AudioLines } from 'lucide-svelte';
 	import LanguageSwitcher from '$lib/components/ui/LanguageSwitcher.svelte';
 	import DropdownMenu from '$lib/components/ui/DropdownMenu.svelte';
 	import DropdownMenuItem from '$lib/components/ui/DropdownMenuItem.svelte';
@@ -21,24 +9,17 @@
 	import { goto } from '$app/navigation';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
-	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
+	import { getBreadcrumbsState, type BreadcrumbItem } from '$lib/state/breadcrumbs.svelte';
 	import { page } from '$app/state';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import { PERMISSIONS } from '$lib/config/permissions';
 
 	interface Props {
-		title?: string;
-		section?: string;
 		collapsed?: boolean;
 		onOpenSidebar?: () => void;
 	}
 
-	let {
-		title = m.dashboard(),
-		section = m.overview(),
-		collapsed = false,
-		onOpenSidebar
-	}: Props = $props();
+	let { collapsed = false, onOpenSidebar }: Props = $props();
 
 	const auth = getAuthState();
 	const theme = getThemeState();
@@ -50,21 +31,21 @@
 			return [{ label: m.breadcrumb_home(), href: '/dashboard' }, { label: m.dashboard() }];
 		}
 
-		const items: any[] = [{ label: m.breadcrumb_home(), href: '/dashboard' }];
+		const items: BreadcrumbItem[] = [{ label: m.breadcrumb_home(), href: '/dashboard' }];
 		let currentPath = '';
 
 		for (let i = 0; i < segments.length; i++) {
 			const segment = segments[i];
 			if (segment.length === 36 && segment.includes('-')) {
 				currentPath += `/${segment}`;
-				items.push({ label: 'Detail' as any });
+				items.push({ label: 'Detail' });
 				continue;
 			}
 			currentPath += `/${segment}`;
 			const label = segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ');
 
 			items.push({
-				label: label as any,
+				label,
 				...(i === segments.length - 1 ? {} : { href: currentPath })
 			});
 		}
@@ -77,6 +58,8 @@
 
 	const handleLogout = async () => {
 		await auth.logout();
+		// localizeHref adds the locale prefix that resolve() alone would drop.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		await goto(localizeHref('/login'));
 	};
 
@@ -125,25 +108,6 @@
 		</div>
 
 		<div class="flex shrink-0 items-center gap-2 sm:gap-4">
-			<div class="relative hidden max-w-lg md:block">
-				<Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle" />
-				<input
-					type="text"
-					placeholder={m.search_placeholder()}
-					class="h-10 w-64 rounded-xl border border-border/60 bg-bg/50 pl-10 text-sm text-text outline-hidden transition-[border-color,box-shadow,background-color] duration-300 placeholder:text-text-subtle focus:border-brand/50 focus:ring-4 focus:ring-brand/10 motion-reduce:transition-none"
-				/>
-			</div>
-
-			<button
-				class="flex h-10 w-10 items-center justify-center rounded-xl bg-btn-primary-bg text-btn-primary-text shadow-sm transition hover:opacity-90 hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none active:scale-95 motion-reduce:transition-none sm:h-auto sm:w-auto sm:px-4 sm:py-2"
-				aria-label={m.new_action()}
-			>
-				<Plus class="h-5 w-5 sm:mr-2" />
-				<span class="hidden text-sm font-bold sm:inline">{m.new_action()}</span>
-			</button>
-
-			<div class="mx-1 h-6 w-px bg-border/50 sm:mx-0"></div>
-
 			<div class="flex items-center gap-1.5 sm:gap-3">
 				<button
 					class="flex h-10 w-10 items-center justify-center rounded-xl border border-border/70 bg-surface/70 text-text-muted shadow-sm transition hover:bg-border/50 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
@@ -155,15 +119,6 @@
 					{:else}
 						<Moon class="h-4 w-4" />
 					{/if}
-				</button>
-				<button
-					class="relative rounded-xl p-2 text-text-muted transition hover:bg-border/50 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
-					aria-label={m.notifications()}
-				>
-					<Bell class="h-5 w-5" />
-					<span
-						class="absolute top-2.5 right-2.5 flex h-2 w-2 animate-pulse rounded-full border-2 border-surface bg-secondary motion-reduce:animate-none"
-					></span>
 				</button>
 				<LanguageSwitcher />
 
