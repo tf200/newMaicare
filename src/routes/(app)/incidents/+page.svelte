@@ -5,21 +5,21 @@
 	import {
 		AlertCircle,
 		Activity,
-		MapPin,
-		User,
 		Search,
 		Calendar,
 		Clock,
 		Eye,
 		BadgeAlert,
-		ShieldCheck,
 		Plus
 	} from 'lucide-svelte';
-	import { SvelteURL, SvelteURLSearchParams } from 'svelte/reactivity';
+	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import SegmentedControl, { type FilterPill } from '$lib/components/ui/SegmentedControl.svelte';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Input from '$lib/components/ui/Input.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
+	import PageHeader from '$lib/components/ui/PageHeader.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
 	import CreateIncidentForm from '$lib/components/forms/CreateIncidentForm.svelte';
@@ -63,42 +63,34 @@
 		fatal: m.fatal()
 	};
 
-	const severityDotStyles: Record<IncidentSeverity, string> = {
-		near_incident: 'bg-info ring-4 ring-info/20',
-		less_serious: 'bg-warning ring-4 ring-warning/20',
-		serious: 'bg-secondary ring-4 ring-secondary/20',
-		fatal: 'bg-error ring-4 ring-error/20'
-	};
-
-	const typeBadgeStyles: Record<IncidentType, string> = {
-		passing_away: 'border-border bg-border/40 text-text-muted',
-		self_harm: 'border-error/30 bg-error/10 text-error',
-		violence: 'border-error/30 bg-error/10 text-error',
-		fire_water_damage: 'border-secondary/30 bg-secondary/10 text-secondary',
-		accident: 'border-warning/30 bg-warning/10 text-warning',
-		client_absence: 'border-info/30 bg-info/10 text-info',
-		medicines: 'border-info/30 bg-info/10 text-info',
-		organization: 'border-brand/30 bg-brand/10 text-brand',
-		use_prohibited_substances: 'border-secondary/30 bg-secondary/10 text-secondary',
-		other: 'border-border bg-border/40 text-text-muted'
+	// Severity reads as a scale: the worse it is, the stronger the tone.
+	const severityTones: Record<IncidentSeverity, BadgeTone> = {
+		near_incident: 'neutral',
+		less_serious: 'info',
+		serious: 'warning',
+		fatal: 'error'
 	};
 
 	const confirmedFilterPills: FilterPill[] = [
 		{ id: '', label: m.all() },
-		{ id: 'true', label: m.confirmed(), color: 'emerald' },
-		{ id: 'false', label: m.pending(), color: 'amber' }
+		{ id: 'true', label: m.confirmed(), color: 'success' },
+		{ id: 'false', label: m.pending(), color: 'warning' }
 	];
 
 	const columns: DataTableColumn[] = [
-		{ key: 'client', label: m.client(), width: '200px' },
-		{ key: 'type', label: m.type(), width: '220px' },
-		{ key: 'severity', label: m.severity(), width: '140px' },
-		{ key: 'location', label: m.location(), width: '180px' },
-		{ key: 'employee', label: m.employee(), width: '180px' },
-		{ key: 'date', label: m.occurred_at(), width: '160px' },
-		{ key: 'status', label: m.status(), width: '140px', align: 'center' },
-		{ key: 'actions', label: '', align: 'right', width: '60px' }
+		{ key: 'client', label: m.client(), headerClass: 'pl-[52px]' },
+		{ key: 'bsn', label: m.bsn(), width: '120px' },
+		{ key: 'type', label: m.type() },
+		{ key: 'severity', label: m.severity(), width: '150px' },
+		{ key: 'location', label: m.location() },
+		{ key: 'employee', label: m.employee() },
+		{ key: 'date', label: m.occurred_at(), width: '170px' },
+		{ key: 'status', label: m.status(), width: '130px' },
+		{ key: 'actions', label: '', align: 'right', width: '52px' }
 	];
+
+	const initials = (row: Incident) =>
+		`${row.clientFirstName?.charAt(0) ?? ''}${row.clientLastName?.charAt(0) ?? ''}`.toUpperCase();
 
 	const formatDate = (dateStr: string) => {
 		if (!dateStr) return m.not_available_short();
@@ -136,13 +128,10 @@
 	) => {
 		const nextQuery = buildQuery(pageValue, status, search);
 		if (page.url.searchParams.toString() === nextQuery) return;
-		const target = new SvelteURL(localizeHref(resolve('/(app)/incidents')), page.url);
-		target.search = nextQuery;
-		goto(resolve(`${target.pathname}${target.search}` as '/incidents/'), {
-			replaceState: true,
-			keepFocus: true,
-			noScroll: true
-		});
+		const pathname = localizeHref(resolve('/(app)/incidents'));
+		// The pathname is already produced by resolve() and then localized.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(`${pathname}?${nextQuery}`, { replaceState: true, keepFocus: true, noScroll: true });
 	};
 
 	const setStatusFilter = (status: string) => {
@@ -155,6 +144,8 @@
 		updateQuery(1, confirmedFilter, normalizeSearch(search));
 	};
 
+	const incidentHref = (id: string) => localizeHref(resolve('/(app)/incidents/[id]', { id }));
+
 	const handleIncidentCreated = async () => {
 		showCreateIncident = false;
 		await Promise.all([invalidate('app:incidents:list'), invalidate('app:incidents:counts')]);
@@ -165,103 +156,85 @@
 	<title>{m.incidents_page_title()}</title>
 </svelte:head>
 
-{#snippet typeCell(row: Incident)}
-	<span
-		class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold whitespace-nowrap {typeBadgeStyles[
-			row.incidentType
-		]}"
-	>
-		{typeLabels[row.incidentType]}
-	</span>
-{/snippet}
-
 {#snippet clientCell(row: Incident)}
-	<div class="flex items-center gap-2">
-		<div
-			class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand ring-1 ring-brand/20"
-		>
-			<User aria-hidden="true" class="h-5 w-5" />
-		</div>
-		<div>
-			<p class="text-sm font-semibold text-text">{row.clientFirstName} {row.clientLastName}</p>
-			<p class="text-xs text-text-muted">{m.bsn()} {getClientBsn(row)}</p>
-		</div>
-	</div>
-{/snippet}
-
-{#snippet severityCell(row: Incident)}
-	<div class="flex items-center gap-3">
-		<span aria-hidden="true" class="h-2 w-2 shrink-0 rounded-full {severityDotStyles[row.severity]}"
-		></span>
-		<span class="text-sm font-medium text-text">{severityLabels[row.severity]}</span>
-	</div>
-{/snippet}
-
-{#snippet locationCell(row: Incident)}
-	<div class="flex items-center gap-1.5 text-text-muted">
-		<MapPin aria-hidden="true" class="h-3.5 w-3.5" />
-		<span class="text-xs font-medium">{row.locationName}</span>
-	</div>
-{/snippet}
-
-{#snippet employeeCell(row: Incident)}
-	<span class="text-xs font-medium text-text-muted"
-		>{row.employeeFirstName} {row.employeeLastName}</span
-	>
-{/snippet}
-
-{#snippet dateCell(row: Incident)}
-	<span class="text-xs font-medium text-text-muted">{formatDate(row.occurredAt)}</span>
-{/snippet}
-
-{#snippet statusCell(row: Incident)}
-	<div class="flex justify-center">
+	<div class="flex items-center gap-2.5">
 		<span
-			class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold whitespace-nowrap {row.isConfirmed
-				? 'border-success/30 bg-success/10 text-success'
-				: 'border-warning/30 bg-warning/10 text-warning'}"
+			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-semibold text-brand"
+			aria-hidden="true"
 		>
-			{#if row.isConfirmed}
-				<ShieldCheck aria-hidden="true" class="h-3.5 w-3.5" />
-				{m.confirmed()}
-			{:else}
-				<Clock aria-hidden="true" class="h-3.5 w-3.5" />
-				{m.pending()}
-			{/if}
+			{initials(row)}
+		</span>
+		<span class="truncate font-medium whitespace-nowrap text-text">
+			{row.clientFirstName}
+			{row.clientLastName}
 		</span>
 	</div>
 {/snippet}
 
+{#snippet bsnCell(row: Incident)}
+	<span class="text-text tabular-nums">{getClientBsn(row)}</span>
+{/snippet}
+
+{#snippet typeCell(row: Incident)}
+	<span class="whitespace-nowrap text-text">{typeLabels[row.incidentType]}</span>
+{/snippet}
+
+{#snippet severityCell(row: Incident)}
+	<Badge tone={severityTones[row.severity]} dot>{severityLabels[row.severity]}</Badge>
+{/snippet}
+
+{#snippet locationCell(row: Incident)}
+	<span class="whitespace-nowrap text-text">{row.locationName}</span>
+{/snippet}
+
+{#snippet employeeCell(row: Incident)}
+	<span class="whitespace-nowrap text-text">{row.employeeFirstName} {row.employeeLastName}</span>
+{/snippet}
+
+{#snippet dateCell(row: Incident)}
+	<span class="whitespace-nowrap text-text tabular-nums">{formatDate(row.occurredAt)}</span>
+{/snippet}
+
+{#snippet statusCell(row: Incident)}
+	{#if row.isConfirmed}
+		<Badge tone="success" dot>{m.confirmed()}</Badge>
+	{:else}
+		<Badge tone="warning" dot>{m.pending()}</Badge>
+	{/if}
+{/snippet}
+
 {#snippet actionCell(row: Incident)}
 	<div class="flex justify-end">
+		<!-- incidentHref() uses resolve(); the rule does not see through the helper. -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -->
 		<a
-			href={resolve(
-				localizeHref(resolve('/(app)/incidents/[id]', { id: row.id })) as `/incidents/${string}/`
-			)}
-			class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition hover:bg-border/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none"
+			href={incidentHref(row.id)}
+			class="flex h-7 w-7 items-center justify-center rounded-control text-text-subtle transition hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none"
 			title={m.view_details()}
 			aria-label={m.view_details()}
 			data-sveltekit-preload-data="hover"
 		>
 			<Eye aria-hidden="true" class="h-4 w-4" />
 		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	</div>
 {/snippet}
 
-{#snippet tableFilters()}
-	<div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-		<div class="relative w-full sm:w-auto">
-			<label class="sr-only" for="incident-search">{m.search_incidents()}</label>
-			<Search
-				aria-hidden="true"
-				class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
-			/>
-			<input
-				id="incident-search"
+{#snippet tableToolbar()}
+	<div class="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+		<SegmentedControl
+			pills={confirmedFilterPills}
+			activeId={confirmedFilter}
+			onSelect={setStatusFilter}
+		/>
+
+		<div class="w-full sm:w-72">
+			<Input
 				type="search"
+				class="pl-9"
 				placeholder={m.search_client_name_placeholder()}
+				aria-label={m.search_incidents()}
 				value={appliedSearch}
-				class="h-9 w-full rounded-xl border border-border bg-surface pr-3 pl-9 text-sm font-medium text-text placeholder:text-text-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-72"
 				onkeydown={(event) => {
 					if (event.key === 'Enter') {
 						event.preventDefault();
@@ -269,46 +242,58 @@
 					}
 				}}
 				onblur={(event) => applySearch(event.currentTarget.value)}
-			/>
+			>
+				<Search
+					aria-hidden="true"
+					class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
+				/>
+			</Input>
 		</div>
-
-		<SegmentedControl
-			pills={confirmedFilterPills}
-			activeId={confirmedFilter}
-			onSelect={setStatusFilter}
-		/>
 	</div>
 {/snippet}
 
-<section class="space-y-6">
-	<header
-		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
-	>
-		<div
-			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-error/15 to-secondary/15 blur-2xl"
-		></div>
-		<div class="relative flex flex-wrap items-start justify-between gap-6">
-			<div class="space-y-3">
-				<div class="flex items-center gap-3 text-sm font-semibold text-error">
-					<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-error/10">
-						<AlertCircle aria-hidden="true" class="h-5 w-5" />
-					</span>
-					<span>{m.care_coordination()}</span>
-				</div>
-				<h1 class="text-2xl font-bold tracking-tight text-text">{m.incidents()}</h1>
-				<p class="max-w-2xl text-sm font-medium text-text-muted">
-					{m.incidents_header_description()}
-				</p>
-			</div>
+{#snippet statSkeleton()}
+	<div class="rounded-card border border-border bg-surface px-4 py-3 shadow-sm" aria-busy="true">
+		<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-6 w-12 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-3 w-32 animate-pulse rounded bg-border/70"></div>
+	</div>
+{/snippet}
 
+<section class="space-y-5">
+	<PageHeader
+		title={m.incidents()}
+		description={m.incidents_header_description()}
+		icon={AlertCircle}
+	>
+		{#snippet actions()}
 			<PermissionGuard permission={PERMISSIONS.CLIENT.INCIDENT_CREATE}>
-				<Button variant="primary" class="gap-2" onclick={() => (showCreateIncident = true)}>
+				<Button variant="primary" onclick={() => (showCreateIncident = true)}>
 					<Plus aria-hidden="true" class="h-4 w-4" />
 					{m.create_incident()}
 				</Button>
 			</PermissionGuard>
-		</div>
-	</header>
+		{/snippet}
+	</PageHeader>
+
+	<!-- One error banner per page: the list error wins; the counts error shows only when the list loaded. -->
+	{#await incidentsDataPromise then incidentsData}
+		{#if incidentsData.loadError}
+			<InlineErrorBanner
+				message={incidentsData.loadError}
+				onRetry={() => invalidate('app:incidents:list')}
+			/>
+		{:else}
+			{#await countsDataPromise then countsData}
+				{#if countsData.loadError}
+					<InlineErrorBanner
+						message={countsData.loadError}
+						onRetry={() => invalidate('app:incidents:counts')}
+					/>
+				{/if}
+			{/await}
+		{/if}
+	{/await}
 
 	<PermissionGuard permission={PERMISSIONS.CLIENT.INCIDENT_CREATE}>
 		<CreateIncidentForm bind:open={showCreateIncident} onCreated={handleIncidentCreated} />
@@ -316,10 +301,7 @@
 
 	<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 		{#await incidentsDataPromise}
-			<div class="rounded-3xl border border-border bg-surface p-5 shadow-sm" aria-busy="true">
-				<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
-				<div class="mt-3 h-8 w-14 animate-pulse rounded bg-border/70"></div>
-			</div>
+			{@render statSkeleton()}
 		{:then incidentsData}
 			{#if !incidentsData.loadError}
 				<StatCard
@@ -334,10 +316,7 @@
 
 		{#await countsDataPromise}
 			{#each [1, 2, 3] as item (item)}
-				<div class="rounded-3xl border border-border bg-surface p-5 shadow-sm" aria-busy="true">
-					<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
-					<div class="mt-3 h-8 w-14 animate-pulse rounded bg-border/70"></div>
-				</div>
+				{@render statSkeleton()}
 			{/each}
 		{:then countsData}
 			{#if !countsData.loadError}
@@ -366,15 +345,6 @@
 		{/await}
 	</div>
 
-	{#await countsDataPromise then countsData}
-		{#if countsData.loadError}
-			<InlineErrorBanner
-				message={countsData.loadError}
-				onRetry={() => invalidate('app:incidents:counts')}
-			/>
-		{/if}
-	{/await}
-
 	{#await incidentsDataPromise}
 		<DataTable
 			{columns}
@@ -387,14 +357,14 @@
 				totalCount: 0,
 				onPageChange: (nextPage) => updateQuery(nextPage, confirmedFilter, appliedSearch)
 			}}
-			title={m.recent_incidents_title()}
-			description={m.incidents_table_description()}
-			toolbar={tableFilters}
+			caption={m.recent_incidents_title()}
+			toolbar={tableToolbar}
 			rowKey="id"
 			empty={{ title: m.no_incidents(), description: m.no_incidents_description() }}
 			cells={{
-				type: typeCell,
 				client: clientCell,
+				bsn: bsnCell,
+				type: typeCell,
 				severity: severityCell,
 				location: locationCell,
 				employee: employeeCell,
@@ -414,16 +384,14 @@
 				totalCount: incidentsData.pagination.count,
 				onPageChange: (nextPage) => updateQuery(nextPage, confirmedFilter, appliedSearch)
 			}}
-			title={m.recent_incidents_title()}
-			description={m.incidents_table_description()}
-			toolbar={tableFilters}
+			caption={m.recent_incidents_title()}
+			toolbar={tableToolbar}
 			rowKey="id"
-			error={incidentsData.loadError ?? undefined}
-			onRetry={() => invalidate('app:incidents:list')}
 			empty={{ title: m.no_incidents(), description: m.no_incidents_description() }}
 			cells={{
-				type: typeCell,
 				client: clientCell,
+				bsn: bsnCell,
+				type: typeCell,
 				severity: severityCell,
 				location: locationCell,
 				employee: employeeCell,
