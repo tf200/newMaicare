@@ -2,6 +2,7 @@
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import Pagination from '$lib/components/ui/Pagination.svelte';
 	import Breadcrumbs from '$lib/components/ui/Breadcrumbs.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
 	import Section from '../_showcase/Section.svelte';
 	import Specimen from '../_showcase/Specimen.svelte';
 
@@ -28,7 +29,7 @@
 	let pagerPage = $state(3);
 </script>
 
-<Section id="data" title="Tables & navigation" files="ui/DataTable, Pagination, Breadcrumbs">
+<Section id="data" title="Tables & navigation" files="ui/DataTable, Pagination, Breadcrumbs, Badge">
 	<Specimen label="DataTable: with rows" wide>
 		<DataTable
 			title="Clients"
@@ -87,5 +88,15 @@
 				{ label: 'Yara Smit' }
 			]}
 		/>
+	</Specimen>
+	<Specimen label="Badge (status tones, with and without dot)" wide>
+		<div class="flex flex-wrap items-center gap-2">
+			<Badge tone="success" dot>In care</Badge>
+			<Badge tone="info" dot>Scheduled in</Badge>
+			<Badge tone="warning" dot>Waiting list</Badge>
+			<Badge tone="error" dot>Scheduled out</Badge>
+			<Badge tone="neutral" dot>Out of care</Badge>
+			<Badge tone="brand">New</Badge>
+		</div>
 	</Specimen>
 </Section>

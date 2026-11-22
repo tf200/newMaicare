@@ -3,7 +3,6 @@
 		UsersRound,
 		Search,
 		Eye,
-		MapPin,
 		Target,
 		AlertTriangle,
 		Building2,
@@ -11,15 +10,20 @@
 		Clock
 	} from 'lucide-svelte';
 	import { goto, invalidateAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import { m } from '$lib/paraglide/messages';
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import SegmentedControl, { type FilterPill } from '$lib/components/ui/SegmentedControl.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
+	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
+	import Input from '$lib/components/ui/Input.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
 	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import { listLocations } from '$lib/api/locations';
-	import type { ClientStatus } from '$lib/types/api';
+	import type { ClientStatus, OrganizationLocation } from '$lib/types/api';
 	import type {
 		ClientsFilters,
 		ClientsLoadResult,
@@ -49,11 +53,8 @@
 	const appliedStatus = $derived((initial.filters.status ?? '') as ClientStatus | '');
 	const appliedLocationId = $derived((initial.filters.locationId ?? '').trim());
 
-	let selectedLocationId = $state('');
-
-	$effect(() => {
-		selectedLocationId = appliedLocationId;
-	});
+	// Follows the URL, but the location filter can overwrite it until the next navigation.
+	let selectedLocationId = $derived(appliedLocationId);
 
 	$effect(() => {
 		// Only trigger update if the user changed the selection in the UI
@@ -63,55 +64,41 @@
 	});
 
 	const columns: DataTableColumn[] = [
-		{ key: 'client', label: m.client(), headerClass: 'pl-14' },
-		{ key: 'fileNumber', label: m.file_number_label(), width: '130px' },
-		{ key: 'status', label: m.status(), width: '160px' },
-		{ key: 'careType', label: m.care_type(), width: '180px' },
-		{ key: 'locationName', label: m.location(), width: '220px' },
-		{ key: 'metrics', label: m.goals_risks(), width: '170px', align: 'center' },
-		{ key: 'actions', label: '', align: 'right', width: '70px' }
+		{ key: 'client', label: m.client(), headerClass: 'pl-[52px]' },
+		{ key: 'bsn', label: m.bsn(), width: '120px' },
+		{ key: 'fileNumber', label: m.file_number_label(), width: '120px' },
+		{ key: 'status', label: m.status(), width: '170px' },
+		{ key: 'careType', label: m.care_type(), width: '160px' },
+		{ key: 'locationName', label: m.location(), width: '140px' },
+		{ key: 'metrics', label: m.goals_risks(), width: '120px', numeric: true },
+		{ key: 'actions', label: '', align: 'right', width: '52px' }
 	];
 
+	// Care types come as snake_case keys; show them in sentence case ("training_center" -> "Training center").
 	const formatCareType = (value: string) => {
 		if (value === '—') return value;
-		return value
-			.split('_')
-			.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-			.join(' ');
+		const text = value.replaceAll('_', ' ');
+		return text.charAt(0).toUpperCase() + text.slice(1);
 	};
 
-	const statusMeta: Record<ClientStatus, { label: string; className: string }> = {
-		in_care: {
-			label: m.status_in_care(),
-			className:
-				'bg-emerald-600 text-white border border-emerald-700/60 shadow-sm shadow-emerald-700/30'
-		},
-		on_waiting_list: {
-			label: m.status_waiting_list(),
-			className: 'bg-amber-500 text-white border border-amber-600/60 shadow-sm shadow-amber-600/30'
-		},
-		scheduled_in_care: {
-			label: m.status_scheduled_in_care(),
-			className: 'bg-blue-600 text-white border border-blue-700/60 shadow-sm shadow-blue-700/30'
-		},
-		scheduled_out_of_care: {
-			label: m.status_scheduled_out_of_care(),
-			className: 'bg-rose-600 text-white border border-rose-700/60 shadow-sm shadow-rose-700/30'
-		},
-		out_of_care: {
-			label: m.status_out_of_care(),
-			className:
-				'bg-neutral text-white border border-neutral-strong/60 shadow-sm shadow-neutral-strong/30'
-		}
+	const initials = (row: ClientsRow) =>
+		`${row.firstName?.charAt(0) ?? ''}${row.lastName?.charAt(0) ?? ''}`.toUpperCase();
+
+	const statusMeta: Record<ClientStatus, { label: string; tone: BadgeTone }> = {
+		in_care: { label: m.status_in_care(), tone: 'success' },
+		on_waiting_list: { label: m.status_waiting_list(), tone: 'warning' },
+		scheduled_in_care: { label: m.status_scheduled_in_care(), tone: 'info' },
+		scheduled_out_of_care: { label: m.status_scheduled_out_of_care(), tone: 'error' },
+		out_of_care: { label: m.status_out_of_care(), tone: 'neutral' }
 	};
 
 	const statusFilterPills: FilterPill[] = [
 		{ id: '', label: m.all() },
-		{ id: 'in_care', label: m.status_in_care(), color: 'emerald' },
-		{ id: 'on_waiting_list', label: m.status_waiting_list(), color: 'amber' },
-		{ id: 'scheduled_in_care', label: m.status_scheduled_in_care(), color: 'blue' },
-		{ id: 'scheduled_out_of_care', label: m.status_scheduled_out_of_care(), color: 'rose' },
-		{ id: 'out_of_care', label: m.status_out_of_care(), color: 'slate' }
+		{ id: 'in_care', label: m.status_in_care(), color: 'success' },
+		{ id: 'on_waiting_list', label: m.status_waiting_list(), color: 'warning' },
+		{ id: 'scheduled_in_care', label: m.status_scheduled_in_care(), color: 'info' },
+		{ id: 'scheduled_out_of_care', label: m.status_scheduled_out_of_care(), color: 'error' },
+		{ id: 'out_of_care', label: m.status_out_of_care(), color: 'neutral' }
 	];
 
 	const buildQuery = (
@@ -120,6 +107,8 @@
 		statusValue: ClientStatus | '',
 		locationIdValue: string
 	) => {
+		// A plain builder for the query string, not reactive state.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const params = new URLSearchParams();
 		params.set('page', String(pageValue));
 		params.set('page_size', String(pageSize));
@@ -139,7 +128,10 @@
 	) => {
 		const nextQuery = buildQuery(pageValue, searchValue, statusValue, locationIdValue);
 		if (page.url.searchParams.toString() === nextQuery) return;
-		goto(`?${nextQuery}`, { replaceState: true, keepFocus: true, noScroll: true });
+		const pathname = localizeHref(resolve('/(app)/clients'));
+		// The pathname is already produced by resolve() and then localized.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(`${pathname}?${nextQuery}`, { replaceState: true, keepFocus: true, noScroll: true });
 	};
 
 	const applySearch = (searchValue: string) => {
@@ -154,8 +146,12 @@
 		updateQuery(1, appliedSearch, appliedStatus, locationId.trim());
 	};
 
+	const clientHref = (id: string) => localizeHref(resolve('/(app)/clients/[id]', { id }));
+
 	const openClientDetail = (row: ClientsRow) => {
-		goto(`/clients/${row.id}`);
+		// clientHref() is built with resolve() and then localized.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(clientHref(row.id));
 	};
 </script>
 
@@ -163,29 +159,33 @@
 	<title>{m.clients_page_title()}</title>
 </svelte:head>
 
-{#snippet locationItem(option: any)}
+{#snippet locationItem(option: OrganizationLocation)}
 	<div class="flex flex-col py-0.5">
 		<span class="font-medium text-text">{option.name}</span>
 		<div class="flex flex-col gap-0.5 text-xs text-text-muted">
 			<span>{option.street} {option.house_number}, {option.city}</span>
-			<span class={option.available > 0 ? 'text-emerald-600' : 'text-rose-600'}>
+			<span class={option.available > 0 ? 'text-success-strong' : 'text-error-strong'}>
 				{m.spots_available({ count: option.available })}
 			</span>
 		</div>
 	</div>
 {/snippet}
 
-{#snippet tableFilters()}
-	<div class="flex flex-col gap-4">
-		<div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-			<div class="relative w-full sm:w-auto">
-				<Search
-					class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
-				/>
-				<input
+{#snippet tableToolbar()}
+	<div class="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+		<SegmentedControl
+			pills={statusFilterPills}
+			activeId={appliedStatus}
+			onSelect={(id) => applyStatus(id as ClientStatus | '')}
+		/>
+
+		<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+			<div class="w-full sm:w-60">
+				<Input
 					type="search"
-					class="h-9 w-full rounded-xl border border-border bg-surface pr-3 pl-9 text-sm font-medium text-text placeholder:text-text-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-64"
+					class="pl-9"
 					placeholder={m.search_clients()}
+					aria-label={m.search_clients()}
 					value={appliedSearch}
 					onkeydown={(event) => {
 						if (event.key === 'Enter') {
@@ -193,10 +193,15 @@
 						}
 					}}
 					onblur={(event) => applySearch((event.currentTarget as HTMLInputElement).value)}
-				/>
+				>
+					<Search
+						class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
+						aria-hidden="true"
+					/>
+				</Input>
 			</div>
 
-			<div class="w-full sm:w-64">
+			<div class="w-full sm:w-60">
 				<Combobox
 					bind:value={selectedLocationId}
 					loadOptions={async (query) => {
@@ -208,117 +213,97 @@
 					item={locationItem}
 					placeholder={m.all_locations()}
 					searchPlaceholder={m.search_locations_placeholder()}
-					compact
 				/>
 			</div>
 		</div>
-
-		<SegmentedControl
-			pills={statusFilterPills}
-			activeId={appliedStatus}
-			onSelect={(id) => applyStatus(id as ClientStatus | '')}
-		/>
 	</div>
 {/snippet}
 
 {#snippet clientCell(row: ClientsRow)}
-	<div class="flex items-center gap-3">
-		<div
-			class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand ring-1 ring-brand/20"
+	<div class="flex items-center gap-2.5">
+		<span
+			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-semibold text-brand"
+			aria-hidden="true"
 		>
-			<UsersRound class="h-5 w-5" />
-		</div>
-		<div>
-			<p class="text-sm font-semibold text-text">{row.firstName} {row.lastName}</p>
-			<p class="text-xs text-text-muted">{m.bsn()}: {row.bsn || '—'}</p>
-		</div>
+			{initials(row)}
+		</span>
+		<span class="truncate font-medium whitespace-nowrap text-text">
+			{row.firstName}
+			{row.lastName}
+		</span>
 	</div>
 {/snippet}
 
+{#snippet bsnCell(row: ClientsRow)}
+	<span class="text-text tabular-nums">{row.bsn || '—'}</span>
+{/snippet}
+
 {#snippet fileNumberCell(row: ClientsRow)}
-	<span class="font-mono text-xs font-semibold text-text">{row.fileNumber || '—'}</span>
+	<span class="whitespace-nowrap text-text tabular-nums">{row.fileNumber || '—'}</span>
 {/snippet}
 
 {#snippet statusCell(row: ClientsRow)}
 	{@const meta = statusMeta[row.status]}
-	<span
-		class="inline-flex items-center justify-center rounded-full px-3 py-1 text-xs font-semibold {meta.className}"
-	>
-		{meta.label}
-	</span>
+	<Badge tone={meta.tone} dot>{meta.label}</Badge>
 {/snippet}
 
 {#snippet careTypeCell(row: ClientsRow)}
-	<span class="text-sm font-semibold text-text">{formatCareType(row.careType)}</span>
+	<span class="whitespace-nowrap text-text">{formatCareType(row.careType)}</span>
 {/snippet}
 
 {#snippet locationCell(row: ClientsRow)}
-	<div class="flex items-center gap-2 text-sm font-semibold text-text">
-		<MapPin class="h-4 w-4 text-text-muted" />
-		<span>{row.locationName}</span>
-	</div>
+	<span class="whitespace-nowrap text-text">{row.locationName}</span>
 {/snippet}
 
 {#snippet metricsCell(row: ClientsRow)}
-	<div class="inline-flex items-center gap-2">
-		<span
-			class="inline-flex items-center gap-1 rounded-full border border-sky-700/50 bg-sky-600 px-2 py-1 text-[10px] font-semibold text-white"
-		>
-			<Target class="h-3 w-3" />
+	<div class="inline-flex items-center gap-3 tabular-nums">
+		<span class="inline-flex items-center gap-1 text-text-muted" title={m.goals()}>
+			<Target class="h-3.5 w-3.5" aria-hidden="true" />
 			{row.goalsCount}
 		</span>
 		<span
-			class="inline-flex items-center gap-1 rounded-full border border-rose-700/50 bg-rose-600 px-2 py-1 text-[10px] font-semibold text-white"
+			class="inline-flex items-center gap-1 {row.riskCount > 0
+				? 'font-medium text-error-strong'
+				: 'text-text-muted'}"
+			title={m.risk()}
 		>
-			<AlertTriangle class="h-3 w-3" />
+			<AlertTriangle class="h-3.5 w-3.5" aria-hidden="true" />
 			{row.riskCount}
 		</span>
 	</div>
 {/snippet}
 
 {#snippet actionsCell(row: ClientsRow)}
-	<div class="flex justify-end gap-1">
+	<div class="flex justify-end">
+		<!-- clientHref() uses resolve(); the rule does not see through the helper. -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -->
 		<a
-			href={`/clients/${row.id}`}
-			class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition hover:bg-border/50 hover:text-text"
+			href={clientHref(row.id)}
+			class="flex h-7 w-7 items-center justify-center rounded-control text-text-subtle transition hover:bg-bg hover:text-text"
 			title={m.view_details()}
 			aria-label={m.view_details()}
 		>
 			<Eye class="h-4 w-4" />
 		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	</div>
 {/snippet}
 
-<section class="space-y-6">
-	<header
-		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
-	>
-		<div
-			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-brand/10 to-violet-100/20 blur-2xl"
-		></div>
-		<div class="relative flex flex-wrap items-start justify-between gap-6">
-			<div class="space-y-3">
-				<div class="flex items-center gap-3 text-sm font-semibold text-brand">
-					<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10">
-						<UsersRound class="h-5 w-5" />
-					</span>
-					<span>{m.client_management()}</span>
-				</div>
-				<h1 class="text-3xl font-bold tracking-tighter text-text">{m.clients()}</h1>
-				<p class="max-w-2xl text-sm font-medium text-text-muted">
-					{m.client_index_description()}
-				</p>
-			</div>
-		</div>
-	</header>
+{#snippet statSkeleton()}
+	<div class="rounded-card border border-border bg-surface px-4 py-3 shadow-sm" aria-busy="true">
+		<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-6 w-12 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-3 w-32 animate-pulse rounded bg-border/70"></div>
+	</div>
+{/snippet}
+
+<section class="space-y-5">
+	<PageHeader title={m.clients()} description={m.client_index_description()} icon={UsersRound} />
 
 	{#await clientsDataPromise}
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 			{#each [1, 2, 3, 4] as i (i)}
-				<div class="rounded-3xl border border-border bg-surface p-5 shadow-sm" aria-busy="true">
-					<div class="h-3 w-28 animate-pulse rounded bg-border/70"></div>
-					<div class="mt-3 h-8 w-16 animate-pulse rounded bg-border/70"></div>
-				</div>
+				{@render statSkeleton()}
 			{/each}
 		</div>
 
@@ -333,11 +318,11 @@
 				updateQuery(nextPage, appliedSearch, appliedStatus, appliedLocationId)}
 			onRowClick={openClientDetail}
 			rowKey="id"
-			title={m.clients()}
-			description={m.clients_table_description()}
-			filters={tableFilters}
+			caption={m.clients()}
+			toolbar={tableToolbar}
 			cells={{
 				client: clientCell,
+				bsn: bsnCell,
 				fileNumber: fileNumberCell,
 				status: statusCell,
 				careType: careTypeCell,
@@ -349,22 +334,26 @@
 	{:then clientsData}
 		{#if clientsData.loadError}
 			<InlineErrorBanner message={clientsData.loadError} onRetry={() => invalidateAll()} />
+		{:else}
+			<!-- One error banner per page: the counts error only shows when the list itself loaded. -->
+			{#await countsDataPromise then countsData}
+				{#if countsData.loadError}
+					<InlineErrorBanner message={countsData.loadError} onRetry={() => invalidateAll()} />
+				{/if}
+			{/await}
 		{/if}
 
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 			<StatCard
 				label={m.total_clients()}
 				value={clientsData.stats.total}
-				description={m.client()}
+				description={m.total_clients_description()}
 				icon={Activity}
 			/>
 
 			{#await countsDataPromise}
 				{#each [1, 2, 3] as i (i)}
-					<div class="rounded-3xl border border-border bg-surface p-5 shadow-sm" aria-busy="true">
-						<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
-						<div class="mt-3 h-8 w-14 animate-pulse rounded bg-border/70"></div>
-					</div>
+					{@render statSkeleton()}
 				{/each}
 			{:then countsData}
 				<StatCard
@@ -394,12 +383,6 @@
 			{/await}
 		</div>
 
-		{#await countsDataPromise then countsData}
-			{#if countsData.loadError}
-				<InlineErrorBanner message={countsData.loadError} onRetry={() => invalidateAll()} />
-			{/if}
-		{/await}
-
 		<DataTable
 			{columns}
 			rows={clientsData.rows}
@@ -410,8 +393,7 @@
 				updateQuery(nextPage, appliedSearch, appliedStatus, appliedLocationId)}
 			onRowClick={openClientDetail}
 			rowKey="id"
-			title={m.clients()}
-			description={m.clients_table_description()}
+			caption={m.clients()}
 			emptyTitle={appliedSearch || appliedStatus || appliedLocationId
 				? m.empty_no_results_title()
 				: m.empty_clients_title()}
@@ -423,10 +405,11 @@
 				: m.empty_clients_action()}
 			emptyAction={appliedSearch || appliedStatus || appliedLocationId
 				? () => updateQuery(1, '', '', '')
-				: () => goto('/clients')}
-			filters={tableFilters}
+				: undefined}
+			toolbar={tableToolbar}
 			cells={{
 				client: clientCell,
+				bsn: bsnCell,
 				fileNumber: fileNumberCell,
 				status: statusCell,
 				careType: careTypeCell,

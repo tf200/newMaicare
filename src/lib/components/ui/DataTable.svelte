@@ -44,6 +44,8 @@
 		loading?: boolean;
 		title?: string;
 		description?: string;
+		/** Screen-reader caption when the table has no visible title (e.g. the page header names it). */
+		caption?: string;
 		emptyTitle?: string;
 		emptyDescription?: string;
 		emptyActionLabel?: string;
@@ -77,6 +79,7 @@
 		loading = false,
 		title,
 		description,
+		caption,
 		emptyTitle = m.no_records_found(),
 		emptyDescription = m.adjust_filters_or_add_record(),
 		emptyActionLabel = m.add_record(),
@@ -206,19 +209,21 @@
 				? 'sm:flex-row sm:items-end sm:justify-between'
 				: ''} {headerInline ? 'sm:flex-row sm:items-end sm:justify-between' : ''}"
 		>
-			<div class="max-w-[320px] shrink-0">
-				{#if title}
-					<h2 class="text-base font-semibold text-text">
-						{title}
-					</h2>
-				{/if}
-				{#if description}
-					<p class="max-w-[320px] text-sm text-text-muted">
-						{description}
-					</p>
-				{/if}
-			</div>
-			<div class="flex flex-wrap items-center gap-2">
+			{#if title || description}
+				<div class="max-w-[320px] shrink-0">
+					{#if title}
+						<h2 class="text-base font-semibold text-text">
+							{title}
+						</h2>
+					{/if}
+					{#if description}
+						<p class="max-w-[320px] text-sm text-text-muted">
+							{description}
+						</p>
+					{/if}
+				</div>
+			{/if}
+			<div class="flex flex-wrap items-center gap-2 {title || description ? '' : 'w-full'}">
 				{#if toolbar}
 					{@render toolbar()}
 				{:else}
@@ -254,7 +259,7 @@
 	<div class="overflow-x-auto px-2 sm:px-3">
 		{#if loading}<span class="sr-only" role="status">{m.loading()}</span>{/if}
 		<table class="min-w-full text-left">
-			{#if title}<caption class="sr-only">{title}</caption>{/if}
+			{#if title || caption}<caption class="sr-only">{title ?? caption}</caption>{/if}
 			<thead class="border-b border-border text-xs font-semibold text-text-muted">
 				<tr>
 					{#each columns as column (column.key)}
