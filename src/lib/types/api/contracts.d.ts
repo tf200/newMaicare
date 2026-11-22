@@ -61,6 +61,16 @@ export interface ListClientContractsResponse {
 	care_type: ContractCareType;
 	financing_act: ContractFinancingAct;
 	financing_option: ContractFinancingOption;
+	status: ContractStatus;
+	approved_at: string | null;
+	reminder_period: number;
+	vat: number | null;
+	price: number;
+	price_time_unit: ContractPriceTimeUnit;
+	hours: number | null;
+	hours_type: ContractHoursType | null;
+	attachment_count: number;
+	sender_name: string;
 }
 
 export interface ContractAttachment {
