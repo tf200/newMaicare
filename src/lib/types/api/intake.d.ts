@@ -302,6 +302,7 @@ export interface GetIntakeFormResponse {
 	location: IntakeFormLocationDetails | null;
 	intake_goals_assigned: IntakeGoalTopic[];
 	has_client: boolean;
+	client_id?: string | null;
 }
 
 export interface CreateIntakeFormGoalItem {
