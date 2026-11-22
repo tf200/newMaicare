@@ -1,50 +1,33 @@
+<!--
+	Progress reports tab: a journal. Reports grouped by day, newest first, each with the
+	first lines of its text. The type filter and paging run on the server, so they cover all
+	reports, not just the current page.
+-->
 <script lang="ts">
-	import Button from '$lib/components/ui/Button.svelte';
-	import { m } from '$lib/paraglide/messages';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { Pencil, Trash2 } from 'lucide-svelte';
+	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import {
 		deleteClientProgressReport,
 		getClientProgressReport,
 		updateClientProgressReport
 	} from '$lib/api/clients';
-	import {
-		Search,
-		Plus,
-		Eye,
-		Pencil,
-		Trash2,
-		Calendar as CalendarIcon,
-		User,
-		MessageSquare,
-		Smile,
-		Meh,
-		Frown,
-		Angry,
-		Zap,
-		CloudRain,
-		AlertCircle,
-		Sun,
-		Moon,
-		Sunset,
-		ClipboardList,
-		UserRound,
-		GitBranch,
-		BookOpen,
-		MoreHorizontal
-	} from 'lucide-svelte';
+	import ViewProgressReportModal from '$lib/components/forms/ViewProgressReportModal.svelte';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
+	import Modal from '$lib/components/ui/Modal.svelte';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
 	import { getToastState } from '$lib/state/toast.svelte';
-	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
-	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
-	import FilterMenu from '$lib/components/ui/FilterMenu.svelte';
-	import CreateProgressReportModal from '$lib/components/forms/CreateProgressReportModal.svelte';
-	import ViewProgressReportModal from '$lib/components/forms/ViewProgressReportModal.svelte';
 	import type {
+		EmotionalState,
 		GetProgressReportResponse,
 		ListProgressReportsResponse,
 		ProgressReportType,
-		EmotionalState,
 		UpdateProgressReportRequest
 	} from '$lib/types/api/clients';
 	import type { ClientReportsLoadResult } from './+page';
@@ -57,30 +40,10 @@
 			clientName?: string;
 		};
 	}>();
+
 	const toast = getToastState();
-
-	let reportsData = $state.raw<ClientReportsLoadResult>({
-		reports: [],
-		pagination: { page: 1, pageSize: 10, count: 0 },
-		loadError: null
-	});
-	let reportsLoading = $state(true);
-
-	$effect(() => {
-		let cancelled = false;
-		reportsLoading = true;
-		void data.reportsData.then((nextReportsData: ClientReportsLoadResult) => {
-			if (cancelled) return;
-			reportsData = nextReportsData;
-			reportsLoading = false;
-		});
-
-		return () => {
-			cancelled = true;
-		};
-	});
-
-	let searchQuery = $state('');
+	const clientId = $derived(data.clientId);
+	const activeType = $derived(data.initial.type);
 
 	const breadcrumbs = getBreadcrumbsState();
 	$effect(() => {
@@ -88,16 +51,106 @@
 			{ label: m.breadcrumb_home(), href: '/dashboard' },
 			{ label: m.clients(), href: '/clients' },
 			{ label: data.clientName ?? m.breadcrumb_client_detail(), href: `/clients/${data.clientId}` },
-			{ label: m.reports() }
+			{ label: m.progress_reports() }
 		];
 		return () => {
 			breadcrumbs.items = [];
 		};
 	});
 
-	type ReportFilters = Record<string, boolean | string | number | undefined>;
-	let activeFilters = $state<ReportFilters>({});
-	let isCreateModalOpen = $state(false);
+	const typeLabels: Record<ProgressReportType, () => string> = {
+		morning_report: m.morning_report,
+		evening_report: m.evening_report,
+		night_report: m.night_report,
+		shift_report: m.shift_report,
+		one_to_one_report: m.one_to_one_report,
+		process_report: m.process_report,
+		contact_journal: m.contact_journal,
+		other: m.other
+	};
+	const reportTypes = Object.keys(typeLabels) as ProgressReportType[];
+
+	const moodLabels: Record<EmotionalState, () => string> = {
+		normal: m.normal,
+		excited: m.excited,
+		happy: m.happy,
+		sad: m.sad,
+		angry: m.angry,
+		anxious: m.anxious,
+		depressed: m.depressed
+	};
+	const moodTones: Record<EmotionalState, BadgeTone> = {
+		normal: 'neutral',
+		excited: 'brand',
+		happy: 'success',
+		sad: 'info',
+		angry: 'error',
+		anxious: 'warning',
+		depressed: 'info'
+	};
+
+	const browserLocale = () => (getLocale() === 'nl' ? 'nl-NL' : 'en-GB');
+	const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+
+	const dayLabel = (date: Date) => {
+		const today = new Date();
+		if (dayKey(date) === dayKey(today)) return m.today();
+		const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+		if (dayKey(date) === dayKey(yesterday)) return m.yesterday();
+		return new Intl.DateTimeFormat(browserLocale(), {
+			weekday: 'short',
+			day: 'numeric',
+			month: 'short',
+			year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric'
+		}).format(date);
+	};
+
+	const formatTime = (date: Date) =>
+		new Intl.DateTimeFormat(browserLocale(), { hour: '2-digit', minute: '2-digit' }).format(date);
+
+	const formatFullDate = (value: string) =>
+		new Intl.DateTimeFormat(browserLocale(), {
+			day: 'numeric',
+			month: 'short',
+			year: 'numeric'
+		}).format(new Date(value));
+
+	// The API returns reports newest first; keep that order inside and across days.
+	const groupByDay = (reports: ListProgressReportsResponse[]) => {
+		const groups: Array<{ key: string; label: string; reports: ListProgressReportsResponse[] }> =
+			[];
+		for (const report of reports) {
+			const date = new Date(report.date);
+			const key = dayKey(date);
+			const last = groups.at(-1);
+			if (last?.key === key) last.reports.push(report);
+			else groups.push({ key, label: dayLabel(date), reports: [report] });
+		}
+		return groups;
+	};
+
+	const authorName = (report: ListProgressReportsResponse) =>
+		`${report.employee_first_name} ${report.employee_last_name}`.trim() || m.system_no_employee();
+
+	const navigate = (next: { page?: number; type?: ProgressReportType | null }) => {
+		const searchParams = new SvelteURLSearchParams();
+		const type = next.type === undefined ? activeType : next.type;
+		if (type) searchParams.set('type', type);
+		const nextPage = next.page ?? 1;
+		if (nextPage > 1) searchParams.set('page', String(nextPage));
+		const query = searchParams.toString();
+		const href = resolve('/(app)/clients/[id]/reports', { id: clientId });
+		// The query string is added to the resolved route so filters stay in the URL.
+		/* eslint-disable svelte/no-navigation-without-resolve */
+		void goto(query ? `${href}?${query}` : href, {
+			replaceState: true,
+			keepFocus: true,
+			noScroll: true
+		});
+		/* eslint-enable svelte/no-navigation-without-resolve */
+	};
+
+	// Reading and editing a report happen in the existing report dialog.
 	let isViewModalOpen = $state(false);
 	let selectedReportId = $state<string | null>(null);
 	let startInEditMode = $state(false);
@@ -126,7 +179,7 @@
 
 		try {
 			const response = await getClientProgressReport(
-				data.clientId,
+				clientId,
 				reportId,
 				viewReportAbortController.signal
 			);
@@ -134,30 +187,29 @@
 		} catch (error) {
 			if (error instanceof DOMException && error.name === 'AbortError') return;
 			if (requestId === viewReportRequestId) {
-				viewReportError = error instanceof Error ? error.message : 'Failed to load progress report';
+				viewReportError = error instanceof Error ? error.message : m.failed_load_report();
 			}
 		} finally {
 			if (requestId === viewReportRequestId) viewReportLoading = false;
 		}
 	};
 
-	const updateReport = async (payload: UpdateProgressReportRequest) => {
-		if (!selectedReportId) {
-			throw new Error('No report selected.');
-		}
+	const refreshReports = () =>
+		Promise.all([
+			invalidate(`app:client:${clientId}:reports`),
+			invalidate(`app:client:${clientId}:detail`)
+		]).catch((error) => console.error('Failed to refresh progress reports:', error));
 
+	const updateReport = async (payload: UpdateProgressReportRequest) => {
+		if (!selectedReportId) throw new Error('No report selected.');
 		reportActionLoading = true;
 		try {
-			const response = await updateClientProgressReport(data.clientId, selectedReportId, payload);
+			const response = await updateClientProgressReport(clientId, selectedReportId, payload);
 			toast.success(m.progress_report_updated_success());
 			viewReport = response.data;
-			try {
-				await invalidate(`app:client:${data.clientId}:reports`);
-			} catch (error) {
-				console.error('Failed to refresh after updating progress report:', error);
-			}
+			await refreshReports();
 		} catch (error) {
-			const message = error instanceof Error ? error.message : 'Failed to update progress report';
+			const message = error instanceof Error ? error.message : m.failed_update_report();
 			viewReportError = message;
 			throw new Error(message);
 		} finally {
@@ -165,193 +217,40 @@
 		}
 	};
 
-	const deleteReport = async (reportId: string, requireConfirm = true) => {
-		if (requireConfirm && !confirm('Delete this progress report? This action cannot be undone.')) {
-			return;
-		}
-
+	const deleteReport = async (reportId: string) => {
 		reportActionLoading = true;
 		try {
-			await deleteClientProgressReport(data.clientId, reportId);
+			await deleteClientProgressReport(clientId, reportId);
 			toast.success(m.progress_report_deleted_success());
 			if (selectedReportId === reportId) {
 				isViewModalOpen = false;
 				selectedReportId = null;
 				viewReport = null;
 			}
-			try {
-				await invalidate(`app:client:${data.clientId}:reports`);
-			} catch (error) {
-				console.error('Failed to refresh after deleting progress report:', error);
-			}
-		} catch (error) {
-			const message = error instanceof Error ? error.message : 'Failed to delete progress report';
-			if (selectedReportId === reportId) {
-				viewReportError = message;
-			} else {
-				alert(message);
-			}
-			throw new Error(message);
+			await refreshReports();
 		} finally {
 			reportActionLoading = false;
 		}
 	};
 
-	const typeMeta: Record<
-		ProgressReportType,
-		{ label: string; icon: typeof Sun; className: string }
-	> = {
-		morning_report: {
-			label: m.morning_report(),
-			icon: Sun,
-			className: 'bg-amber-500 text-white border-amber-600/60 shadow-amber-600/30'
-		},
-		evening_report: {
-			label: m.evening_report(),
-			icon: Sunset,
-			className: 'bg-secondary text-white border-secondary/60 shadow-secondary/30'
-		},
-		night_report: {
-			label: m.night_report(),
-			icon: Moon,
-			className: 'bg-brand text-white border-brand-strong/60 shadow-brand/30'
-		},
-		shift_report: {
-			label: m.shift_report(),
-			icon: ClipboardList,
-			className: 'bg-neutral-strong text-white border-neutral-strong/60 shadow-neutral-strong/30'
-		},
-		one_to_one_report: {
-			label: m.one_to_one_report(),
-			icon: UserRound,
-			className: 'bg-brand text-white border-brand-strong/60 shadow-brand/30'
-		},
-		process_report: {
-			label: m.process_report(),
-			icon: GitBranch,
-			className: 'bg-blue-600 text-white border-blue-700/60 shadow-blue-700/30'
-		},
-		contact_journal: {
-			label: m.contact_journal(),
-			icon: BookOpen,
-			className: 'bg-emerald-600 text-white border-emerald-700/60 shadow-emerald-700/30'
-		},
-		other: {
-			label: m.other(),
-			icon: MoreHorizontal,
-			className: 'bg-neutral text-white border-neutral-strong/60 shadow-neutral-strong/30'
-		}
+	// Deleting from the list asks first, in the app's own dialog.
+	let reportToDelete = $state<ListProgressReportsResponse | null>(null);
+	let isDeleteDialogOpen = $state(false);
+
+	const askDelete = (report: ListProgressReportsResponse) => {
+		reportToDelete = report;
+		isDeleteDialogOpen = true;
 	};
 
-	const filterGroups = [
-		{
-			label: m.date_range(),
-			items: [
-				{ key: 'date_from', label: m.from(), type: 'date' as const },
-				{ key: 'date_to', label: m.to(), type: 'date' as const }
-			]
-		},
-		{
-			label: m.report_type(),
-			items: Object.entries(typeMeta).map(([key, meta]) => ({
-				key,
-				label: meta.label,
-				type: 'checkbox' as const
-			}))
+	const confirmDelete = async () => {
+		if (!reportToDelete) return;
+		try {
+			await deleteReport(reportToDelete.id);
+			isDeleteDialogOpen = false;
+			reportToDelete = null;
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : m.failed_delete_report());
 		}
-	];
-
-	const emotionalStateMeta: Record<
-		EmotionalState,
-		{ label: string; icon: typeof Sun; colorClass: string; bgClass: string }
-	> = {
-		normal: {
-			label: m.normal(),
-			icon: Meh,
-			colorClass: 'text-text-muted',
-			bgClass: 'bg-bg'
-		},
-		excited: {
-			label: m.excited(),
-			icon: Zap,
-			colorClass: 'text-brand',
-			bgClass: 'bg-brand/10'
-		},
-		happy: {
-			label: m.happy(),
-			icon: Smile,
-			colorClass: 'text-emerald-600 dark:text-emerald-400',
-			bgClass: 'bg-emerald-50 dark:bg-emerald-500/10'
-		},
-		sad: {
-			label: m.sad(),
-			icon: Frown,
-			colorClass: 'text-blue-600 dark:text-blue-400',
-			bgClass: 'bg-blue-50 dark:bg-blue-500/10'
-		},
-		angry: {
-			label: m.angry(),
-			icon: Angry,
-			colorClass: 'text-rose-600 dark:text-rose-400',
-			bgClass: 'bg-rose-50 dark:bg-rose-500/10'
-		},
-		anxious: {
-			label: m.anxious(),
-			icon: AlertCircle,
-			colorClass: 'text-secondary dark:text-secondary',
-			bgClass: 'bg-secondary dark:bg-secondary/10'
-		},
-		depressed: {
-			label: m.depressed(),
-			icon: CloudRain,
-			colorClass: 'text-brand',
-			bgClass: 'bg-brand/10'
-		}
-	};
-
-	const columns: DataTableColumn[] = [
-		{ key: 'date', label: m.date(), width: '180px' },
-		{ key: 'title', label: m.report_title() },
-		{ key: 'type', label: m.type(), width: '180px' },
-		{ key: 'emotional_state', label: m.emotional_state(), width: '160px' },
-		{ key: 'employee', label: m.reporter(), width: '200px' },
-		{ key: 'actions', label: '', align: 'right', width: '140px' }
-	];
-
-	const filteredReports = $derived(
-		reportsData.reports.filter((report: ListProgressReportsResponse) => {
-			const matchesSearch =
-				searchQuery === '' ||
-				(report.title?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
-				`${report.employee_first_name} ${report.employee_last_name}`
-					.toLowerCase()
-					.includes(searchQuery.toLowerCase());
-
-			const activeTypes = Object.entries(activeFilters)
-				.filter(([key, val]) => val === true && typeMeta[key as ProgressReportType])
-				.map(([key]) => key);
-
-			const matchesType = activeTypes.length === 0 || activeTypes.includes(report.type);
-
-			const reportDate = new Date(report.date);
-			const dateFrom = activeFilters.date_from;
-			const dateTo = activeFilters.date_to;
-			const matchesDateFrom = typeof dateFrom !== 'string' || reportDate >= new Date(dateFrom);
-			const matchesDateTo = typeof dateTo !== 'string' || reportDate <= new Date(dateTo);
-
-			return matchesSearch && matchesType && matchesDateFrom && matchesDateTo;
-		})
-	);
-
-	const formatDate = (dateStr: string) => {
-		const date = new Date(dateStr);
-		return new Intl.DateTimeFormat('en-GB', {
-			day: '2-digit',
-			month: 'short',
-			year: 'numeric',
-			hour: '2-digit',
-			minute: '2-digit'
-		}).format(date);
 	};
 </script>
 
@@ -359,242 +258,172 @@
 	<title>{m.progress_reports()} | MaiCare</title>
 </svelte:head>
 
-{#snippet tableFilters()}
-	<div class="flex flex-col gap-4">
-		<div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-			<div class="relative w-full sm:w-auto">
-				<Search
-					class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
-				/>
-				<input
-					type="search"
-					bind:value={searchQuery}
-					class="h-9 w-full rounded-xl border border-border bg-surface pr-3 pl-9 text-sm font-medium text-text placeholder:text-text-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-64"
-					placeholder={m.search_reports()}
-				/>
-			</div>
-
-			<FilterMenu
-				filters={activeFilters}
-				groups={filterGroups}
-				onUpdate={(newFilters) => (activeFilters = newFilters)}
-				onClear={() => (activeFilters = {})}
-				title={m.filter_reports()}
-				buttonLabel={m.filters()}
-			/>
-		</div>
-	</div>
-{/snippet}
-
-{#snippet dateCell(row: ListProgressReportsResponse)}
-	<div class="flex items-center gap-2 text-sm font-semibold text-text">
-		<CalendarIcon class="h-4 w-4 text-text-muted" />
-		<span>{formatDate(row.date)}</span>
-	</div>
-{/snippet}
-
-{#snippet titleCell(row: ListProgressReportsResponse)}
-	<span class="font-semibold text-text">{row.title || m.untitled_report()}</span>
-{/snippet}
-
-{#snippet typeCell(row: ListProgressReportsResponse)}
-	{@const meta = typeMeta[row.type] || typeMeta.other}
-	<span
-		class="inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold shadow-sm {meta.className}"
+{#snippet iconButton(label: string, Icon: typeof Pencil, onclick: () => void, danger = false)}
+	<button
+		type="button"
+		{onclick}
+		class="flex h-7 w-7 shrink-0 items-center justify-center rounded-control transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {danger
+			? 'text-error-strong/70 hover:text-error-strong'
+			: 'text-text-subtle hover:text-text'}"
+		aria-label={label}
+		title={label}
 	>
-		<meta.icon class="h-3.5 w-3.5" />
-		{meta.label}
-	</span>
+		<Icon class="h-3.5 w-3.5" aria-hidden="true" />
+	</button>
 {/snippet}
 
-{#snippet emotionalStateCell(row: ListProgressReportsResponse)}
-	{@const meta = emotionalStateMeta[row.emotional_state] || emotionalStateMeta.normal}
-	<div
-		class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold {meta.bgClass} {meta.colorClass}"
-	>
-		<meta.icon class="h-3.5 w-3.5" />
-		{meta.label}
-	</div>
-{/snippet}
-
-{#snippet employeeCell(row: ListProgressReportsResponse)}
-	<div class="flex items-center gap-2">
-		<div
-			class="flex h-7 w-7 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/20"
-		>
-			<User class="h-3.5 w-3.5" />
-		</div>
-		<span class="text-sm font-medium text-text">
-			{#if row.employee_first_name || row.employee_last_name}
-				{row.employee_first_name} {row.employee_last_name}
-			{:else}
-				<span class="text-text-muted italic">{m.system_no_employee()}</span>
-			{/if}
-		</span>
-	</div>
-{/snippet}
-
-{#snippet actionsCell(row: ListProgressReportsResponse)}
-	<div class="flex justify-end gap-1">
-		<button
-			class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition hover:bg-border/50 hover:text-text"
-			title={m.view_report()}
-			onclick={() => openReport(row.id)}
-		>
-			<Eye class="h-4 w-4" />
-		</button>
-		<button
-			class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition hover:bg-border/50 hover:text-text"
-			title={m.edit_report()}
-			onclick={() => openReport(row.id, true)}
-		>
-			<Pencil class="h-4 w-4" />
-		</button>
-		<button
-			class="flex h-8 w-8 items-center justify-center rounded-lg text-rose-500 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30"
-			title={m.delete_report()}
-			onclick={() => deleteReport(row.id)}
-		>
-			<Trash2 class="h-4 w-4" />
-		</button>
-	</div>
-{/snippet}
-
-<section class="space-y-6">
+<section class="space-y-6 pb-12">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div class="min-w-0">
 			<h2 class="text-base font-semibold text-text">{m.progress_reports()}</h2>
 			<p class="text-sm text-text-muted">{m.progress_reports_description()}</p>
 		</div>
-		<Button size="sm" onclick={() => (isCreateModalOpen = true)}>
-			<Plus class="h-4 w-4" />
-			{m.create_report()}
-		</Button>
 	</div>
 
-	{#if reportsData.loadError}
-		<InlineErrorBanner
-			message={reportsData.loadError}
-			onRetry={() => invalidate(`app:client:${data.clientId}:reports`)}
-		/>
-	{/if}
+	<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.report_types_filter()}>
+		{#each [null, ...reportTypes] as type (type ?? 'all')}
+			{@const isActive = (activeType ?? null) === type}
+			<button
+				type="button"
+				aria-pressed={isActive}
+				onclick={() => navigate({ type })}
+				class="rounded-full px-3 py-1 text-xs font-medium ring-1 transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {isActive
+					? 'bg-brand/10 text-brand ring-brand/30'
+					: 'bg-surface text-text-muted ring-border hover:text-text'}"
+			>
+				{type ? typeLabels[type]() : m.all_report_types()}
+			</button>
+		{/each}
+	</div>
 
-	<DataTable
-		{columns}
-		rows={filteredReports}
-		loading={reportsLoading}
-		pagination={{
-			mode: 'server',
-			page: reportsData.pagination.page,
-			pageSize: reportsData.pagination.pageSize,
-			totalCount: reportsData.pagination.count,
-			onPageChange: (nextPage) =>
-				goto(
-					// eslint-disable-next-line svelte/no-navigation-without-resolve
-					resolve('/(app)/clients/[id]/reports', { id: data.clientId }) +
-						`?page=${nextPage}&page_size=${reportsData.pagination.pageSize}`,
-					{
-						replaceState: true,
-						keepFocus: true,
-						noScroll: true
-					}
-				)
-		}}
-		title={m.reports_history()}
-		description={m.reports_history_description()}
-		filters={tableFilters}
-		rowKey="id"
-		cells={{
-			date: dateCell,
-			title: titleCell,
-			type: typeCell,
-			emotional_state: emotionalStateCell,
-			employee: employeeCell,
-			actions: actionsCell
-		}}
-	/>
+	{#await data.reportsData}
+		<div class="h-96 animate-pulse rounded-card border border-border bg-surface"></div>
+	{:then reportsData}
+		{@const groups = groupByDay(reportsData.reports)}
+		{@const pagination = reportsData.pagination}
+		{@const pageCount = Math.max(1, Math.ceil(pagination.count / pagination.pageSize))}
+		{@const from = pagination.count === 0 ? 0 : (pagination.page - 1) * pagination.pageSize + 1}
+		{@const to = Math.min(pagination.count, pagination.page * pagination.pageSize)}
 
-	<div class="grid gap-6 lg:grid-cols-2">
-		<!-- Quick Stats or recent activity could go here -->
-		<div class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-			<h3 class="flex items-center gap-2 text-lg font-bold tracking-tight text-text">
-				<Smile class="h-5 w-5 text-emerald-500" />
-				{m.emotional_wellbeing()}
-			</h3>
-			<p class="mt-1 text-sm text-text-muted">{m.emotional_wellbeing_description()}</p>
+		{#if reportsData.loadError}
+			<InlineErrorBanner
+				message={reportsData.loadError}
+				onRetry={() => invalidate(`app:client:${clientId}:reports`)}
+			/>
+		{/if}
 
-			<div class="mt-6 flex flex-wrap gap-3">
-				{#each Object.entries(emotionalStateMeta) as [key, meta] (key)}
-					{@const count = reportsData.reports.filter(
-						(r: ListProgressReportsResponse) => r.emotional_state === key
-					).length}
-					{#if count > 0}
-						<div class="flex items-center gap-2 rounded-2xl border border-border bg-bg/50 p-3">
-							<div
-								class="flex h-8 w-8 items-center justify-center rounded-xl {meta.bgClass} {meta.colorClass}"
-							>
-								<meta.icon class="h-4 w-4" />
-							</div>
-							<div>
-								<p class="text-xs font-bold text-text">{meta.label}</p>
-								<p class="text-[10px] font-medium text-text-muted">{count} {m.reports()}</p>
-							</div>
-						</div>
-					{/if}
-				{/each}
-			</div>
-		</div>
-
-		<div class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-			<h3 class="flex items-center gap-2 text-lg font-bold tracking-tight text-text">
-				<MessageSquare class="h-5 w-5 text-brand" />
-				{m.reporting_volume()}
-			</h3>
-			<p class="mt-1 text-sm text-text-muted">{m.reporting_volume_description()}</p>
-
-			<div class="mt-6 space-y-3">
-				{#each Object.entries(typeMeta) as [key, meta] (key)}
-					{@const count = reportsData.reports.filter(
-						(r: ListProgressReportsResponse) => r.type === key
-					).length}
-					{#if count > 0}
-						<div class="flex items-center justify-between">
-							<span class="text-sm font-medium text-text-muted">{meta.label}</span>
-							<div class="flex items-center gap-3">
-								<div class="h-1.5 w-32 overflow-hidden rounded-full bg-border">
-									<div
-										class="h-full bg-brand"
-										style="width: {(count / reportsData.reports.length) * 100}%"
-									></div>
+		<Card padding="none">
+			{#if groups.length === 0}
+				<div class="px-5 py-10 text-center">
+					<p class="text-sm font-medium text-text">
+						{activeType ? m.no_reports_of_type() : m.no_reports_found()}
+					</p>
+				</div>
+			{:else}
+				{#each groups as group (group.key)}
+					<h3
+						class="border-b border-border/60 bg-bg/50 px-5 py-1.5 text-xs font-medium text-text-muted"
+					>
+						{group.label}
+					</h3>
+					<ul class="divide-y divide-border/60 border-b border-border/60 last:border-b-0">
+						{#each group.reports as report (report.id)}
+							{@const date = new Date(report.date)}
+							<li class="flex gap-3 px-5 py-3.5 transition-colors hover:bg-bg/40 sm:gap-4">
+								<span class="w-11 shrink-0 pt-0.5 text-sm text-text-muted tabular-nums">
+									{formatTime(date)}
+								</span>
+								<div class="min-w-0 flex-1">
+									<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+										<button
+											type="button"
+											onclick={() => openReport(report.id)}
+											class="text-left text-sm font-semibold text-text hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+										>
+											{report.title || m.untitled_report()}
+										</button>
+										<Badge tone={moodTones[report.emotional_state] ?? 'neutral'} dot>
+											{(moodLabels[report.emotional_state] ?? m.normal)()}
+										</Badge>
+									</div>
+									{#if report.report_text}
+										<p class="mt-1 line-clamp-2 text-sm break-words text-text-muted">
+											{report.report_text}
+										</p>
+									{/if}
+									<p class="mt-1 text-xs text-text-subtle">
+										{(typeLabels[report.type] ?? m.other)()} · {authorName(report)}
+									</p>
 								</div>
-								<span class="text-xs font-bold text-text">{count}</span>
-							</div>
+								<div class="flex shrink-0 items-start">
+									{@render iconButton(m.edit_report(), Pencil, () => openReport(report.id, true))}
+									{@render iconButton(m.delete_report(), Trash2, () => askDelete(report), true)}
+								</div>
+							</li>
+						{/each}
+					</ul>
+				{/each}
+			{/if}
+			{#if pagination.count > 0}
+				<div
+					class="flex items-center justify-between border-t border-border/60 px-5 py-2 text-xs text-text-muted"
+				>
+					<span class="tabular-nums">
+						{m.items_range_of({ from, to, count: pagination.count })}
+					</span>
+					{#if pageCount > 1}
+						<div class="flex gap-2">
+							<Button
+								variant="ghost"
+								size="sm"
+								disabled={pagination.page <= 1}
+								onclick={() => navigate({ page: pagination.page - 1 })}>{m.previous()}</Button
+							>
+							<Button
+								variant="ghost"
+								size="sm"
+								disabled={pagination.page >= pageCount}
+								onclick={() => navigate({ page: pagination.page + 1 })}>{m.next()}</Button
+							>
 						</div>
 					{/if}
-				{/each}
-			</div>
-		</div>
-	</div>
-
-	<CreateProgressReportModal
-		bind:open={isCreateModalOpen}
-		preselectedClientId={data.clientId}
-		onCreated={async () => {
-			await invalidate(`app:client:${data.clientId}:reports`);
-		}}
-	/>
-
-	<ViewProgressReportModal
-		bind:open={isViewModalOpen}
-		report={viewReport}
-		loading={viewReportLoading}
-		actionLoading={reportActionLoading}
-		loadError={viewReportError}
-		{startInEditMode}
-		onUpdate={updateReport}
-		onDelete={async () => {
-			if (!selectedReportId) return;
-			await deleteReport(selectedReportId, false);
-		}}
-	/>
+				</div>
+			{/if}
+		</Card>
+	{/await}
 </section>
+
+<Modal
+	bind:open={isDeleteDialogOpen}
+	title={m.delete_progress_report_title()}
+	description={reportToDelete
+		? m.delete_progress_report_description({
+				title: reportToDelete.title || m.untitled_report(),
+				date: formatFullDate(reportToDelete.date)
+			})
+		: undefined}
+	size="sm"
+>
+	{#snippet footer()}
+		<div class="flex justify-end gap-2">
+			<Button variant="ghost" onclick={() => (isDeleteDialogOpen = false)}>{m.cancel()}</Button>
+			<Button variant="destructive" isLoading={reportActionLoading} onclick={confirmDelete}>
+				{m.delete()}
+			</Button>
+		</div>
+	{/snippet}
+</Modal>
+
+<ViewProgressReportModal
+	bind:open={isViewModalOpen}
+	report={viewReport}
+	loading={viewReportLoading}
+	actionLoading={reportActionLoading}
+	loadError={viewReportError}
+	{startInEditMode}
+	onUpdate={updateReport}
+	onDelete={async () => {
+		if (!selectedReportId) return;
+		await deleteReport(selectedReportId);
+	}}
+/>

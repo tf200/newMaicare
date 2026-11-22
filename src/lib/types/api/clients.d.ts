@@ -665,6 +665,7 @@ export interface ListProgressReportsResponse {
 	client_id: string;
 	date: string;
 	title: string | null;
+	report_text: string;
 	employee_id: string | null;
 	type: ProgressReportType;
 	emotional_state: EmotionalState;
