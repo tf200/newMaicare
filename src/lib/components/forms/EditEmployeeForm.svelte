@@ -6,7 +6,7 @@
 	import DatePicker from '$lib/components/ui/DatePicker.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import {
 		listEmployees,
@@ -214,14 +214,14 @@
 					label={m.department()}
 					options={departmentOptions}
 					bind:value={$form.department_id}
-				/><SearchSelect
+				/><Combobox
 					label={m.assigned_location()}
 					loadOptions={loadLocations}
 					bind:value={$form.location_id}
 					labelFn={(location: OrganizationLocation) => `${location.name} (${location.city})`}
 					valueFn={(location: OrganizationLocation) => location.id}
 					placeholder={m.search_location_placeholder()}
-				/><SearchSelect
+				/><Combobox
 					label={m.manager()}
 					loadOptions={loadManagers}
 					bind:value={$form.manager_employee_id}

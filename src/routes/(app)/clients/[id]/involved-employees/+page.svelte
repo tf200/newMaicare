@@ -37,7 +37,7 @@
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import type {
 		ClientCoordinatorAssignment,
@@ -391,7 +391,9 @@
 					<div class="flex flex-wrap gap-2">
 						<PermissionGuard permission={PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_CREATE}
 							><PermissionGuard permission={PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_UPDATE}
-								><Button variant="secondary" onclick={() => openCoordinatorEditor(result.coordinator)}
+								><Button
+									variant="secondary"
+									onclick={() => openCoordinatorEditor(result.coordinator)}
 									><Pencil class="h-4 w-4" />{result.coordinator
 										? m.edit()
 										: m.assign_coordinator()}</Button
@@ -555,7 +557,7 @@
 >
 	<form id="involved-employee-form" method="POST" use:enhance class="space-y-4" novalidate>
 		{#if formError}<InlineErrorBanner message={formError} />{/if}
-		<SearchSelect
+		<Combobox
 			label={m.employee()}
 			value={$form.employee_id}
 			displayValue={editing?.employee_name ?? ''}
@@ -609,7 +611,7 @@
 	description={m.coordinator_editor_description()}
 >
 	<form method="POST" use:enhanceCoordinator class="space-y-4" novalidate>
-		<SearchSelect
+		<Combobox
 			label={m.employee()}
 			bind:value={$coordinatorForm.employee_id}
 			bind:displayValue={coordinatorEmployeeName}

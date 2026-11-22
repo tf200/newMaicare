@@ -5,7 +5,7 @@
 	import Input from '$lib/components/ui/Input.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
-	import MultiSearchSelect from '$lib/components/ui/MultiSearchSelect.svelte';
+	import MultiCombobox from '$lib/components/ui/MultiCombobox.svelte';
 	import DateTimePicker from '$lib/components/ui/DateTimePicker.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import RRuleBuilder from '$lib/components/ui/RRuleBuilder.svelte';
@@ -279,7 +279,7 @@
 
 		<!-- Attendees -->
 		<div class="md:col-span-2">
-			<MultiSearchSelect
+			<MultiCombobox
 				label={m.involved_employees()}
 				loadOptions={loadEmployeeOptions}
 				bind:value={$form.attendeeEmployeeIds}
@@ -291,7 +291,7 @@
 		</div>
 
 		<div class="md:col-span-2">
-			<MultiSearchSelect
+			<MultiCombobox
 				label={m.involved_clients()}
 				loadOptions={loadClientOptions}
 				bind:value={$form.attendeeClientIds}

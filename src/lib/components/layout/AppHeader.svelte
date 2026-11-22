@@ -13,8 +13,8 @@
 		AudioLines
 	} from 'lucide-svelte';
 	import LanguageSwitcher from '$lib/components/ui/LanguageSwitcher.svelte';
-	import Dropdown from '$lib/components/ui/Dropdown.svelte';
-	import DropdownItem from '$lib/components/ui/DropdownItem.svelte';
+	import DropdownMenu from '$lib/components/ui/DropdownMenu.svelte';
+	import DropdownMenuItem from '$lib/components/ui/DropdownMenuItem.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { getAuthState } from '$lib/state/auth.svelte';
 	import { getThemeState } from '$lib/state/theme.svelte';
@@ -167,7 +167,7 @@
 				</button>
 				<LanguageSwitcher />
 
-				<Dropdown align="right" width="w-64">
+				<DropdownMenu align="right" width="w-64">
 					{#snippet trigger()}
 						<div
 							class="group flex items-center gap-2 rounded-full p-0.5 transition-[box-shadow,transform] duration-300 hover:ring-4 hover:ring-border/50 focus-visible:ring-4 focus-visible:ring-brand/15 focus-visible:outline-none active:scale-95 motion-reduce:transition-none"
@@ -192,30 +192,34 @@
 							<p class="text-xs font-bold text-text">{displayName || m.dashboard()}</p>
 							<p class="truncate text-[10px] text-text-muted">{displaySubtitle}</p>
 						</div>
-						<DropdownItem label="User Preferences" icon={User} href={localizeHref('/settings')} />
+						<DropdownMenuItem
+							label="User Preferences"
+							icon={User}
+							href={localizeHref('/settings')}
+						/>
 						<PermissionGuard permission={PERMISSIONS.SETTINGS.VIEW}>
-							<DropdownItem
+							<DropdownMenuItem
 								label={m.settings()}
 								icon={Settings}
 								href={localizeHref('/settings/system')}
 							/>
 						</PermissionGuard>
 						<PermissionGuard permission={PERMISSIONS.VOICE_AGENT.SETTINGS_VIEW}>
-							<DropdownItem
+							<DropdownMenuItem
 								label={m.voice_agent_page_title()}
 								icon={AudioLines}
 								href={localizeHref('/settings/voice-agent')}
 							/>
 						</PermissionGuard>
 						<div class="my-1 h-px bg-border/50"></div>
-						<DropdownItem
+						<DropdownMenuItem
 							label={m.logout()}
 							icon={LogOut}
 							variant="destructive"
 							onclick={handleLogout}
 						/>
 					{/snippet}
-				</Dropdown>
+				</DropdownMenu>
 			</div>
 		</div>
 	</div>

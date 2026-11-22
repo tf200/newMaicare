@@ -6,7 +6,7 @@
 	import Select from '$lib/components/ui/Select.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import DatePicker from '$lib/components/ui/DatePicker.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import FileUpload from '$lib/components/ui/FileUpload.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import CreateContractTypeForm from '$lib/components/forms/CreateContractTypeForm.svelte';
@@ -337,7 +337,7 @@
 						</span>
 					</div>
 				{:else}
-					<SearchSelect
+					<Combobox
 						label={m.client()}
 						loadOptions={loadClients}
 						bind:value={$form.client_id}
@@ -350,7 +350,7 @@
 						ariaRequired
 					/>
 				{/if}
-				<SearchSelect
+				<Combobox
 					label={m.sender()}
 					loadOptions={loadSenders}
 					bind:value={$form.sender_id}
@@ -399,7 +399,7 @@
 					required
 				/>
 				<div class="space-y-2">
-					<SearchSelect
+					<Combobox
 						label={m.contract_type()}
 						loadOptions={loadContractTypes}
 						bind:value={$form.type_id}
@@ -575,7 +575,4 @@
 	{/snippet}
 </Modal>
 
-<CreateContractTypeForm
-	bind:open={showCreateContractType}
-	onCreated={handleContractTypeCreated}
-/>
+<CreateContractTypeForm bind:open={showCreateContractType} onCreated={handleContractTypeCreated} />

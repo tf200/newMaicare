@@ -25,7 +25,7 @@
 	import DateTimePicker from '$lib/components/ui/DateTimePicker.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import RichTextEditor from '$lib/components/ui/RichTextEditor.svelte';
 	import type {
@@ -168,7 +168,7 @@
 					error={formatFormError($errors.date)}
 				/>
 
-				<SearchSelect
+				<Combobox
 					label={m.reporter_employee()}
 					loadOptions={loadEmployees}
 					bind:value={$form.employee_id}

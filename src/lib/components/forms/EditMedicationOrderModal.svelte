@@ -9,7 +9,7 @@
 	import FileUpload from '$lib/components/ui/FileUpload.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import { Paperclip, Pill, Trash2 } from 'lucide-svelte';
@@ -498,7 +498,7 @@
 				</div>
 
 				{#if showResponsibleEmployee}
-					<SearchSelect
+					<Combobox
 						label={m.responsible_employee()}
 						bind:value={$form.responsible_employee_id}
 						bind:displayValue={responsibleEmployeeName}

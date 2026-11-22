@@ -20,7 +20,7 @@
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import FilterDropdown from '$lib/components/ui/FilterDropdown.svelte';
+	import FilterMenu from '$lib/components/ui/FilterMenu.svelte';
 	import CreateContractForm from '$lib/components/forms/CreateContractForm.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
@@ -304,7 +304,7 @@
 			/>
 		</div>
 
-		<FilterDropdown
+		<FilterMenu
 			filters={activeFilters}
 			groups={filterGroups}
 			title={m.contract_filters()}

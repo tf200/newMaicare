@@ -37,7 +37,7 @@
 	import { getToastState } from '$lib/state/toast.svelte';
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
-	import FilterDropdown from '$lib/components/ui/FilterDropdown.svelte';
+	import FilterMenu from '$lib/components/ui/FilterMenu.svelte';
 	import CreateProgressReportModal from '$lib/components/forms/CreateProgressReportModal.svelte';
 	import ViewProgressReportModal from '$lib/components/forms/ViewProgressReportModal.svelte';
 	import type {
@@ -374,7 +374,7 @@
 				/>
 			</div>
 
-			<FilterDropdown
+			<FilterMenu
 				filters={activeFilters}
 				groups={filterGroups}
 				onUpdate={(newFilters) => (activeFilters = newFilters)}

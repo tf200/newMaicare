@@ -11,7 +11,7 @@
 		Wallet
 	} from 'lucide-svelte';
 	import DataTable from '$lib/components/ui/DataTable.svelte';
-	import FilterPills, { type FilterPill } from '$lib/components/ui/FilterPills.svelte';
+	import SegmentedControl, { type FilterPill } from '$lib/components/ui/SegmentedControl.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
@@ -19,7 +19,7 @@
 	import Filters, {
 		type FilterGroup,
 		type FiltersState
-	} from '$lib/components/ui/FilterDropdown.svelte';
+	} from '$lib/components/ui/FilterMenu.svelte';
 	import type {
 		ListInvoicesResponse,
 		InvoiceStatus,
@@ -330,7 +330,7 @@
 			>
 		</form>
 
-		<FilterPills
+		<SegmentedControl
 			pills={invoiceFilterPills}
 			activeId={filters.status ?? ''}
 			onSelect={(id) =>

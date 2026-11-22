@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Checkbox from '$lib/components/ui/Checkbox.svelte';
-	import Toggle from '$lib/components/ui/Toggle.svelte';
+	import Switch from '$lib/components/ui/Switch.svelte';
 	import Section from '../_showcase/Section.svelte';
 	import Specimen from '../_showcase/Specimen.svelte';
 
@@ -10,7 +10,7 @@
 	let disabledOn = $state(true);
 </script>
 
-<Section id="choices" title="Checkbox & toggle" files="ui/Checkbox.svelte, ui/Toggle.svelte">
+<Section id="choices" title="Checkbox & switch" files="ui/Checkbox.svelte, ui/Switch.svelte">
 	<Specimen label="Checkbox">
 		<div class="space-y-3">
 			<Checkbox label="Client agreed to treatment plan" bind:checked={agreed} />
@@ -20,15 +20,15 @@
 		</div>
 	</Specimen>
 
-	<Specimen label="Toggle">
+	<Specimen label="Switch">
 		<div class="space-y-4">
-			<Toggle
+			<Switch
 				label="Voice agent"
 				description="Answer incoming calls automatically"
 				bind:checked={enabled}
 			/>
-			<Toggle label="Off" />
-			<Toggle label="Disabled (on)" disabled bind:checked={disabledOn} />
+			<Switch label="Off" />
+			<Switch label="Disabled (on)" disabled bind:checked={disabledOn} />
 		</div>
 	</Specimen>
 </Section>

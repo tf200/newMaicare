@@ -17,25 +17,37 @@ Run `bun run dev` and open `http://localhost:5173/dev/ui/`. No login is needed. 
 
 Use these instead of writing raw elements with ad-hoc styling. Read the component's `Props` for the full API.
 
-| Area        | Components                                                                                                                    |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Actions     | `Button` (primary, secondary, ghost, destructive; `isLoading`)                                                                |
-| Text fields | `Input`, `Textarea` (label, error, size `sm`/`md`/`lg`)                                                                       |
-| Choices     | `Checkbox`, `Toggle`                                                                                                          |
-| Selects     | `Select`, `SearchSelect` (async), `MultiSelect`, `MultiSearchSelect` (async), `YearSelector`, `FilterDropdown`, `FilterPills` |
-| Dates       | `DatePicker`, `DateTimePicker`, `RRuleBuilder`, `Calendar` (full appointment calendar)                                        |
-| Overlays    | `Modal`, `Sheet`, `Dropdown` + `DropdownItem`, `Tooltip`, `OnboardingTip`, `WelcomeModal`                                     |
-| Feedback    | `Toast` (via `toast` state), `InlineErrorBanner`, `EmptyState`, `AccessDenied`                                                |
-| Data        | `DataTable`, `Pagination`, `StatCard`, `Breadcrumbs`                                                                          |
-| Other       | `FileUpload`, `RichTextEditor`, `LanguageSwitcher`, `PermissionGuard`                                                         |
+| Area        | Components                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Actions     | `Button` (primary, secondary, ghost, destructive; `isLoading`)                                                                       |
+| Text fields | `Input`, `Textarea` (label, error, size `sm`/`md`/`lg`)                                                                              |
+| Choices     | `Checkbox`, `Switch`                                                                                                                 |
+| Selects     | `Select`, `Combobox` (type to search, async), `MultiSelect`, `MultiCombobox` (async), `YearSelect`, `FilterMenu`, `SegmentedControl` |
+| Dates       | `DatePicker`, `DateTimePicker`, `RRuleBuilder`, `Calendar` (full appointment calendar)                                               |
+| Overlays    | `Modal`, `Sheet`, `DropdownMenu` + `DropdownMenuItem`, `Tooltip`, `OnboardingTip`, `WelcomeModal`                                    |
+| Feedback    | `Toast` (via `toast` state), `InlineErrorBanner`, `EmptyState`, `AccessDenied`                                                       |
+| Data        | `DataTable`, `Pagination`, `StatCard`, `Breadcrumbs`                                                                                 |
+| Other       | `FileUpload`, `RichTextEditor`, `LanguageSwitcher`, `PermissionGuard`                                                                |
 
 Control sizes come from `_sizes.ts` (`SelectSize`). Floating panels currently use the homemade `floating` and `portal` actions in `src/lib/actions`.
+
+### Naming
+
+Components use the standard names that bits-ui, Radix and shadcn use, so the name tells you what the component does:
+
+- **Select**: pick one value from a short fixed list. **MultiSelect**: same, several values.
+- **Combobox**: type to search, pick one (options can load from the API). **MultiCombobox**: same, several values.
+- **DropdownMenu**: a menu of actions (edit, delete, log out), not a value picker.
+- **Switch**: on/off setting. **Checkbox**: one item in a list or form.
+- **SegmentedControl**: a row of pills where exactly one is active (status filters).
+- **FilterMenu**: a menu of filter options for a list page.
+- **Modal**: centered dialog. **Sheet**: panel that slides in from the side.
 
 ## Interactive primitives: moving to bits-ui
 
 [bits-ui](https://bits-ui.com) (headless, Svelte 5) is installed. Interactive components are being rebuilt on it **one at a time, keeping each component's current props**, so pages do not change. bits-ui handles behavior: keyboard navigation, focus trapping and return, ARIA, positioning, scroll lock and outside clicks. Our Tailwind classes and tokens handle the look.
 
-Planned order: Tooltip and Dropdown (these set the pattern), then Modal and Sheet, the Select family, DatePicker and DateTimePicker, and finally Checkbox and Toggle. `Calendar`, `RichTextEditor` and `DataTable` stay custom.
+Planned order: Tooltip and DropdownMenu (these set the pattern), then Modal and Sheet, the Select family, DatePicker and DateTimePicker, and finally Checkbox and Switch. `Calendar`, `RichTextEditor` and `DataTable` stay custom.
 
 Rules for a migrated component:
 

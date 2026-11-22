@@ -6,7 +6,7 @@
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
-	import FilterPills, { type FilterPill } from '$lib/components/ui/FilterPills.svelte';
+	import SegmentedControl, { type FilterPill } from '$lib/components/ui/SegmentedControl.svelte';
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
@@ -146,7 +146,7 @@
 			/>
 		</div>
 
-		<FilterPills pills={inCareFilterPills} activeId={selectedStatus} onSelect={applyStatus} />
+		<SegmentedControl pills={inCareFilterPills} activeId={selectedStatus} onSelect={applyStatus} />
 	</div>
 {/snippet}
 

@@ -3,7 +3,7 @@
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
-	import MultiSearchSelect from '$lib/components/ui/MultiSearchSelect.svelte';
+	import MultiCombobox from '$lib/components/ui/MultiCombobox.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { listEmployees, type EmployeeListItem } from '$lib/api/employees';
 	import { autoGenerateSchedules, saveGeneratedSchedule } from '$lib/api/schedules';
@@ -531,7 +531,7 @@
 				</p>
 			</div>
 
-			<MultiSearchSelect
+			<MultiCombobox
 				label={m.employees()}
 				bind:value={selectedEmployeeIds}
 				loadOptions={loadEmployeeOptions}

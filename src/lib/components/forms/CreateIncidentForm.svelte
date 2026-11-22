@@ -12,7 +12,7 @@
 	import DateTimePicker from '$lib/components/ui/DateTimePicker.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import MultiSelect from '$lib/components/ui/MultiSelect.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import { formatFormError } from '$lib/utils/form-errors';
@@ -388,7 +388,7 @@
 				{m.core_details()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-				<SearchSelect
+				<Combobox
 					label={m.client()}
 					loadOptions={loadClients}
 					bind:value={$form.client_id}
@@ -400,7 +400,7 @@
 					placeholder={m.search_client_placeholder()}
 					disabled={isEditMode}
 				/>
-				<SearchSelect
+				<Combobox
 					label={m.employee()}
 					loadOptions={loadEmployees}
 					bind:value={$form.employee_id}
@@ -411,7 +411,7 @@
 					placeholder={m.search_employee_placeholder()}
 					error={formatFormError($errors.employee_id)}
 				/>
-				<SearchSelect
+				<Combobox
 					label={m.location()}
 					loadOptions={loadLocations}
 					bind:value={$form.location_id}

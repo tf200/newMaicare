@@ -6,7 +6,7 @@
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import Filters from '$lib/components/ui/FilterDropdown.svelte';
+	import Filters from '$lib/components/ui/FilterMenu.svelte';
 	import CreateEmployeeForm from '$lib/components/forms/CreateEmployeeForm.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import type { EmployeeFilters as EmployeePageFilters, EmployeeRow } from './+page';

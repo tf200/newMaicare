@@ -26,11 +26,11 @@
 		{ id: 'foundations', label: 'Foundations' },
 		{ id: 'buttons', label: 'Buttons' },
 		{ id: 'form-fields', label: 'Text fields' },
-		{ id: 'choices', label: 'Checkbox & toggle' },
+		{ id: 'choices', label: 'Checkbox & switch' },
 		{ id: 'selects', label: 'Selects' },
 		{ id: 'dates', label: 'Dates' },
 		{ id: 'overlays', label: 'Modal & sheet' },
-		{ id: 'menus', label: 'Dropdown & tooltip' },
+		{ id: 'menus', label: 'Dropdown menu & tooltip' },
 		{ id: 'feedback', label: 'Feedback' },
 		{ id: 'data', label: 'Tables' }
 	];

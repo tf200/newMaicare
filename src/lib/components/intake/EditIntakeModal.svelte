@@ -2,7 +2,7 @@
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
 	import TextArea from '$lib/components/ui/Textarea.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import MultiSelect from '$lib/components/ui/MultiSelect.svelte';
 	import DateTimePicker from '$lib/components/ui/DateTimePicker.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
@@ -55,7 +55,7 @@
 	const normalizeSelfSufficiency = (value: number) => Math.min(5, Math.max(0, Math.round(value)));
 	const formatLocationLabel = (location: GetIntakeFormResponse['location']) => {
 		if (!location) return '';
-		return location.city ? `${location.name ?? ''} (${location.city})` : location.name ?? '';
+		return location.city ? `${location.name ?? ''} (${location.city})` : (location.name ?? '');
 	};
 
 	const syncFormFromIntake = () => {
@@ -309,7 +309,7 @@
 							/>
 						</div>
 
-						<SearchSelect
+						<Combobox
 							label={m.referrer_sender()}
 							bind:value={senderId}
 							bind:displayValue={senderName}
@@ -324,7 +324,7 @@
 							placeholder={m.select_sender_placeholder()}
 						/>
 
-						<SearchSelect
+						<Combobox
 							label={m.assigned_location()}
 							bind:value={assignedLocationId}
 							bind:displayValue={assignedLocationName}

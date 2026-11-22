@@ -10,7 +10,7 @@
 	import Calendar from '$lib/components/ui/Calendar.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import { PERMISSIONS } from '$lib/config/permissions';
 	import { m } from '$lib/paraglide/messages';
 	import { getAuthState } from '$lib/state/auth.svelte';
@@ -363,7 +363,7 @@
 
 			{#if canViewAllAppointments}
 				<div class="w-full lg:w-80">
-					<SearchSelect
+					<Combobox
 						label={m.filter_by_employee()}
 						loadOptions={loadEmployeeOptions}
 						bind:value={filteredEmployeeId}

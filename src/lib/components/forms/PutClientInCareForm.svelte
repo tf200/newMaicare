@@ -5,7 +5,7 @@
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import DatePicker from '$lib/components/ui/DatePicker.svelte';
 	import DateTimePicker from '$lib/components/ui/DateTimePicker.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import { formatFormError } from '$lib/utils/form-errors';
 	import { trimToUndefined } from '$lib/utils/form-values';
@@ -243,7 +243,7 @@
 			error={formatFormError($errors.care_start_date)}
 		/>
 
-		<SearchSelect
+		<Combobox
 			label={m.main_coordinator()}
 			bind:value={$form.coordinator_employee_id}
 			bind:displayValue={coordinatorName}

@@ -6,7 +6,7 @@
 	import Select from '$lib/components/ui/Select.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import DatePicker from '$lib/components/ui/DatePicker.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import FileUpload from '$lib/components/ui/FileUpload.svelte';
 	import { Plus, Paperclip, Trash2 } from 'lucide-svelte';
 	import { listSenders } from '$lib/api/senders';
@@ -374,7 +374,7 @@
 					{m.parties_attachments()}
 				</h3>
 				<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-					<SearchSelect
+					<Combobox
 						label={m.sender()}
 						loadOptions={loadSenders}
 						bind:value={$form.sender_id}

@@ -17,7 +17,7 @@
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import DatePicker from '$lib/components/ui/DatePicker.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
@@ -367,7 +367,7 @@
 				</div>
 
 				<div class="w-full sm:w-64">
-					<SearchSelect
+					<Combobox
 						bind:value={selectedEmployeeId}
 						displayValue={employees.find((e) => e.id === selectedEmployeeId)?.name ?? ''}
 						loadOptions={loadEmployeeOptions}

@@ -10,7 +10,7 @@
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import DatePicker from '$lib/components/ui/DatePicker.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
 	import { getClientById, updateClient } from '$lib/api/clients';
 	import { listLocations } from '$lib/api/locations';
@@ -378,7 +378,7 @@
 					<Input label={m.bsn()} bind:value={$form.bsn} error={formatFormError($errors.bsn)} />
 					<Checkbox label={m.identity_verified()} bind:checked={$form.identity} />
 					{#if $form.identity}
-						<SearchSelect
+						<Combobox
 							label={m.bsn_verified_by()}
 							loadOptions={loadEmployees}
 							bind:value={$form.bsn_verified_by}
@@ -396,7 +396,7 @@
 					{m.placement()}
 				</h3>
 				<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-					<SearchSelect
+					<Combobox
 						label={m.location()}
 						loadOptions={loadLocations}
 						bind:value={$form.location_id}
@@ -405,7 +405,7 @@
 						error={formatFormError($errors.location_id)}
 						loadErrorText={m.failed_load_locations()}
 					/>
-					<SearchSelect
+					<Combobox
 						label={m.sender()}
 						loadOptions={loadSenders}
 						bind:value={$form.sender_id}

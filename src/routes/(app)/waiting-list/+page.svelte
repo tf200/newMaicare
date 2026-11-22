@@ -12,7 +12,7 @@
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
-	import FilterPills, { type FilterPill } from '$lib/components/ui/FilterPills.svelte';
+	import SegmentedControl, { type FilterPill } from '$lib/components/ui/SegmentedControl.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import PutClientInCareForm from '$lib/components/forms/PutClientInCareForm.svelte';
 	import type { PageProps } from './$types';
@@ -220,7 +220,7 @@
 			/>
 		</div>
 
-		<FilterPills
+		<SegmentedControl
 			pills={admissionFilterPills}
 			activeId={appliedAdmissionType}
 			onSelect={applyFilter}

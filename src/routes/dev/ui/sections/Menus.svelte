@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Info, LogOut, MoreHorizontal, Pencil, Settings, Trash2 } from 'lucide-svelte';
-	import Dropdown from '$lib/components/ui/Dropdown.svelte';
-	import DropdownItem from '$lib/components/ui/DropdownItem.svelte';
+	import DropdownMenu from '$lib/components/ui/DropdownMenu.svelte';
+	import DropdownMenuItem from '$lib/components/ui/DropdownMenuItem.svelte';
 	import Tooltip from '$lib/components/ui/Tooltip.svelte';
 	import Section from '../_showcase/Section.svelte';
 	import Specimen from '../_showcase/Specimen.svelte';
@@ -12,13 +12,13 @@
 
 <Section
 	id="menus"
-	title="Dropdown & tooltip"
-	files="ui/Dropdown.svelte, ui/DropdownItem.svelte, ui/Tooltip.svelte"
+	title="Dropdown menu & tooltip"
+	files="ui/DropdownMenu.svelte, ui/DropdownMenuItem.svelte, ui/Tooltip.svelte"
 	description="Check: menu opens with Enter/Space, arrows move between items, Escape closes and returns focus. Tooltips show on hover and on keyboard focus."
 >
-	<Specimen label="Dropdown">
+	<Specimen label="Dropdown menu">
 		<div class="flex flex-wrap items-center gap-6">
-			<Dropdown>
+			<DropdownMenu>
 				{#snippet trigger()}
 					<span
 						class="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-text"
@@ -27,22 +27,22 @@
 					</span>
 				{/snippet}
 				{#snippet content()}
-					<DropdownItem label="Edit" icon={Pencil} onclick={() => (lastAction = 'edit')} />
-					<DropdownItem
+					<DropdownMenuItem label="Edit" icon={Pencil} onclick={() => (lastAction = 'edit')} />
+					<DropdownMenuItem
 						label="Settings"
 						icon={Settings}
 						onclick={() => (lastAction = 'settings')}
 					/>
-					<DropdownItem
+					<DropdownMenuItem
 						label="Delete"
 						icon={Trash2}
 						variant="destructive"
 						onclick={() => (lastAction = 'delete')}
 					/>
 				{/snippet}
-			</Dropdown>
+			</DropdownMenu>
 
-			<Dropdown align="right" width="w-64">
+			<DropdownMenu align="right" width="w-64">
 				{#snippet trigger()}
 					<span
 						class="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-text"
@@ -55,9 +55,9 @@
 						<p class="text-xs font-bold text-text">Yara Smit</p>
 						<p class="truncate text-[10px] text-text-muted">yara@example.com</p>
 					</div>
-					<DropdownItem label="Log out" icon={LogOut} onclick={() => (lastAction = 'logout')} />
+					<DropdownMenuItem label="Log out" icon={LogOut} onclick={() => (lastAction = 'logout')} />
 				{/snippet}
-			</Dropdown>
+			</DropdownMenu>
 		</div>
 		<p class="mt-3 text-xs text-text-muted">Last action: {lastAction}</p>
 	</Specimen>

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import Select from '$lib/components/ui/Select.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import MultiSelect from '$lib/components/ui/MultiSelect.svelte';
-	import MultiSearchSelect from '$lib/components/ui/MultiSearchSelect.svelte';
-	import YearSelector from '$lib/components/ui/YearSelector.svelte';
-	import FilterDropdown, { type FilterGroup } from '$lib/components/ui/FilterDropdown.svelte';
-	import FilterPills from '$lib/components/ui/FilterPills.svelte';
+	import MultiCombobox from '$lib/components/ui/MultiCombobox.svelte';
+	import YearSelect from '$lib/components/ui/YearSelect.svelte';
+	import FilterMenu, { type FilterGroup } from '$lib/components/ui/FilterMenu.svelte';
+	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
 	import Section from '../_showcase/Section.svelte';
 	import Specimen from '../_showcase/Specimen.svelte';
 
@@ -73,7 +73,7 @@
 <Section
 	id="selects"
 	title="Selects & filters"
-	files="ui/Select, SearchSelect, MultiSelect, MultiSearchSelect, YearSelector, FilterDropdown, FilterPills"
+	files="ui/Select, Combobox, MultiSelect, MultiCombobox, YearSelect, FilterMenu, SegmentedControl"
 	description="Check keyboard use too: Tab to the field, open with Enter/Space/Arrow, move with arrows, pick with Enter, close with Escape."
 >
 	<Specimen label="Select">
@@ -96,38 +96,38 @@
 		</div>
 	</Specimen>
 
-	<Specimen label="SearchSelect (async)">
+	<Specimen label="Combobox (async)">
 		<div class="space-y-3">
-			<SearchSelect
+			<Combobox
 				label="Coordinator"
 				placeholder="Search employees"
 				loadOptions={searchPeople}
 				bind:value={person}
 			/>
-			<SearchSelect label="Failing search" loadOptions={failingSearch} />
+			<Combobox label="Failing search" loadOptions={failingSearch} />
 		</div>
 	</Specimen>
 
-	<Specimen label="MultiSelect / MultiSearchSelect">
+	<Specimen label="MultiSelect / MultiCombobox">
 		<div class="space-y-3">
 			<MultiSelect label="Locations" options={locations} bind:value={tags} />
-			<MultiSearchSelect label="Team" loadOptions={searchPeople} bind:value={team} />
+			<MultiCombobox label="Team" loadOptions={searchPeople} bind:value={team} />
 		</div>
 	</Specimen>
 
-	<Specimen label="YearSelector">
-		<YearSelector label="Year" bind:value={year} />
+	<Specimen label="YearSelect">
+		<YearSelect label="Year" bind:value={year} />
 	</Specimen>
 
-	<Specimen label="FilterDropdown / FilterPills">
+	<Specimen label="FilterMenu / SegmentedControl">
 		<div class="flex flex-col items-start gap-4">
-			<FilterDropdown
+			<FilterMenu
 				{filters}
 				groups={filterGroups}
 				onUpdate={(next) => (filters = next)}
 				onClear={() => (filters = {})}
 			/>
-			<FilterPills {pills} bind:activeId={activePill} label="Status:" />
+			<SegmentedControl {pills} bind:activeId={activePill} label="Status:" />
 		</div>
 	</Specimen>
 </Section>

@@ -13,7 +13,7 @@
 	} from 'lucide-svelte';
 	import Tooltip from '$lib/components/ui/Tooltip.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import AssignEmployeesSheet from '$lib/components/schedules/AssignEmployeesSheet.svelte';
 	import AutoGenerateScheduleModal from '$lib/components/schedules/AutoGenerateScheduleModal.svelte';
@@ -847,7 +847,7 @@
 			<div>
 				<h1 class="text-lg font-bold tracking-tight text-text">{m.schedules_management()}</h1>
 				<div class="mt-0.5 flex items-center gap-2 text-sm text-text-muted">
-					<SearchSelect
+					<Combobox
 						bind:value={selectedLocationId}
 						bind:displayValue={selectedLocationDisplay}
 						loadOptions={loadLocationOptions}

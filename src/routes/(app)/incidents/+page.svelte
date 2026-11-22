@@ -17,7 +17,7 @@
 	} from 'lucide-svelte';
 	import { SvelteURL, SvelteURLSearchParams } from 'svelte/reactivity';
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
-	import FilterPills, { type FilterPill } from '$lib/components/ui/FilterPills.svelte';
+	import SegmentedControl, { type FilterPill } from '$lib/components/ui/SegmentedControl.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
@@ -272,7 +272,7 @@
 			/>
 		</div>
 
-		<FilterPills
+		<SegmentedControl
 			pills={confirmedFilterPills}
 			activeId={confirmedFilter}
 			onSelect={setStatusFilter}

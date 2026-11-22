@@ -7,7 +7,7 @@
 	import Select from '$lib/components/ui/Select.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import DatePicker from '$lib/components/ui/DatePicker.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import { Plus } from 'lucide-svelte';
 	import { createEmployee, type CreateEmployeeRequest } from '$lib/api/employees';
 	import { listRoles, type RoleListItem } from '$lib/api/roles';
@@ -459,7 +459,7 @@
 				{m.employment_role()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-				<SearchSelect
+				<Combobox
 					id="create-employee-role"
 					label={m.role()}
 					loadOptions={loadRoles}
@@ -473,7 +473,7 @@
 					loadErrorText={m.unable_to_load_roles()}
 					retryLabel={m.retry()}
 				/>
-				<SearchSelect
+				<Combobox
 					id="create-employee-location"
 					label={m.assigned_location()}
 					loadOptions={loadLocations}
@@ -501,7 +501,7 @@
 					bind:value={$form.position}
 					error={formatFormError($errors.position)}
 				/>
-				<SearchSelect
+				<Combobox
 					id="create-employee-department"
 					label={m.department()}
 					placeholder={m.placeholder_department()}

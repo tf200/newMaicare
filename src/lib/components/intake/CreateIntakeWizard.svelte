@@ -18,7 +18,7 @@
 	import { PERMISSIONS } from '$lib/config/permissions';
 	import Input from '$lib/components/ui/Input.svelte';
 	import TextArea from '$lib/components/ui/Textarea.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import MultiSelect from '$lib/components/ui/MultiSelect.svelte';
 	import DateTimePicker from '$lib/components/ui/DateTimePicker.svelte';
@@ -433,7 +433,7 @@
 							/>
 						</div>
 						<div class="space-y-2">
-							<SearchSelect
+							<Combobox
 								label={m.referrer_sender()}
 								bind:value={$form.sender_id}
 								bind:displayValue={senderName}
@@ -457,7 +457,7 @@
 								</button>
 							</PermissionGuard>
 						</div>
-						<SearchSelect
+						<Combobox
 							label={m.assigned_location()}
 							bind:value={$form.assigned_location_id}
 							error={$errors.assigned_location_id?.[0]}

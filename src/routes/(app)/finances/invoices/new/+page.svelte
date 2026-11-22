@@ -19,7 +19,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import DatePicker from '$lib/components/ui/DatePicker.svelte';
 	import { superForm, defaults } from 'sveltekit-superforms';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
@@ -381,7 +381,7 @@
 							{submitError}
 						</p>{/if}
 					<div class="grid gap-6 sm:grid-cols-2">
-						<SearchSelect
+						<Combobox
 							label="{m.client()} *"
 							bind:value={$form.client_id}
 							error={formatFormError($errors.client_id)}
@@ -575,7 +575,7 @@
 											</div>
 											{#if line.line_type === 'contract'}
 												<div class="sm:col-span-9">
-													<SearchSelect
+													<Combobox
 														label={m.contract_type_label()}
 														placeholder={clientId
 															? m.select_contract_placeholder()

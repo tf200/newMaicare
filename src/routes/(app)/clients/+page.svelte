@@ -14,10 +14,10 @@
 	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages';
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
-	import FilterPills, { type FilterPill } from '$lib/components/ui/FilterPills.svelte';
+	import SegmentedControl, { type FilterPill } from '$lib/components/ui/SegmentedControl.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import { listLocations } from '$lib/api/locations';
 	import type { ClientStatus } from '$lib/types/api';
 	import type {
@@ -197,7 +197,7 @@
 			</div>
 
 			<div class="w-full sm:w-64">
-				<SearchSelect
+				<Combobox
 					bind:value={selectedLocationId}
 					loadOptions={async (query) => {
 						const res = await listLocations({ search: query, pageSize: 20 });
@@ -213,7 +213,7 @@
 			</div>
 		</div>
 
-		<FilterPills
+		<SegmentedControl
 			pills={statusFilterPills}
 			activeId={appliedStatus}
 			onSelect={(id) => applyStatus(id as ClientStatus | '')}

@@ -15,9 +15,9 @@
 	import DataTable from '$lib/components/ui/DataTable.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import type { DataTableColumn } from '$lib/components/ui/DataTable.svelte';
-	import Filters from '$lib/components/ui/FilterDropdown.svelte';
+	import Filters from '$lib/components/ui/FilterMenu.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
-	import FilterPills, { type FilterPill } from '$lib/components/ui/FilterPills.svelte';
+	import SegmentedControl, { type FilterPill } from '$lib/components/ui/SegmentedControl.svelte';
 	import type {
 		RegistrationCountsLoadResult,
 		RegistrationRow,
@@ -303,7 +303,7 @@
 			/>
 		</div>
 
-		<FilterPills
+		<SegmentedControl
 			pills={registrationFilterPills}
 			activeId={filters.status}
 			onSelect={(id) => setFilters({ ...filters, status: id })}

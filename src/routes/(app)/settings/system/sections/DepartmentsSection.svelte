@@ -11,7 +11,7 @@
 	import Input from '$lib/components/ui/Input.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
-	import SearchSelect from '$lib/components/ui/SearchSelect.svelte';
+	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import { PERMISSIONS } from '$lib/config/permissions';
 	import { m } from '$lib/paraglide/messages';
 	import type { Department, EmployeeOption } from '../types';
@@ -240,7 +240,7 @@
 			error={$errors.description?.[0]}
 			autocomplete="off"
 		/>
-		<SearchSelect
+		<Combobox
 			id={`${instanceId}-department-head`}
 			label={m.employee()}
 			bind:value={$form.departmentHeadId}

@@ -6,7 +6,7 @@
 	import { getThemeState, type ThemePreference } from '$lib/state/theme.svelte';
 	import { getToastState } from '$lib/state/toast.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import Toggle from '$lib/components/ui/Toggle.svelte';
+	import Switch from '$lib/components/ui/Switch.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
@@ -749,7 +749,7 @@
 							</button>
 
 							<div class="rounded-2xl border border-border/50 bg-surface/50 p-4">
-								<Toggle
+								<Switch
 									label={m.two_factor_authentication()}
 									description={m.two_factor_description()}
 									bind:checked={twoFactorEnabled}
@@ -853,13 +853,13 @@
 								{m.notifications_settings()}
 							</p>
 							<div class="space-y-6">
-								<Toggle
+								<Switch
 									label={m.email_notifications()}
 									description={m.email_notifications_description()}
 									bind:checked={emailNotifications}
 								/>
 								<div class="h-px bg-border/50"></div>
-								<Toggle
+								<Switch
 									label={m.push_notifications()}
 									description={m.push_notifications_description()}
 									bind:checked={pushNotifications}

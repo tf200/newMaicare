@@ -12,7 +12,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import DataTable from '$lib/components/ui/DataTable.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
-	import FilterDropdown from '$lib/components/ui/FilterDropdown.svelte';
+	import FilterMenu from '$lib/components/ui/FilterMenu.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
 	import type { DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import type {
@@ -265,7 +265,7 @@
 			/>
 		</div>
 
-		<FilterDropdown
+		<FilterMenu
 			filters={currentDropdownFilters}
 			groups={filterGroups}
 			onUpdate={handleFilterUpdate}
@@ -392,7 +392,7 @@
 					}
 				}}
 				class="flex h-8 w-8 items-center justify-center rounded-lg transition {isDisabled
-					? 'cursor-not-allowed opacity-40 text-text-subtle'
+					? 'cursor-not-allowed text-text-subtle opacity-40'
 					: 'text-text-subtle hover:bg-error/10 hover:text-error'}"
 				aria-label={deleteTooltip}
 			>
@@ -560,8 +560,8 @@
 	<div class="space-y-4">
 		<p class="text-sm font-medium text-text-muted">
 			Are you sure you want to delete the intake form for
-			<strong class="text-text">{deletingRow?.clientFirstName} {deletingRow?.clientLastName}</strong>?
-			This action cannot be undone.
+			<strong class="text-text">{deletingRow?.clientFirstName} {deletingRow?.clientLastName}</strong
+			>? This action cannot be undone.
 		</p>
 
 		{#if deleteError}
@@ -579,11 +579,7 @@
 			>
 				Cancel
 			</Button>
-			<Button
-				variant="destructive"
-				isLoading={isDeleting}
-				onclick={handleDeleteConfirm}
-			>
+			<Button variant="destructive" isLoading={isDeleting} onclick={handleDeleteConfirm}>
 				Delete
 			</Button>
 		</div>

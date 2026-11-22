@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Select from './Select.svelte';
 	import Input from './Input.svelte';
-	import Toggle from './Toggle.svelte';
+	import Switch from './Switch.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { SvelteDate } from 'svelte/reactivity';
@@ -107,7 +107,7 @@
 			<h3 class="font-semibold text-text">{m.recurring_event()}</h3>
 			<p class="text-sm text-text-muted">{m.repeating_schedule_description()}</p>
 		</div>
-		<Toggle bind:checked={isRecurring} ariaLabel={m.recurring_event()} />
+		<Switch bind:checked={isRecurring} ariaLabel={m.recurring_event()} />
 	</div>
 
 	{#if isRecurring}
