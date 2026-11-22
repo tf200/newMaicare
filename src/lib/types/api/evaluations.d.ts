@@ -171,6 +171,7 @@ export interface ClientGoalsItemResponse {
 	title: string;
 	description: string | null;
 	priority: 'low' | 'medium' | 'high';
+	sort_order?: number;
 	last_evaluation_progress: EvaluationProgress | null;
 }
 

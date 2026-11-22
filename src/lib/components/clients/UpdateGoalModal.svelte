@@ -14,6 +14,7 @@
 		description: string | null;
 		priority: 'high' | 'medium' | 'low';
 		topic_id: string | null;
+		sort_order?: number;
 	}
 
 	interface Props {
@@ -77,7 +78,7 @@
 				description: description.trim(),
 				priority,
 				topic_id: selectedTopicId,
-				sort_order: 0
+				sort_order: goal.sort_order ?? 0
 			});
 			open = false;
 		} catch (err) {

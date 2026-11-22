@@ -29,6 +29,7 @@ export interface GoalsOverviewLoadResult {
 		topic_id: string | null;
 		topic_name: string;
 		priority: 'high' | 'medium' | 'low';
+		sort_order: number;
 		last_evaluation_progress: EvaluationProgress | null;
 	}>;
 	history: SubmittedEvaluationRow[];
@@ -73,6 +74,7 @@ export const load: PageLoad = ({ params, url, fetch, depends }) => {
 					topic_id: goal.topic_id,
 					topic_name: goal.topic_name,
 					priority: goal.priority,
+					sort_order: goal.sort_order ?? 0,
 					last_evaluation_progress: goal.last_evaluation_progress
 				}))
 			},

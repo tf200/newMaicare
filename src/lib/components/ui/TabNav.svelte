@@ -27,6 +27,22 @@
 
 	let { items, label, class: className = '' }: Props = $props();
 
+	let list = $state<HTMLUListElement>();
+	const activeHref = $derived(items.find((item) => item.active)?.href);
+
+	// On narrow screens the tab row scrolls sideways; keep the active tab in view.
+	// Scrolls only the row, never the page.
+	$effect(() => {
+		if (!list || !activeHref) return;
+		const active = list.querySelector<HTMLElement>('[aria-current="page"]');
+		if (!active) return;
+		const left = active.offsetLeft;
+		const right = left + active.offsetWidth;
+		if (left < list.scrollLeft || right > list.scrollLeft + list.clientWidth) {
+			list.scrollLeft = Math.max(0, left - 16);
+		}
+	});
+
 	const tagTones: Record<BadgeTone, string> = {
 		success: 'bg-success/10 text-success-strong',
 		warning: 'bg-warning/10 text-warning-strong',
@@ -38,7 +54,7 @@
 </script>
 
 <nav aria-label={label} class="border-b border-border {className}">
-	<ul class="-mb-px flex items-center gap-1 overflow-x-auto">
+	<ul bind:this={list} class="relative -mb-px flex items-center gap-1 overflow-x-auto">
 		{#each items as item (item.href)}
 			<li class="shrink-0">
 				<!-- Hrefs come from the caller, already resolved and localized. -->

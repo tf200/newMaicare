@@ -1,70 +1,56 @@
+<!--
+	Goals tab. Goals grouped by topic on the left; on the right the evaluation status with its
+	one action, and the past evaluations. Goals can't change while an evaluation is in progress.
+-->
 <script lang="ts">
 	import { goto, invalidate } from '$app/navigation';
-	import { SvelteURLSearchParams } from 'svelte/reactivity';
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import {
-		CalendarClock,
-		Activity,
-		Plus,
-		Eye,
-		Pencil,
-		AlertCircle,
-		Play,
-		CheckCircle2,
-		Clock,
-		ArrowRight,
-		TrendingUp
-	} from 'lucide-svelte';
-	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
-	import { getToastState } from '$lib/state/toast.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
-	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
-	import GoalProgressModal from '$lib/components/clients/GoalProgressModal.svelte';
-	import CreateGoalModal from '$lib/components/clients/CreateGoalModal.svelte';
-	import UpdateGoalModal from '$lib/components/clients/UpdateGoalModal.svelte';
-	import CreateEvaluationForm from '$lib/components/forms/CreateEvaluationForm.svelte';
-	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
-	import { PERMISSIONS } from '$lib/config/permissions';
-	import { getAuthState } from '$lib/state/auth.svelte';
-	import { formatDateOnly } from '$lib/utils/date';
-	import type { GoalsOverviewLoadResult } from './+page';
+	import { page } from '$app/state';
+	import { SvelteURLSearchParams } from 'svelte/reactivity';
+	import { Eye, LineChart, Pencil, Play, Plus } from 'lucide-svelte';
 	import {
 		createClientGoal,
 		generateClientGoalSuggestion,
 		updateClientGoal
 	} from '$lib/api/clients';
-	import type { CreateGoalRequest, UpdateClientGoalRequest } from '$lib/types/api';
+	import CreateGoalModal from '$lib/components/clients/CreateGoalModal.svelte';
+	import GoalProgressModal from '$lib/components/clients/GoalProgressModal.svelte';
+	import UpdateGoalModal from '$lib/components/clients/UpdateGoalModal.svelte';
+	import CreateEvaluationForm from '$lib/components/forms/CreateEvaluationForm.svelte';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
+	import { PERMISSIONS } from '$lib/config/permissions';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { getAuthState } from '$lib/state/auth.svelte';
+	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
+	import { getToastState } from '$lib/state/toast.svelte';
+	import type {
+		CreateGoalRequest,
+		EvaluationProgress,
+		UpdateClientGoalRequest
+	} from '$lib/types/api';
+	import { formatDateOnly } from '$lib/utils/date';
+	import type { GoalsOverviewLoadResult } from './+page';
 
 	let { data } = $props<{
 		data: {
-			initial: {
-				page: number;
-				pageSize: number;
-			};
+			initial: { page: number; pageSize: number };
 			goalsData: Promise<GoalsOverviewLoadResult>;
 			clientName?: string;
 		};
 	}>();
+
+	type Goal = GoalsOverviewLoadResult['active_goals'][number];
+
 	const toast = getToastState();
 	const auth = getAuthState();
 	const canMutateEvaluations = $derived(auth.hasPermission(PERMISSIONS.CLIENT.EVALUATION_CREATE));
-
-	let progressModalOpen = $state(false);
-	let createGoalModalOpen = $state(false);
-	let updateGoalModalOpen = $state(false);
-
-	type GoalToEdit = {
-		id: string;
-		title: string;
-		description: string | null;
-		priority: 'high' | 'medium' | 'low';
-		topic_id: string | null;
-	};
-	let selectedGoalToEdit = $state<GoalToEdit | null>(null);
+	const clientId = $derived(page.params.id ?? '');
+	const initial = $derived(data.initial);
+	const goalsDataPromise = $derived(data.goalsData);
 
 	const breadcrumbs = getBreadcrumbsState();
 	$effect(() => {
@@ -82,61 +68,15 @@
 		};
 	});
 
-	let selectedGoalTitle = $state('');
-	let selectedGoalId = $state<string | null>(null);
+	let progressModalOpen = $state(false);
+	let createGoalModalOpen = $state(false);
+	let updateGoalModalOpen = $state(false);
+	let selectedGoal = $state<Goal | null>(null);
 
 	let showEvaluationForm = $state(false);
-	let activeClientId = $state<string | null>(null);
 	let activeEvaluationId = $state<string | null>(null);
-	let activeClientName = $state<string | null>(null);
 
-	const openProgressModal = (goalId: string, title: string) => {
-		selectedGoalId = goalId;
-		selectedGoalTitle = title;
-		progressModalOpen = true;
-	};
-
-	const openCreateEvaluationForm = (clientId: string) => {
-		if (!canMutateEvaluations) return;
-		activeClientId = clientId;
-		activeEvaluationId = null;
-		activeClientName = data.clientName ?? null;
-		showEvaluationForm = true;
-	};
-
-	const openDraftEvaluationForm = (clientId: string, evaluationId: string) => {
-		if (!canMutateEvaluations) return;
-		openExistingEvaluationForm(clientId, evaluationId);
-	};
-
-	const openExistingEvaluationForm = (clientId: string, evaluationId: string) => {
-		activeClientId = clientId;
-		activeEvaluationId = evaluationId;
-		activeClientName = data.clientName ?? null;
-		showEvaluationForm = true;
-	};
-
-	const handleEvaluationSaved = async () => {
-		await Promise.all([
-			invalidate(`app:client:${page.params.id}:goals`),
-			invalidate(`app:client:${page.params.id}:evaluation-history`),
-			invalidate(`app:client:${page.params.id}:detail`)
-		]);
-	};
-
-	const initial = $derived(data.initial);
-	const goalsDataPromise = $derived(data.goalsData);
-
-	const progressBadge: Record<string, string> = {
-		no_progress: 'border-border bg-bg text-text-muted',
-		regression: 'border-error/30 bg-error/10 text-error-strong',
-		limited_progress: 'border-warning/30 bg-warning/10 text-warning-strong',
-		good_progress: 'border-success/30 bg-success/10 text-success-strong',
-		achieved: 'border-brand/30 bg-brand/10 text-brand-strong',
-		blocked: 'border-error/30 bg-error/10 text-error-strong'
-	};
-
-	const progressLabel: Record<string, () => string> = {
+	const progressLabels: Record<EvaluationProgress, () => string> = {
 		no_progress: m.no_progress,
 		regression: m.regression,
 		limited_progress: m.limited_progress,
@@ -144,53 +84,79 @@
 		achieved: m.achieved,
 		blocked: m.blocked
 	};
-
-	const priorityBadge: Record<string, string> = {
-		low: 'border-border bg-bg text-text-muted',
-		medium: 'border-info/30 bg-info/10 text-info-strong',
-		high: 'border-warning/30 bg-warning/10 text-warning-strong'
-	};
-	const priorityLabel = (priority: GoalToEdit['priority']) => {
-		if (priority === 'high') return m.high();
-		if (priority === 'medium') return m.medium();
-		return m.low();
+	const progressTones: Record<EvaluationProgress, BadgeTone> = {
+		no_progress: 'neutral',
+		regression: 'error',
+		limited_progress: 'warning',
+		good_progress: 'success',
+		achieved: 'brand',
+		blocked: 'error'
 	};
 
-	const resolveLocale = () => (getLocale() === 'nl' ? 'nl-NL' : 'en-GB');
-	const formatEvaluationDate = (value: string | null) =>
-		formatDateOnly(value, resolveLocale(), m.not_available_short());
+	const browserLocale = () => (getLocale() === 'nl' ? 'nl-NL' : 'en-GB');
+	const formatDate = (value: string | null) =>
+		formatDateOnly(value, browserLocale(), m.not_available_short());
 
-	const formatSubmittedDate = (value: string) =>
-		new Intl.DateTimeFormat(resolveLocale(), {
-			day: '2-digit',
-			month: 'short',
-			year: 'numeric'
-		}).format(new Date(value));
+	// Keeps the API order (sort_order) inside each topic and the order topics first appear in.
+	const groupByTopic = (goals: Goal[]) => {
+		const groups: Array<{ topic: string; goals: Goal[] }> = [];
+		for (const goal of goals) {
+			const topic = goal.topic_name || m.goals_topic_other();
+			const group = groups.find((entry) => entry.topic === topic);
+			if (group) group.goals.push(goal);
+			else groups.push({ topic, goals: [goal] });
+		}
+		return groups;
+	};
 
-	// Types for history table
-	type HistoryRow = GoalsOverviewLoadResult['history'][0];
+	const dueStatus = (daysLeft: number | null): { label: string; tone: string } | null => {
+		if (daysLeft === null) return null;
+		if (daysLeft < -1)
+			return { label: m.evaluation_overdue_days({ count: -daysLeft }), tone: 'text-error-strong' };
+		if (daysLeft === -1) return { label: m.evaluation_overdue_one(), tone: 'text-error-strong' };
+		if (daysLeft === 0) return { label: m.evaluation_due_today(), tone: 'text-warning-strong' };
+		if (daysLeft === 1) return { label: m.evaluation_due_tomorrow(), tone: 'text-text' };
+		return { label: m.evaluation_due_in_days({ count: daysLeft }), tone: 'text-text' };
+	};
 
-	const historyColumns: DataTableColumn[] = [
-		{ key: 'evaluationDate', label: m.evaluation_date(), width: '180px' },
-		{ key: 'completion', label: m.completion(), width: '140px', align: 'center' },
-		{ key: 'creator', label: m.evaluator(), width: '180px' },
-		{ key: 'submitted', label: m.submitted(), width: '150px' },
-		{ key: 'actions', label: '', align: 'right', width: '80px' }
-	];
+	const openEvaluation = (evaluationId: string | null) => {
+		activeEvaluationId = evaluationId;
+		showEvaluationForm = true;
+	};
 
-	const buildQuery = (nextPage: number, nextPageSize: number) => {
+	const openProgress = (goal: Goal) => {
+		selectedGoal = goal;
+		progressModalOpen = true;
+	};
+
+	const openEdit = (goal: Goal) => {
+		selectedGoal = goal;
+		updateGoalModalOpen = true;
+	};
+
+	const refreshGoals = () =>
+		Promise.all([
+			invalidate(`app:client:${clientId}:goals`),
+			invalidate(`app:client:${clientId}:detail`)
+		]).catch((error) => console.error('Failed to refresh goals:', error));
+
+	const handleEvaluationSaved = async () => {
+		await Promise.all([
+			invalidate(`app:client:${clientId}:goals`),
+			invalidate(`app:client:${clientId}:evaluation-history`),
+			invalidate(`app:client:${clientId}:detail`)
+		]);
+	};
+
+	const goToHistoryPage = (nextPage: number) => {
 		const searchParams = new SvelteURLSearchParams();
 		searchParams.set('page', String(nextPage));
-		searchParams.set('page_size', String(nextPageSize));
-		return searchParams.toString();
-	};
-
-	const updateHistoryPage = (nextPage: number) => {
-		const query = buildQuery(nextPage, initial.pageSize);
+		searchParams.set('page_size', String(initial.pageSize));
+		const query = searchParams.toString();
 		if (page.url.searchParams.toString() === query) return;
-		// The query string is constructed separately so pagination remains in the URL.
+		// The query string is added to the resolved route so paging stays in the URL.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(resolve('/(app)/clients/[id]/goals', { id: page.params.id ?? '' }) + `?${query}`, {
+		void goto(resolve('/(app)/clients/[id]/goals', { id: clientId }) + `?${query}`, {
 			replaceState: true,
 			keepFocus: true,
 			noScroll: true
@@ -202,61 +168,37 @@
 	<title>{m.goals_evaluations()} | MaiCare</title>
 </svelte:head>
 
-{#snippet historyEvaluationDateCell(row: HistoryRow)}
-	<span class="text-sm font-semibold text-text">
-		{formatEvaluationDate(row.evaluation_date)}
-	</span>
+{#snippet iconButton(label: string, Icon: typeof Eye, onclick: () => void, disabled = false)}
+	<button
+		type="button"
+		{onclick}
+		{disabled}
+		class="flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-text-subtle transition-colors hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+		aria-label={label}
+		title={label}
+	>
+		<Icon class="h-3.5 w-3.5" aria-hidden="true" />
+	</button>
 {/snippet}
 
-{#snippet historyCompletionCell(row: HistoryRow)}
-	<span class="text-sm font-semibold text-text">
-		{row.filled_goals_count}/{row.total_goals_count}
-	</span>
-{/snippet}
-
-{#snippet historyCreatorCell(row: HistoryRow)}
-	<span class="text-sm font-medium text-text">
-		{row.creator_name || m.not_available_short()}
-	</span>
-{/snippet}
-
-{#snippet historySubmittedCell(row: HistoryRow)}
-	<span class="text-sm font-medium text-text-muted">
-		{formatSubmittedDate(row.submitted_at)}
-	</span>
-{/snippet}
-
-{#snippet historyActionsCell(row: HistoryRow)}
-	<div class="flex justify-end gap-1">
-		<button
-			class="flex h-10 w-10 items-center justify-center rounded-xl text-text-subtle transition hover:bg-border/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-			title={m.view_evaluation()}
-			aria-label={m.view_evaluation()}
-			onclick={() => openExistingEvaluationForm(page.params.id ?? '', row.evaluation_id)}
-		>
-			<Eye class="h-4 w-4" />
-		</button>
-	</div>
-{/snippet}
-
-{#await goalsDataPromise}
-	<div class="space-y-4">
-		<div class="h-40 w-full animate-pulse rounded-3xl border border-border bg-surface"></div>
-		<div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
-			<div class="space-y-4 lg:col-span-8">
-				<div class="h-48 w-full animate-pulse rounded-3xl border border-border bg-surface"></div>
-				<div class="h-64 w-full animate-pulse rounded-3xl border border-border bg-surface"></div>
-			</div>
-			<div class="space-y-4 lg:col-span-4">
-				<div class="h-40 w-full animate-pulse rounded-3xl border border-border bg-surface"></div>
-				<div class="h-40 w-full animate-pulse rounded-3xl border border-border bg-surface"></div>
-			</div>
+<section class="space-y-6 pb-12">
+	{#await goalsDataPromise}
+		<div class="h-10 w-80 animate-pulse rounded bg-border/70"></div>
+		<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+			<div class="h-96 animate-pulse rounded-card border border-border bg-surface"></div>
+			<div class="h-64 animate-pulse rounded-card border border-border bg-surface"></div>
 		</div>
-	</div>
-{:then goalsData}
-	{@const lastCompleted = goalsData.history[0] ?? null}
+	{:then goalsData}
+		{@const groups = groupByTopic(goalsData.active_goals)}
+		{@const due = dueStatus(goalsData.days_left)}
+		{@const pagination = goalsData.historyPagination}
+		{@const pageCount = Math.max(1, Math.ceil(pagination.count / pagination.pageSize))}
+		{@const blockedNote = goalsData.can_update_goals
+			? null
+			: goalsData.my_draft_evaluation_id
+				? m.goals_blocked_own_draft()
+				: m.goals_blocked_other_draft()}
 
-	<section class="space-y-8 pb-12">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<div class="min-w-0">
 				<h2 class="text-base font-semibold text-text">{m.goals_evaluations()}</h2>
@@ -265,353 +207,208 @@
 			<Button
 				size="sm"
 				disabled={!goalsData.can_update_goals}
+				title={blockedNote ?? undefined}
 				onclick={() => (createGoalModalOpen = true)}
 			>
-				<Plus class="h-4 w-4" />
+				<Plus class="h-4 w-4" aria-hidden="true" />
 				{m.new_goal()}
 			</Button>
 		</div>
+
 		{#if goalsData.loadError}
 			<InlineErrorBanner
 				message={goalsData.loadError}
-				onRetry={() => invalidate(`app:client:${page.params.id}:goals`)}
+				onRetry={() => invalidate(`app:client:${clientId}:goals`)}
 			/>
 		{/if}
 
-		{#if !goalsData.can_update_goals}
-			<div
-				class="flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning/10 p-4 text-warning-strong"
-			>
-				<AlertCircle class="mt-0.5 h-4 w-4 shrink-0" />
-				<div class="space-y-1">
-					<p class="text-sm font-semibold">{m.goals_update_blocked()}</p>
-					<p class="text-xs font-medium">
-						{goalsData.goal_update_block_reason || m.goals_blocked_tooltip()}
-					</p>
-				</div>
-			</div>
-		{/if}
-
-		<div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
-			<!-- Left Column: Active Goals & History -->
-			<div class="space-y-8 lg:col-span-8">
-				<!-- Active Goals -->
-				<div class="space-y-6">
-					<div class="flex items-center justify-between px-1">
-						<h2 class="text-lg font-semibold tracking-tight text-text">
-							{m.active_goals()}
-						</h2>
-						<span
-							class="rounded-full border border-border bg-bg px-3 py-1 text-xs font-bold text-text-muted"
-						>
-							{goalsData.active_goals.length}
-							{m.goals()}
-						</span>
+		<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+			<Card title={m.goals()} count={goalsData.active_goals.length} padding="none">
+				{#if groups.length === 0}
+					<div class="px-5 py-10 text-center">
+						<p class="text-sm font-medium text-text">{m.no_active_goals()}</p>
+						<p class="mt-1 text-sm text-text-muted">{m.add_goals_to_track()}</p>
 					</div>
-
-					{#if goalsData.active_goals.length === 0}
-						<div
-							class="flex min-h-[300px] flex-col items-center justify-center gap-4 rounded-3xl border border-border bg-surface shadow-sm"
+				{:else}
+					{#each groups as group (group.topic)}
+						<h3
+							class="border-b border-border/60 bg-bg/50 px-5 py-1.5 text-xs font-medium text-text-muted"
 						>
-							<div
-								class="flex h-16 w-16 items-center justify-center rounded-full bg-bg text-text-muted"
-							>
-								<Activity class="h-8 w-8" />
-							</div>
-							<p class="text-lg font-semibold tracking-tight text-text">
-								{m.no_active_goals()}
-							</p>
-							<p class="text-sm text-text-muted">
-								{m.add_goals_to_track()}
-							</p>
-						</div>
-					{:else}
-						<div class="grid gap-4 sm:grid-cols-2">
-							{#each goalsData.active_goals as goal (goal.id)}
-								<article
-									class="group relative flex flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-sm transition-colors hover:border-brand/30"
-								>
-									<div class="space-y-4">
-										<div class="flex items-start justify-between">
-											<span class="text-xs font-semibold tracking-wide text-text-subtle uppercase">
-												{goal.topic_name}
-											</span>
-											<div
-												class="flex gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
-											>
-												<button
-													disabled={!goalsData.can_update_goals}
-													onclick={() => {
-														selectedGoalToEdit = {
-															id: goal.id,
-															title: goal.title,
-															description: goal.description,
-															priority: goal.priority,
-															topic_id: goal.topic_id
-														};
-														updateGoalModalOpen = true;
-													}}
-													class="flex h-10 w-10 items-center justify-center rounded-xl text-text-subtle hover:bg-border/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
-													aria-label={m.edit_goals()}
-												>
-													<Pencil class="h-3.5 w-3.5" />
-												</button>
-											</div>
-										</div>
-										<h3 class="text-lg leading-tight font-semibold text-text">
-											{goal.title}
-										</h3>
-
-										<div class="flex flex-wrap items-center gap-2">
-											<span
-												class="inline-flex rounded-lg border px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase {priorityBadge[
-													goal.priority
-												] || priorityBadge.medium}"
-											>
-												{priorityLabel(goal.priority)}
-											</span>
-											{#if goal.last_evaluation_progress}
-												<span
-													class="inline-flex rounded-lg border px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase {progressBadge[
-														goal.last_evaluation_progress
-													] || progressBadge.no_progress}"
-												>
-													{(
-														progressLabel[goal.last_evaluation_progress] ||
-														(() => goal.last_evaluation_progress)
-													)()}
-												</span>
-											{/if}
-										</div>
-
-										<div class="mt-6 border-t border-border pt-4">
-											<Button
-												variant="ghost"
-												onclick={() => openProgressModal(goal.id, goal.title)}
-												class="h-10 w-full justify-between px-3 text-xs font-bold text-text-muted hover:text-brand"
-											>
-												{m.view_progress_history()}
-												<TrendingUp class="h-3.5 w-3.5" />
-											</Button>
-										</div>
+							{group.topic}
+						</h3>
+						<ul class="divide-y divide-border/60 border-b border-border/60 last:border-b-0">
+							{#each group.goals as goal (goal.id)}
+								<li class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3">
+									<p class="min-w-0 flex-1 basis-48 text-sm font-medium text-text">
+										{goal.title}
+									</p>
+									<div class="flex items-center gap-1.5">
+										{#if goal.priority === 'high'}
+											<Badge tone="warning">{m.high()}</Badge>
+										{/if}
+										{#if goal.last_evaluation_progress}
+											<Badge tone={progressTones[goal.last_evaluation_progress]} dot>
+												{progressLabels[goal.last_evaluation_progress]()}
+											</Badge>
+										{/if}
+										{@render iconButton(m.view_progress_history(), LineChart, () =>
+											openProgress(goal)
+										)}
+										{@render iconButton(
+											m.edit_goal(),
+											Pencil,
+											() => openEdit(goal),
+											!goalsData.can_update_goals
+										)}
 									</div>
-								</article>
+								</li>
 							{/each}
-						</div>
-					{/if}
-				</div>
+						</ul>
+					{/each}
+				{/if}
+			</Card>
 
-				<!-- Evaluation History -->
-				<DataTable
-					columns={historyColumns}
-					rows={goalsData.history}
-					pagination={{
-						mode: 'server',
-						page: goalsData.historyPagination.page,
-						pageSize: goalsData.historyPagination.pageSize,
-						totalCount: goalsData.historyPagination.count,
-						onPageChange: updateHistoryPage
-					}}
-					error={goalsData.historyLoadError ?? undefined}
-					onRetry={() => invalidate(`app:client:${page.params.id}:evaluation-history`)}
-					title={m.evaluation_history()}
-					description={m.evaluation_history_description()}
-					emptyTitle={m.no_history_found()}
-					emptyDescription={m.completed_evaluations_listed()}
-					cells={{
-						evaluationDate: historyEvaluationDateCell,
-						completion: historyCompletionCell,
-						creator: historyCreatorCell,
-						submitted: historySubmittedCell,
-						actions: historyActionsCell
-					}}
-				/>
-			</div>
-
-			<!-- Right Column: Status & Actions -->
-			<div class="space-y-6 lg:col-span-4">
-				<div class="sticky top-24 space-y-6">
-					<!-- Next Evaluation Card -->
-					<div
-						class="relative overflow-hidden rounded-3xl border border-border bg-surface p-6 shadow-sm"
-					>
-						<div class="relative space-y-4">
-							<div class="flex items-center justify-between">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand"
-								>
-									<CalendarClock class="h-5 w-5" />
-								</div>
-								<span class="text-xs font-semibold tracking-wide text-text-subtle uppercase"
-									>{m.evaluation_period()}</span
-								>
-							</div>
+			<div class="space-y-6">
+				<Card title={m.evaluation_card_title()} padding="none">
+					<div class="space-y-3 px-5 py-4">
+						{#if due}
 							<div>
-								<h3 class="text-sm font-semibold text-text-muted">
-									{m.next_review_in()}
-								</h3>
-								<div class="mt-1 flex items-baseline gap-1">
-									<span class="text-4xl font-bold tracking-tight text-text">
-										{goalsData.days_left ?? m.not_available_short()}
-									</span>
-									<span class="text-lg font-medium text-text-muted">{m.days()}</span>
-								</div>
-								<p class="mt-2 text-xs font-medium text-text-subtle">
-									{m.due_on({ date: formatEvaluationDate(goalsData.next_evaluation_date) })}
+								<p class="text-sm font-semibold {due.tone}">{due.label}</p>
+								<p class="text-sm text-text-muted">
+									{goalsData.days_left !== null && goalsData.days_left < 0
+										? m.evaluation_was_due({ date: formatDate(goalsData.next_evaluation_date) })
+										: m.due_on({ date: formatDate(goalsData.next_evaluation_date) })}
 								</p>
 							</div>
-						</div>
-					</div>
+						{:else}
+							<p class="text-sm text-text-muted">{m.evaluation_not_scheduled()}</p>
+						{/if}
 
-					<!-- Draft / Action Card -->
-					<PermissionGuard permission={PERMISSIONS.CLIENT.EVALUATION_CREATE}>
-						{#if goalsData.my_draft_evaluation_id}
-							<div class="rounded-3xl border border-warning/30 bg-warning/10 p-6 shadow-sm">
-								<div class="space-y-4">
-									<div class="flex items-center gap-2">
-										<Clock class="h-5 w-5 text-warning-strong" />
-										<h3 class="text-lg font-semibold text-warning-strong">
-											{m.draft_in_progress_title()}
-										</h3>
+						{#if blockedNote}
+							<p class="text-sm text-text-muted">{blockedNote}</p>
+						{:else if canMutateEvaluations && goalsData.is_responsible_employee}
+							<p class="text-sm text-text-muted">{m.evaluation_your_turn()}</p>
+						{/if}
+
+						{#if canMutateEvaluations && goalsData.my_draft_evaluation_id}
+							<Button
+								size="sm"
+								class="w-full"
+								onclick={() => openEvaluation(goalsData.my_draft_evaluation_id)}
+							>
+								<Play class="h-4 w-4" aria-hidden="true" />
+								{m.continue_evaluation()}
+							</Button>
+						{:else if canMutateEvaluations && goalsData.is_responsible_employee && goalsData.can_update_goals}
+							<Button size="sm" class="w-full" onclick={() => openEvaluation(null)}>
+								<Plus class="h-4 w-4" aria-hidden="true" />
+								{m.start_evaluation()}
+							</Button>
+						{/if}
+					</div>
+				</Card>
+
+				<Card title={m.past_evaluations()} count={pagination.count || undefined} padding="none">
+					{#if goalsData.historyLoadError}
+						<div class="p-4">
+							<InlineErrorBanner
+								message={goalsData.historyLoadError}
+								onRetry={() => invalidate(`app:client:${clientId}:evaluation-history`)}
+							/>
+						</div>
+					{:else if goalsData.history.length === 0}
+						<p class="px-5 py-4 text-sm text-text-muted">{m.no_past_evaluations()}</p>
+					{:else}
+						<ul class="divide-y divide-border/60">
+							{#each goalsData.history as evaluation (evaluation.evaluation_id)}
+								<li class="flex items-center gap-3 px-5 py-3">
+									<div class="min-w-0 flex-1">
+										<p class="text-sm font-medium text-text">
+											{formatDate(evaluation.evaluation_date)}
+										</p>
+										<p class="truncate text-xs text-text-muted">
+											{[
+												m.evaluation_goals_filled({
+													filled: evaluation.filled_goals_count,
+													total: evaluation.total_goals_count
+												}),
+												evaluation.creator_name
+											]
+												.filter(Boolean)
+												.join(' · ')}
+										</p>
 									</div>
-									<p class="text-sm font-medium text-text-muted">
-										{m.draft_in_progress_description()}
-									</p>
-									<Button
-										class="h-12 w-full gap-2"
-										onclick={() => {
-											const clientId = page.params.id;
-											if (!clientId || !goalsData.my_draft_evaluation_id) return;
-											openDraftEvaluationForm(clientId, goalsData.my_draft_evaluation_id);
-										}}
-									>
-										<Play class="h-4 w-4" fill="currentColor" />
-										{m.continue_evaluation()}
-									</Button>
-								</div>
-							</div>
-						{:else if goalsData.is_responsible_employee}
-							<div class="rounded-3xl border border-brand/30 bg-brand/10 p-6 shadow-sm">
-								<div class="space-y-4">
-									<div class="flex items-center gap-2 text-brand-strong">
-										<CheckCircle2 class="h-5 w-5" />
-										<h3 class="text-lg font-semibold">{m.ready_for_review()}</h3>
-									</div>
-									<p class="text-sm font-medium text-text-muted">
-										{m.start_evaluation_description()}
-									</p>
-									<Button
-										class="h-12 w-full gap-2"
-										onclick={() => {
-											const clientId = page.params.id;
-											if (!clientId) return;
-											openCreateEvaluationForm(clientId);
-										}}
-									>
-										<Plus class="h-4 w-4" />
-										{m.start_evaluation()}
-									</Button>
-								</div>
+									{@render iconButton(m.view_evaluation(), Eye, () =>
+										openEvaluation(evaluation.evaluation_id)
+									)}
+								</li>
+							{/each}
+						</ul>
+						{#if pageCount > 1}
+							<div
+								class="flex items-center justify-between border-t border-border/60 px-5 py-2 text-xs text-text-muted"
+							>
+								<Button
+									variant="ghost"
+									size="sm"
+									disabled={pagination.page <= 1}
+									onclick={() => goToHistoryPage(pagination.page - 1)}>{m.previous()}</Button
+								>
+								<span class="tabular-nums">{pagination.page} / {pageCount}</span>
+								<Button
+									variant="ghost"
+									size="sm"
+									disabled={pagination.page >= pageCount}
+									onclick={() => goToHistoryPage(pagination.page + 1)}>{m.next()}</Button
+								>
 							</div>
 						{/if}
-					</PermissionGuard>
-
-					<!-- Last Evaluation Summary -->
-					<div class="rounded-3xl border border-border bg-surface p-5 shadow-sm">
-						<h3 class="text-xs font-semibold tracking-wide text-text-subtle uppercase">
-							{m.last_completed()}
-						</h3>
-						<div class="mt-4 space-y-3">
-							{#if lastCompleted}
-								<div class="flex items-center gap-3">
-									<div
-										class="flex h-10 w-10 items-center justify-center rounded-xl bg-bg text-text-muted"
-									>
-										<CheckCircle2 class="h-4 w-4" />
-									</div>
-									<div class="flex flex-col">
-										<span class="text-sm font-bold text-text">
-											{formatEvaluationDate(lastCompleted.evaluation_date)}
-										</span>
-										<span class="text-xs font-medium text-text-muted">
-											{lastCompleted.creator_name}
-										</span>
-									</div>
-								</div>
-								<button
-									class="group flex min-h-11 w-full items-center justify-between rounded-xl border border-border p-3 text-xs font-bold text-text-muted transition-colors hover:bg-border/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-									onclick={() =>
-										openExistingEvaluationForm(page.params.id ?? '', lastCompleted.evaluation_id)}
-								>
-									{m.view_full_report()}
-									<ArrowRight class="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-								</button>
-							{:else}
-								<p class="text-sm font-medium text-text-subtle italic">
-									{m.no_past_evaluations()}
-								</p>
-							{/if}
-						</div>
-					</div>
-				</div>
+					{/if}
+				</Card>
 			</div>
 		</div>
-	</section>
-{/await}
+	{/await}
+</section>
 
 <GoalProgressModal
 	bind:open={progressModalOpen}
-	clientId={page.params.id ?? ''}
-	goalId={selectedGoalId}
-	goalTitle={selectedGoalTitle}
+	{clientId}
+	goalId={selectedGoal?.id ?? null}
+	goalTitle={selectedGoal?.title ?? ''}
 />
 
 <CreateEvaluationForm
 	bind:open={showEvaluationForm}
-	clientId={activeClientId}
+	{clientId}
 	evaluationId={activeEvaluationId}
-	clientName={activeClientName}
+	clientName={data.clientName ?? null}
 	canMutate={canMutateEvaluations}
 	onSaved={handleEvaluationSaved}
 />
 
 <CreateGoalModal
 	bind:open={createGoalModalOpen}
-	clientId={page.params.id ?? ''}
+	{clientId}
 	onSave={async (goal: CreateGoalRequest) => {
-		await createClientGoal(page.params.id ?? '', goal);
+		await createClientGoal(clientId, goal);
 		toast.success(m.goal_created_success());
-		try {
-			await Promise.all([
-				invalidate(`app:client:${page.params.id}:goals`),
-				invalidate(`app:client:${page.params.id}:detail`)
-			]);
-		} catch (error) {
-			console.error('Failed to refresh after creating goal:', error);
-		}
+		await refreshGoals();
 	}}
 	onGenerate={async (topicId: string) => {
-		const res = await generateClientGoalSuggestion(page.params.id ?? '', topicId);
+		const res = await generateClientGoalSuggestion(clientId, topicId);
 		return res.data;
 	}}
 	onCancel={() => (createGoalModalOpen = false)}
 />
 
-{#if selectedGoalToEdit}
+{#if selectedGoal}
 	<UpdateGoalModal
 		bind:open={updateGoalModalOpen}
-		goal={selectedGoalToEdit}
-		onSave={async (goalId: string, data: UpdateClientGoalRequest) => {
-			await updateClientGoal(page.params.id ?? '', goalId, data);
+		goal={selectedGoal}
+		onSave={async (goalId: string, request: UpdateClientGoalRequest) => {
+			await updateClientGoal(clientId, goalId, request);
 			toast.success(m.goal_updated_success());
-			try {
-				await Promise.all([
-					invalidate(`app:client:${page.params.id}:goals`),
-					invalidate(`app:client:${page.params.id}:detail`)
-				]);
-			} catch (error) {
-				console.error('Failed to refresh after updating goal:', error);
-			}
+			await refreshGoals();
 		}}
 		onCancel={() => (updateGoalModalOpen = false)}
 	/>
