@@ -143,7 +143,8 @@ Page groups, in order. The first page of group A is the pilot: it sets the patte
   - Sentence case for headings, labels and values; links via `resolve()` + `localizeHref()`.
   - `PageLayout` not needed yet (full width); decide it on the first page that needs the narrow width.
 - [x] Group A list pages with the same layout as clients: employees, in care, waiting list, registrations, intakes, contracts, organization, senders, incidents, invoices (one commit per page, then `bb4021e` so every table fits the card at 1366px: long cells truncate with the full text on hover).
-- [ ] Group A pages with a different layout, still to do: evaluations (several queues), appointments (work approvals view).
+- [x] Evaluations: option A of three mocks (tabs). One table with To do / Drafts / Submitted tabs and counts, new shared `Tabs` component.
+- [ ] Appointments (work approvals view): suggestions and mocks first.
 - Follow-ups noticed during group A:
   - Shared components: `StatCard` colours should take the status tones (success/warning/info/error) instead of emerald/amber/rose; a small `Avatar` component for the initials circle; `Button` with `href` for link actions (invoices "Create invoice"); `SegmentedControl` doc comment still lists the old colour names.
   - Waiting list title says "Wait list" but its breadcrumb says "Waiting list".
