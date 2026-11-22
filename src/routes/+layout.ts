@@ -1,4 +1,5 @@
 import { redirect } from '@sveltejs/kit';
+import { dev } from '$app/environment';
 import type { LayoutLoad } from './$types';
 import { readAuthStorage } from '$lib/state/auth.svelte';
 
@@ -13,6 +14,11 @@ const normalizePath = (pathname: string) =>
 
 export const load: LayoutLoad = ({ url }) => {
 	const path = normalizePath(url.pathname);
+
+	// The component showcase (/dev/ui) exists only on the local dev server and needs no login.
+	if (dev && path.startsWith('/dev/')) {
+		return {};
+	}
 	const { accessToken, requires2fa } = readAuthStorage();
 
 	if (requires2fa && path !== '/2fa') {

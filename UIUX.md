@@ -1,108 +1,52 @@
-# Nexus Zinc Design System
+# MaiCare UI
 
-## Philosophy
+How the shared UI is built and how to work on it.
 
-Swiss typography + Apple shapes + Bento grids. High whitespace, hyper-rounded corners (rounded-2xl/3xl), glassmorphism depth, zinc greys with indigo/emerald accents.
+- **Colors, shape, type, spacing:** [STANDARDS.md §8 Design System](STANDARDS.md#8-design-system). Tokens live in `src/routes/layout.css`. That section is the only source of truth for visual rules; this file does not repeat them.
+- **The old "Nexus Zinc" system (zinc greys, indigo brand, orange secondary) is retired.** Do not copy zinc/indigo classes from older code. They are being removed (see "Known drift" below).
 
-## Colors (Tailwind)
+## Component showcase: `/dev/ui`
 
-**Neutrals:**
+Run `bun run dev` and open `http://localhost:5173/dev/ui/`. No login is needed. The page shows every shared component in every state (default, error, disabled, loading, empty) and has a light/dark switch at the top.
 
-- BG: `bg-zinc-50` / `dark:bg-black`
-- Surface: `bg-white` / `dark:bg-zinc-900`
-- Border: `border-zinc-200` / `dark:border-zinc-800`
-- Text: `text-zinc-900/500/400` / `dark:text-white/zinc-400/500`
+- It exists only on the dev server: `+page.ts` returns 404 in production builds, and the login bypass in `src/routes/+layout.ts` applies only when `dev` is true.
+- Each section is its own file in `src/routes/dev/ui/sections/`, so work on different components does not touch the same file.
+- **When you change a shared component, check it on the showcase in light and dark mode.** When you add a component or a new prop or state, add it to the matching section file. To add a section, create a file there, add it to `+page.svelte`, and add it to the nav list.
 
-**Brand:** `indigo-500` (light: #6366f1) / `indigo-400` (dark: #818cf8), gradients `from-brand to-success`
-**Secondary:** `secondary` (light: #ea580c) / `secondary` (dark: #f97316) - Used for accents, notifications, and calls to attention.
-**Status:** Success=`emerald-500`, Error=`rose-500`, Warning=`amber-400`, Info=`cyan-600` (light) / `cyan-400` (dark)
+## Shared components (`src/lib/components/ui`)
 
-## Shapes & Type
+Use these instead of writing raw elements with ad-hoc styling. Read the component's `Props` for the full API.
 
-**Radius:** Cards=`rounded-3xl`, Buttons/Inputs=`rounded-xl`, Badges=`rounded-lg/full`
-**Typography:** Plus Jakarta Sans/sans, Headings=`font-bold tracking-tight`, Body=`font-normal/medium`
+| Area        | Components                                                                                                                    |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Actions     | `Button` (primary, secondary, ghost, destructive; `isLoading`)                                                                |
+| Text fields | `Input`, `Textarea` (label, error, size `sm`/`md`/`lg`)                                                                       |
+| Choices     | `Checkbox`, `Toggle`                                                                                                          |
+| Selects     | `Select`, `SearchSelect` (async), `MultiSelect`, `MultiSearchSelect` (async), `YearSelector`, `FilterDropdown`, `FilterPills` |
+| Dates       | `DatePicker`, `DateTimePicker`, `RRuleBuilder`, `Calendar` (full appointment calendar)                                        |
+| Overlays    | `Modal`, `Sheet`, `Dropdown` + `DropdownItem`, `Tooltip`, `OnboardingTip`, `WelcomeModal`                                     |
+| Feedback    | `Toast` (via `toast` state), `InlineErrorBanner`, `EmptyState`, `AccessDenied`                                                |
+| Data        | `DataTable`, `Pagination`, `StatCard`, `Breadcrumbs`                                                                          |
+| Other       | `FileUpload`, `RichTextEditor`, `LanguageSwitcher`, `PermissionGuard`                                                         |
 
-## Components
+Control sizes come from `_sizes.ts` (`SelectSize`). Floating panels currently use the homemade `floating` and `portal` actions in `src/lib/actions`.
 
-**Header:** `sticky top-0 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border-b border-zinc-200/50 dark:border-zinc-800/50`
+## Interactive primitives: moving to bits-ui
 
-**Sidebar:** `bg-white dark:bg-zinc-900 border-r`, Items: `h-10 hover:bg-zinc-100 dark:hover:bg-zinc-800`, Active: `bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400`
+[bits-ui](https://bits-ui.com) (headless, Svelte 5) is installed. Interactive components are being rebuilt on it **one at a time, keeping each component's current props**, so pages do not change. bits-ui handles behavior: keyboard navigation, focus trapping and return, ARIA, positioning, scroll lock and outside clicks. Our Tailwind classes and tokens handle the look.
 
-**Buttons:**
+Planned order: Tooltip and Dropdown (these set the pattern), then Modal and Sheet, the Select family, DatePicker and DateTimePicker, and finally Checkbox and Toggle. `Calendar`, `RichTextEditor` and `DataTable` stay custom.
 
-- Primary: `bg-brand text-white hover:opacity-90 dark:bg-brand dark:text-black shadow-sm rounded-xl`
-- Secondary: `bg-secondary text-white hover:opacity-90 shadow-sm rounded-xl`
-- Ghost: `bg-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl`
-- Destructive: `bg-rose-50 text-rose-600 dark:bg-rose-900/20 rounded-xl`
+Rules for a migrated component:
 
-**Inputs:** `bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 rounded-xl focus:ring-2 focus:ring-indigo-500/20`
+- Same props and bindings as before. If a prop must change, update every caller in the same change.
+- Style with semantic tokens only (no zinc, indigo or other raw palette colors).
+- Keyboard checklist on the showcase: Tab to it; open with Enter, Space or arrows; move with arrows; select with Enter; Escape closes and returns focus to the trigger.
+- Check light and dark mode, the narrow (mobile) width, and the component inside a `Modal`.
 
-**Cards:** `bg-white dark:bg-zinc-900 border-zinc-100 dark:border-zinc-800 rounded-3xl p-6 shadow-sm hover:shadow-md`
+## Known drift (being cleaned up)
 
-## Reusable Components (`$lib/components/ui`)
-
-### Button
-
-Polished action trigger with loading states and variants.
-
-- **Props:** `variant` (primary, ghost, destructive), `isLoading`, `disabled`, `class`.
-- **Snippet:** `children` (default).
-
-### Input
-
-Form input with integrated label and error message handling.
-
-- **Props:** `label`, `error`, `value` (bindable), standard HTML input attributes.
-
-### Tooltip
-
-Contextual info on hover/focus.
-
-- **Props:** `content` (string), `position` (top, bottom, left, right), `delay` (ms), `disabled`.
-- **Snippet:** `children` (trigger element).
-
-### DataTable
-
-Feature-rich table with pagination, snippets for cells, and header actions.
-
-- **Props:** `columns` (array of configs), `rows` (data), `title`, `description`, `currentPage` (bindable), `pageSize`.
-- **Snippets:** `actions` (top-right), `filters` (top-right), `cells` (record of snippets keyed by column).
-
-### LanguageSwitcher
-
-Paraglide-integrated locale selector dropdown.
-
-- **Function:** Handles localized routing automatically using the `localizeHref` hook.
-
-### Modal
-
-Animated backdrop/card with flexible footer/body.
-
-- **Props:** `open` (bindable), `title`, `description`, `children`, `footer`.
-- **Features:** Keydown (Esc) close, click-outside close, unconstrained overflow (for popups).
-
-### MultiSelect
-
-Tag-based multiple selection with search.
-
-- **Props:** `options` ({label, value}[]), `value` (bindable string[]), `label`, `placeholder`, `error`.
-- **Features:** Pills UI, search filter, click-outside close.
-
-### DatePicker
-
-Interactive calendar with Day/Month/Year views.
-
-- **Props:** `value` (bindable ISO string), `label`, `minDate`, `error`.
-- **Features:** High-contrast logic, smart navigation, smooth fly/fade view transitions.
-
-### Toggle
-
-iOS-style switch for boolean states.
-
-- **Props:** `checked` (bindable), `label`, `description`, `disabled`.
-
-### Textarea
-
-Auto-styled multiline input.
-
-- **Props:** Same as Input.
+- Around 330 raw `zinc-*` and 116 `indigo-*` classes in components and pages (mostly from the old system), including the indigo glow in `src/routes/(app)/+layout.svelte` and the dashboard tone classes.
+- The login page still says "Nexus".
+- Header controls without behavior: the "New" button, the search box, and the always-on notification dot in `AppHeader.svelte`. The admin dashboard shows hardcoded sample data.
+- 147 uses of `text-[10px]`; heavy use of `font-bold` and uppercase `tracking-widest` labels.
