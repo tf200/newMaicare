@@ -4,6 +4,8 @@ export function portal(node: HTMLElement, target: string | HTMLElement = 'body')
 	async function update(newTarget: string | HTMLElement) {
 		targetEl = typeof newTarget === 'string' ? document.querySelector(newTarget) : newTarget;
 		if (targetEl) {
+			// Lets Modal/Sheet (bits-ui Dialog) recognise this panel as a layer above them.
+			node.dataset.portalLayer = '';
 			targetEl.appendChild(node);
 			node.hidden = false;
 		}
