@@ -89,6 +89,8 @@ export interface IncidentDetail extends Incident {
 	clientId: string;
 	updatedAt: string;
 	createdAt: string;
+	confirmedAt: string | null;
+	confirmationEmailSentAt: string | null;
 	emails: string[];
 }
 

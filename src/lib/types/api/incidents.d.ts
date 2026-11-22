@@ -93,6 +93,8 @@ export interface IncidentDetailResponse {
 	updated_at: string;
 	created_at: string;
 	is_confirmed: boolean;
+	confirmed_at?: string | null;
+	confirmation_email_sent_at?: string | null;
 	location_name: string;
 	emails: string[];
 	client_first_name?: string;

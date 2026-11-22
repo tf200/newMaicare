@@ -38,7 +38,7 @@ export function getIncidentCounts(options?: ApiRequestOptions) {
 }
 
 export function confirmIncident(incidentId: string) {
-	return api.post<ApiEnvelope<unknown>>(`/incidents/${incidentId}/confirm`, {});
+	return api.put<ApiEnvelope<unknown>>(`/incidents/${incidentId}/confirm`, {});
 }
 
 export function createIncident(payload: CreateIncidentRequest) {

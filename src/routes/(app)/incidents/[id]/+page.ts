@@ -46,6 +46,8 @@ const mapIncidentDetail = (payload: IncidentDetailResponse): IncidentDetail => (
 	additionalDetails: payload.additional_details,
 	updatedAt: payload.updated_at,
 	createdAt: payload.created_at,
+	confirmedAt: payload.confirmed_at ?? null,
+	confirmationEmailSentAt: payload.confirmation_email_sent_at ?? null,
 	emails: payload.emails
 });
 

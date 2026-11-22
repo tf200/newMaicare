@@ -1,36 +1,25 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
-	import {
-		ShieldAlert,
-		Calendar,
-		Clock,
-		User,
-		MapPin,
-		AlertTriangle,
-		FileText,
-		CheckCircle2,
-		XCircle,
-		Mail,
-		Info,
-		Stethoscope,
-		Activity,
-		Bell,
-		ShieldCheck,
-		History,
-		Pencil
-	} from 'lucide-svelte';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { CheckCircle2, FileText, Mail, Pencil, TriangleAlert } from 'lucide-svelte';
 	import { invalidate } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
 	import { getToastState } from '$lib/state/toast.svelte';
+	import { getAuthState } from '$lib/state/auth.svelte';
 	import { confirmIncident, getIncidentFile } from '$lib/api/incidents';
+	import { listClientEmergencyContacts } from '$lib/api/clients';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 	import CreateIncidentForm from '$lib/components/forms/CreateIncidentForm.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
-	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import { PERMISSIONS } from '$lib/config/permissions';
 	import type { IncidentDetailLoadResult } from './+page';
+	import type { CreateClientEmergencyContactResponse } from '$lib/types/api/clients';
 	import type {
+		IncidentDetail,
 		IncidentType,
 		IncidentSeverity,
 		ReporterInvolvement,
@@ -50,14 +39,75 @@
 		};
 	}>();
 
-	const incidentDataPromise = $derived(data.incidentData);
+	const incidentDataPromise: Promise<IncidentDetailLoadResult> = $derived(data.incidentData);
 	const toast = getToastState();
+	const auth = getAuthState();
+	const canUpdate = $derived(auth.hasPermission(PERMISSIONS.CLIENT.INCIDENT_UPDATE));
+	const canConfirm = $derived(auth.hasPermission(PERMISSIONS.CLIENT.INCIDENT_CONFIRM));
+	const canViewContacts = $derived(auth.hasPermission(PERMISSIONS.CLIENT.EMERGENCY_CONTACT_VIEW));
+
 	let isConfirmModalOpen = $state(false);
 	let isEditModalOpen = $state(false);
 	let isConfirmingIncident = $state(false);
 	let confirmIncidentError = $state<string | null>(null);
 	let isExportingPdf = $state(false);
 
+	// --- Who gets the confirmation email ---
+	// The backend emails the client's verified contacts that have incident reports switched on.
+	type Recipient = { name: string; email: string; verified: boolean };
+	let recipients = $state<Recipient[] | null>(null);
+	let recipientsFor = '';
+
+	const loadRecipients = async (clientId: string) => {
+		if (recipientsFor === clientId) return;
+		recipientsFor = clientId;
+		recipients = null;
+		try {
+			const response = await listClientEmergencyContacts(clientId, { page: 1, page_size: 100 });
+			const contacts: CreateClientEmergencyContactResponse[] = response.data.results ?? [];
+			recipients = contacts
+				.filter((contact) => contact.incidents_reports && contact.email)
+				.map((contact) => ({
+					name: [contact.first_name, contact.last_name].filter(Boolean).join(' '),
+					email: contact.email ?? '',
+					verified: contact.is_verified
+				}));
+		} catch {
+			recipients = null;
+		}
+	};
+
+	$effect(() => {
+		if (!canViewContacts) return;
+		incidentDataPromise.then((result) => {
+			if (result.incident) void loadRecipients(result.incident.clientId);
+		});
+	});
+
+	const verifiedRecipients = $derived((recipients ?? []).filter((r) => r.verified));
+
+	// --- Breadcrumbs ---
+	const breadcrumbs = getBreadcrumbsState();
+	$effect(() => {
+		const base = [
+			{ label: m.breadcrumb_home(), href: '/dashboard' },
+			{ label: m.incidents(), href: '/incidents' }
+		];
+		breadcrumbs.items = [...base, { label: m.incident_detail() }];
+		incidentDataPromise.then((result) => {
+			if (result.incident) {
+				breadcrumbs.items = [
+					...base,
+					{ label: incidentTypeLabels[result.incident.incidentType]() }
+				];
+			}
+		});
+		return () => {
+			breadcrumbs.items = [];
+		};
+	});
+
+	// --- Actions ---
 	const handleExportPdf = async (incidentId: string) => {
 		if (isExportingPdf) return;
 		isExportingPdf = true;
@@ -67,7 +117,7 @@
 			window.open(url, '_blank');
 			setTimeout(() => URL.revokeObjectURL(url), 60_000);
 		} catch {
-			// Error is logged by client — could surface a toast here
+			toast.error(m.incident_pdf_failed());
 		} finally {
 			isExportingPdf = false;
 		}
@@ -78,37 +128,27 @@
 		isConfirmModalOpen = true;
 	};
 
-	const breadcrumbs = getBreadcrumbsState();
-	$effect(() => {
-		breadcrumbs.items = [
-			{ label: m.breadcrumb_home(), href: '/dashboard' },
-			{ label: m.incidents(), href: '/incidents' },
-			{ label: m.incident_detail() }
-		];
-		return () => {
-			breadcrumbs.items = [];
-		};
-	});
-
 	const closeConfirmModal = () => {
 		if (isConfirmingIncident) return;
 		isConfirmModalOpen = false;
 	};
 
+	const refresh = (incidentId: string) =>
+		Promise.all([
+			invalidate(`app:incidents:${incidentId}:detail`),
+			invalidate('app:incidents:counts')
+		]);
+
 	const handleConfirmIncident = async (incidentId: string) => {
 		if (isConfirmingIncident) return;
 		confirmIncidentError = null;
 		isConfirmingIncident = true;
-
 		try {
 			await confirmIncident(incidentId);
 			toast.success(m.incident_confirmed_success());
 			isConfirmModalOpen = false;
 			try {
-				await Promise.all([
-					invalidate(`app:incidents:${incidentId}:detail`),
-					invalidate('app:incidents:counts')
-				]);
+				await refresh(incidentId);
 			} catch (error) {
 				console.error('Failed to refresh after confirming incident:', error);
 			}
@@ -121,22 +161,21 @@
 
 	const handleIncidentUpdated = async (incidentId: string) => {
 		isEditModalOpen = false;
-		await Promise.all([
-			invalidate(`app:incidents:${incidentId}:detail`),
-			invalidate('app:incidents:counts')
-		]);
+		await refresh(incidentId);
 	};
 
-	// --- Helpers ---
-	const formatDate = (dateString?: string) => {
-		if (!dateString) return 'N/A';
-		return new Date(dateString).toLocaleDateString('nl-NL', {
-			day: '2-digit',
+	// --- Formatting ---
+	const formatDateTime = (value?: string | null) => {
+		if (!value) return m.not_available_short();
+		const parsed = Date.parse(value);
+		if (Number.isNaN(parsed)) return m.not_available_short();
+		return new Intl.DateTimeFormat(getLocale() === 'nl' ? 'nl-NL' : 'en-GB', {
+			day: 'numeric',
 			month: 'short',
 			year: 'numeric',
 			hour: '2-digit',
 			minute: '2-digit'
-		});
+		}).format(parsed);
 	};
 
 	const incidentTypeLabels: Record<IncidentType, () => string> = {
@@ -152,18 +191,11 @@
 		other: () => m.other()
 	};
 
-	const severityLabels: Record<IncidentSeverity, () => string> = {
-		near_incident: () => m.near_incident(),
-		less_serious: () => m.less_serious(),
-		serious: () => m.serious(),
-		fatal: () => m.fatal()
-	};
-
-	const severityColors: Record<IncidentSeverity, string> = {
-		near_incident: 'bg-blue-500/10 text-blue-700 border-blue-500/20',
-		less_serious: 'bg-amber-500/10 text-amber-700 border-amber-500/20',
-		serious: 'bg-secondary/10 text-secondary border-secondary/20',
-		fatal: 'bg-rose-500/10 text-rose-700 border-rose-500/20'
+	const severityMeta: Record<IncidentSeverity, { label: () => string; tone: BadgeTone }> = {
+		near_incident: { label: () => m.near_incident(), tone: 'info' },
+		less_serious: { label: () => m.less_serious(), tone: 'warning' },
+		serious: { label: () => m.serious(), tone: 'error' },
+		fatal: { label: () => m.fatal(), tone: 'error' }
 	};
 
 	const reporterInvolvementLabels: Record<ReporterInvolvement, () => string> = {
@@ -183,18 +215,13 @@
 		other: () => m.other()
 	};
 
-	const recurrenceRiskLabels: Record<RecurrenceRisk, () => string> = {
-		very_low: () => m.very_low(),
-		means: () => m.medium(),
-		high: () => m.high(),
-		very_high: () => m.very_high()
-	};
+	type Emphasis = 'error' | 'warning' | 'success' | undefined;
 
-	const recurrenceRiskColors: Record<RecurrenceRisk, string> = {
-		very_low: 'text-emerald-600',
-		means: 'text-amber-600',
-		high: 'text-secondary',
-		very_high: 'text-rose-600'
+	const recurrenceRiskMeta: Record<RecurrenceRisk, { label: () => string; tone: Emphasis }> = {
+		very_low: { label: () => m.very_low(), tone: 'success' },
+		means: { label: () => m.medium(), tone: 'warning' },
+		high: { label: () => m.high(), tone: 'error' },
+		very_high: { label: () => m.very_high(), tone: 'error' }
 	};
 
 	const causeCategoryLabels: Record<CauseCategory, () => string> = {
@@ -206,30 +233,36 @@
 		other: () => m.other()
 	};
 
-	const physicalInjuryLabels: Record<PhysicalInjury, () => string> = {
-		no_injuries: () => m.no_injuries(),
-		not_noticeable_yet: () => m.not_noticeable_yet(),
-		bruising_swelling: () => m.bruising_swelling(),
-		skin_injury: () => m.skin_injury(),
-		broken_bones: () => m.broken_bones(),
-		shortness_of_breath: () => m.shortness_of_breath(),
-		death: () => m.death(),
-		other: () => m.other()
+	const physicalInjuryMeta: Record<PhysicalInjury, { label: () => string; tone: Emphasis }> = {
+		no_injuries: { label: () => m.no_injuries(), tone: undefined },
+		not_noticeable_yet: { label: () => m.not_noticeable_yet(), tone: undefined },
+		bruising_swelling: { label: () => m.bruising_swelling(), tone: 'warning' },
+		skin_injury: { label: () => m.skin_injury(), tone: 'warning' },
+		broken_bones: { label: () => m.broken_bones(), tone: 'error' },
+		shortness_of_breath: { label: () => m.shortness_of_breath(), tone: 'error' },
+		death: { label: () => m.death(), tone: 'error' },
+		other: { label: () => m.other(), tone: 'warning' }
 	};
 
-	const psychologicalDamageLabels: Record<PsychologicalDamage, () => string> = {
-		no: () => m.no(),
-		not_noticeable_yet: () => m.not_noticeable_yet(),
-		drowsiness: () => m.drowsiness(),
-		unrest: () => m.unrest(),
-		other: () => m.other()
+	const psychologicalDamageMeta: Record<
+		PsychologicalDamage,
+		{ label: () => string; tone: Emphasis }
+	> = {
+		no: { label: () => m.no(), tone: undefined },
+		not_noticeable_yet: { label: () => m.not_noticeable_yet(), tone: undefined },
+		drowsiness: { label: () => m.drowsiness(), tone: 'warning' },
+		unrest: { label: () => m.unrest(), tone: 'warning' },
+		other: { label: () => m.other(), tone: 'warning' }
 	};
 
-	const neededConsultationLabels: Record<NeededConsultation, () => string> = {
-		no: () => m.no(),
-		not_clear: () => m.not_clear(),
-		hospitalization: () => m.hospitalization(),
-		consult_gp: () => m.consult_gp()
+	const neededConsultationMeta: Record<
+		NeededConsultation,
+		{ label: () => string; tone: Emphasis }
+	> = {
+		no: { label: () => m.no(), tone: undefined },
+		not_clear: { label: () => m.not_clear(), tone: 'warning' },
+		consult_gp: { label: () => m.consult_gp(), tone: 'warning' },
+		hospitalization: { label: () => m.hospitalization(), tone: 'error' }
 	};
 
 	const followUpActionLabels: Record<FollowUpAction, () => string> = {
@@ -241,60 +274,176 @@
 		team_evaluation: () => m.team_evaluation(),
 		other: () => m.other()
 	};
+
+	type Fact = { label: string; value: string; href?: string; tone?: Emphasis; note?: string };
+
+	const clientName = (incident: IncidentDetail) =>
+		[incident.clientFirstName, incident.clientLastName].filter(Boolean).join(' ');
+
+	const detailFacts = (incident: IncidentDetail): Fact[] => [
+		{
+			label: m.client(),
+			value: clientName(incident),
+			href: resolve('/(app)/clients/[id]', { id: incident.clientId })
+		},
+		{ label: m.incident_when(), value: formatDateTime(incident.occurredAt) },
+		{ label: m.location(), value: incident.locationName },
+		{
+			label: m.incident_reported_by(),
+			value: [incident.employeeFirstName, incident.employeeLastName].filter(Boolean).join(' '),
+			href: resolve('/(app)/employees/[id]', { id: incident.employeeId })
+		},
+		{
+			label: m.involvement(),
+			value: incident.reporterInvolvement
+				? reporterInvolvementLabels[incident.reporterInvolvement]()
+				: ''
+		}
+	];
+
+	const impactFacts = (incident: IncidentDetail): Fact[] => {
+		const injury = physicalInjuryMeta[incident.physicalInjury];
+		const harm = psychologicalDamageMeta[incident.psychologicalDamage];
+		const consult = neededConsultationMeta[incident.neededConsultation];
+		return [
+			{
+				label: m.physical_injury(),
+				value: injury.label(),
+				tone: injury.tone,
+				note: incident.physicalInjuryDesc ?? undefined
+			},
+			{
+				label: m.psychological_damage(),
+				value: harm.label(),
+				tone: harm.tone,
+				note: incident.psychologicalDamageDesc ?? undefined
+			},
+			{ label: m.consultation_needed(), value: consult.label(), tone: consult.tone },
+			{
+				label: m.incident_employee_absent(),
+				value: incident.isEmployeeAbsent ? m.incident_employee_absent_yes() : m.no(),
+				tone: incident.isEmployeeAbsent ? 'warning' : undefined
+			}
+		];
+	};
+
+	const recordFacts = (incident: IncidentDetail): Fact[] => [
+		{ label: m.incident_reported_at(), value: formatDateTime(incident.createdAt) },
+		{ label: m.incident_last_changed(), value: formatDateTime(incident.updatedAt) }
+	];
+
+	const toneText: Record<Exclude<Emphasis, undefined>, string> = {
+		error: 'font-medium text-error-strong',
+		warning: 'font-medium text-warning-strong',
+		success: 'font-medium text-success-strong'
+	};
 </script>
 
-<div class="space-y-6">
-	{#await incidentDataPromise}
-		<div class="space-y-4">
-			<div class="h-8 w-48 animate-pulse rounded bg-border/70"></div>
-			<div class="h-[200px] animate-pulse rounded-3xl border border-border bg-surface"></div>
-			<div class="grid gap-6 md:grid-cols-2">
-				<div class="h-[300px] animate-pulse rounded-3xl border border-border bg-surface"></div>
-				<div class="h-[300px] animate-pulse rounded-3xl border border-border bg-surface"></div>
+{#snippet facts(rows: Fact[], narrow = false)}
+	<dl class="divide-y divide-border/60">
+		{#each rows as row (row.label)}
+			<div
+				class="grid gap-0.5 px-5 py-2.5 text-sm sm:gap-4 {narrow
+					? 'sm:grid-cols-[6.5rem_minmax(0,1fr)]'
+					: 'sm:grid-cols-[9.5rem_minmax(0,1fr)]'}"
+			>
+				<dt class="text-text-muted">{row.label}</dt>
+				<dd class="min-w-0 break-words">
+					{#if row.value && row.href}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- href is resolved above -->
+						<a
+							href={row.href}
+							class="text-brand hover:underline focus-visible:underline focus-visible:outline-none"
+							>{row.value}</a
+						>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{:else if row.value}
+						<span class={row.tone ? toneText[row.tone] : 'text-text'}>{row.value}</span>
+					{:else}
+						<span class="text-text-subtle">{m.not_set()}</span>
+					{/if}
+					{#if row.note}
+						<p class="mt-0.5 text-text-muted">{row.note}</p>
+					{/if}
+				</dd>
 			</div>
+		{/each}
+	</dl>
+{/snippet}
+
+{#snippet prose(label: string, text: string | null, empty: string)}
+	<div>
+		<h4 class="text-sm text-text-muted">{label}</h4>
+		{#if text}
+			<p class="mt-1 text-sm leading-relaxed break-words whitespace-pre-line text-text">{text}</p>
+		{:else}
+			<p class="mt-1 text-sm text-text-subtle">{empty}</p>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet chips(labels: string[])}
+	{#if labels.length > 0}
+		<div class="flex flex-wrap gap-1.5">
+			{#each labels as label (label)}<Badge>{label}</Badge>{/each}
+		</div>
+	{/if}
+{/snippet}
+
+<section class="space-y-6 pb-12">
+	{#await incidentDataPromise}
+		<div class="space-y-2">
+			<div class="h-7 w-64 max-w-full animate-pulse rounded bg-border/70"></div>
+			<div class="h-4 w-80 max-w-full animate-pulse rounded bg-border/70"></div>
+		</div>
+		<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+			<div class="h-[480px] animate-pulse rounded-card border border-border bg-surface"></div>
+			<div class="h-[260px] animate-pulse rounded-card border border-border bg-surface"></div>
 		</div>
 	{:then incidentData}
-		{#if incidentData.loadError}
+		{#if incidentData.loadError || !incidentData.incident}
 			<InlineErrorBanner
-				message={incidentData.loadError}
+				message={incidentData.loadError ?? m.failed_load_incidents()}
 				onRetry={() => invalidate(`app:incidents:${data.incidentId}:detail`)}
 			/>
-		{:else if incidentData.incident}
-			{@const incident = incidentData.incident as import('$lib/types/incidents').IncidentDetail}
-			<PermissionGuard permission={PERMISSIONS.CLIENT.INCIDENT_UPDATE}>
+		{:else}
+			{@const incident = incidentData.incident}
+			{@const severity = severityMeta[incident.severity]}
+			{@const risk = recurrenceRiskMeta[incident.recurrenceRisk]}
+
+			{#if canUpdate}
 				<CreateIncidentForm
 					bind:open={isEditModalOpen}
 					incidentId={incident.id}
 					initialIncident={incident}
 					onCreated={() => handleIncidentUpdated(incident.id)}
 				/>
-			</PermissionGuard>
-			<PermissionGuard permission={PERMISSIONS.CLIENT.INCIDENT_CONFIRM}>
+			{/if}
+
+			{#if canConfirm && !incident.isConfirmed}
 				<Modal
 					bind:open={isConfirmModalOpen}
 					title={m.confirm_and_notify()}
-					description={m.confirm_and_notify_description()}
-					size="md"
+					size="sm"
+					dismissible={!isConfirmingIncident}
 				>
-					<div class="space-y-4">
-						<div class="rounded-2xl border border-amber-200/70 bg-amber-50/70 p-4">
-							<div class="flex items-start gap-3">
-								<span
-									class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700"
-								>
-									<Mail class="h-4 w-4" />
-								</span>
-								<div class="space-y-2">
-									<p class="text-sm font-semibold text-amber-900">
-										{m.are_you_sure_confirm()}
-									</p>
-									<p class="text-sm text-amber-800">
-										{m.confirm_incident_warning()}
-									</p>
-								</div>
-							</div>
-						</div>
-
+					<div class="space-y-3 text-sm text-text">
+						{#if recipients === null}
+							<p>{m.incident_confirm_body_unknown()}</p>
+						{:else if verifiedRecipients.length > 0}
+							<p>{m.incident_confirm_body_recipients()}</p>
+							<ul class="space-y-1">
+								{#each verifiedRecipients as recipient (recipient.email)}
+									<li class="flex items-center gap-2 text-text-muted">
+										<Mail class="h-4 w-4 shrink-0" aria-hidden="true" />
+										<span class="min-w-0 break-all">{recipient.email}</span>
+									</li>
+								{/each}
+							</ul>
+						{:else}
+							<p>{m.incident_confirm_body_none()}</p>
+						{/if}
+						<p class="text-text-muted">{m.incident_confirm_final()}</p>
 						{#if confirmIncidentError}
 							<InlineErrorBanner
 								message={confirmIncidentError}
@@ -304,456 +453,210 @@
 					</div>
 
 					{#snippet footer()}
-						<div class="flex justify-end gap-3">
+						<div class="flex justify-end gap-2">
 							<Button variant="ghost" onclick={closeConfirmModal} disabled={isConfirmingIncident}
 								>{m.cancel()}</Button
 							>
 							<Button
 								onclick={() => handleConfirmIncident(incident.id)}
 								isLoading={isConfirmingIncident}
-								disabled={isConfirmingIncident}
 							>
-								{isConfirmingIncident ? m.confirming_incident() : m.yes_confirm_incident()}
+								{m.yes_confirm_incident()}
 							</Button>
 						</div>
 					{/snippet}
 				</Modal>
-			</PermissionGuard>
+			{/if}
 
-			<!-- Breadcrumbs & Actions -->
-			<div class="flex items-center justify-between">
-				<div></div>
-
-				<div class="flex flex-wrap items-center justify-end gap-2">
-					<button
-						onclick={() => handleExportPdf(incident.id)}
-						disabled={isExportingPdf}
-						class="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-bold text-text shadow-sm transition hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50"
-					>
-						<FileText class="h-4 w-4" />
-						{isExportingPdf ? m.loading() : m.export_pdf()}
-					</button>
-					<PermissionGuard permission={PERMISSIONS.CLIENT.INCIDENT_UPDATE}>
-						<button
-							onclick={() => (isEditModalOpen = true)}
-							class="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-bold text-text shadow-sm transition hover:bg-bg"
+			<header class="flex flex-wrap items-start justify-between gap-3">
+				<div class="min-w-0">
+					<div class="flex flex-wrap items-center gap-2">
+						<h1 class="text-xl font-semibold text-text">
+							{incidentTypeLabels[incident.incidentType]()}
+						</h1>
+						<Badge tone={severity.tone} dot>{severity.label()}</Badge>
+						{#if incident.isConfirmed}
+							<Badge tone="success" dot>{m.confirmed()}</Badge>
+						{:else}
+							<Badge tone="warning" dot>{m.incident_not_confirmed()}</Badge>
+						{/if}
+					</div>
+					<p class="mt-0.5 text-sm text-text-muted">
+						<a
+							href={resolve('/(app)/clients/[id]', { id: incident.clientId })}
+							class="text-brand hover:underline focus-visible:underline focus-visible:outline-none"
+							>{clientName(incident)}</a
 						>
-							<Pencil class="h-4 w-4" />
-							{m.edit_incident()}
-						</button>
-					</PermissionGuard>
-					{#if !incident.isConfirmed}
-						<PermissionGuard permission={PERMISSIONS.CLIENT.INCIDENT_CONFIRM}>
-							<button
-								onclick={openConfirmModal}
-								class="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white shadow-md shadow-brand/25 transition hover:bg-brand-strong"
-							>
-								<CheckCircle2 class="h-4 w-4" />
-								{m.confirm_incident()}
-							</button>
-						</PermissionGuard>
-					{/if}
+						{` · ${formatDateTime(incident.occurredAt)} · ${incident.locationName}`}
+					</p>
 				</div>
-			</div>
-
-			<!-- Hero Header -->
-			<header
-				class="relative overflow-hidden rounded-3xl border border-border bg-surface shadow-sm"
-			>
-				<div
-					class="absolute top-0 right-0 h-full w-1/3 bg-gradient-to-l from-rose-500/5 to-transparent"
-				></div>
-				<div class="relative flex flex-col justify-between gap-8 p-8 lg:flex-row lg:items-center">
-					<div class="flex items-center gap-6">
-						<div
-							class={`flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl shadow-inner ring-1 ${
-								incident.severity === 'fatal' || incident.severity === 'serious'
-									? 'bg-rose-500/20 text-rose-600 ring-rose-500/10'
-									: 'bg-amber-500/20 text-amber-600 ring-amber-500/10'
-							}`}
+				<div class="flex flex-wrap gap-2">
+					<Button
+						variant="ghost"
+						size="sm"
+						onclick={() => handleExportPdf(incident.id)}
+						isLoading={isExportingPdf}
+					>
+						<FileText class="h-4 w-4" aria-hidden="true" />
+						{m.export_pdf()}
+					</Button>
+					{#if canUpdate}
+						<Button
+							variant={canConfirm && !incident.isConfirmed ? 'secondary' : 'primary'}
+							size="sm"
+							onclick={() => (isEditModalOpen = true)}
 						>
-							<ShieldAlert class="h-10 w-10" />
-						</div>
-						<div>
-							<div class="flex flex-wrap items-center gap-3">
-								<h1 class="text-3xl font-bold tracking-tight text-text">
-									{incidentTypeLabels[incident.incidentType]()}
-								</h1>
-								<span
-									class={`rounded-full border px-3 py-1 text-xs font-bold tracking-wider uppercase ${severityColors[incident.severity]}`}
-								>
-									{severityLabels[incident.severity]()}
-								</span>
-								{#if incident.isConfirmed}
-									<span
-										class="flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-bold tracking-wider text-emerald-700 uppercase"
-									>
-										<CheckCircle2 class="h-3 w-3" />
-										{m.confirmed()}
-									</span>
-								{:else}
-									<span
-										class="flex items-center gap-1 rounded-full border border-neutral/20 bg-neutral/10 px-3 py-1 text-xs font-bold tracking-wider text-text uppercase"
-									>
-										<Clock class="h-3 w-3" />
-										{m.pending()}
-									</span>
-								{/if}
-							</div>
-							<div
-								class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-text-subtle"
-							>
-								<span class="flex items-center gap-1.5 font-medium text-text">
-									<User class="h-4 w-4 text-text-subtle" />
-									{incident.clientFirstName}
-									{incident.clientLastName}
-								</span>
-								<span class="flex items-center gap-1.5">
-									<Calendar class="h-4 w-4" />
-									{formatDate(incident.occurredAt)}
-								</span>
-								<span class="flex items-center gap-1.5">
-									<MapPin class="h-4 w-4" />
-									{incident.locationName}
-								</span>
-							</div>
-						</div>
-					</div>
-
-					<div class="flex flex-wrap gap-4 border-t border-border/40 pt-6 lg:border-t-0 lg:pt-0">
-						<div class="flex flex-col">
-							<span class="text-[10px] font-bold tracking-widest text-text-subtle uppercase"
-								>{m.reporter()}</span
-							>
-							<span class="text-sm font-bold text-text"
-								>{incident.employeeFirstName} {incident.employeeLastName}</span
-							>
-						</div>
-						<div class="h-8 w-px bg-border lg:block"></div>
-						<div class="flex flex-col">
-							<span class="text-[10px] font-bold tracking-widest text-text-subtle uppercase"
-								>{m.involvement()}</span
-							>
-							<span class="text-sm font-bold text-text"
-								>{reporterInvolvementLabels[
-									incident.reporterInvolvement || 'directly_involved'
-								]()}</span
-							>
-						</div>
-					</div>
+							<Pencil class="h-4 w-4" aria-hidden="true" />
+							{m.edit_incident()}
+						</Button>
+					{/if}
+					{#if canConfirm && !incident.isConfirmed}
+						<Button size="sm" onclick={openConfirmModal}>
+							<CheckCircle2 class="h-4 w-4" aria-hidden="true" />
+							{m.confirm_and_notify()}
+						</Button>
+					{/if}
 				</div>
 			</header>
 
-			<!-- Main Grid -->
-			<div class="grid gap-6 lg:grid-cols-2">
-				<!-- Left Column: Summary & Causes -->
+			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+				<Card title={m.report()} padding="none">
+					<div class="divide-y divide-border">
+						<div class="space-y-4 px-5 py-4">
+							<h3 class="text-sm font-semibold text-text">{m.incident_what_happened()}</h3>
+							{@render prose(
+								m.description(),
+								incident.incidentExplanation,
+								m.no_explanation_provided()
+							)}
+							{#if incident.additionalDetails}
+								{@render prose(m.additional_details(), incident.additionalDetails, '')}
+							{/if}
+						</div>
+
+						<div class="pt-4 pb-1">
+							<h3 class="px-5 pb-1 text-sm font-semibold text-text">{m.incident_impact()}</h3>
+							{@render facts(impactFacts(incident))}
+						</div>
+
+						<div class="space-y-4 px-5 py-4">
+							<h3 class="text-sm font-semibold text-text">{m.incident_cause()}</h3>
+							{@render chips(incident.causeCategories.map((c) => causeCategoryLabels[c]()))}
+							{@render prose(m.explanation(), incident.causeExplanation, m.no_cause_explanation())}
+						</div>
+
+						<div class="space-y-4 px-5 py-4">
+							<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+								<h3 class="text-sm font-semibold text-text">{m.measures_prevention()}</h3>
+								<p class="text-sm text-text-muted">
+									{m.recurrence_risk()}:
+									<span class={risk.tone ? toneText[risk.tone] : 'text-text'}>{risk.label()}</span>
+								</p>
+							</div>
+							{@render prose(
+								m.measures_taken(),
+								incident.incidentTakenMeasures,
+								m.no_measures_recorded()
+							)}
+							{@render prose(
+								m.prevention_steps(),
+								incident.incidentPreventSteps,
+								m.no_prevention_steps()
+							)}
+						</div>
+
+						<div class="space-y-4 px-5 py-4">
+							<h3 class="text-sm font-semibold text-text">{m.incident_follow_up()}</h3>
+							{@render chips(incident.followUpActions.map((a) => followUpActionLabels[a]()))}
+							{@render prose(m.incident_notes(), incident.followUpNotes, m.no_follow_up_notes())}
+						</div>
+					</div>
+				</Card>
+
 				<div class="space-y-6">
-					<!-- Incident Summary -->
-					<section class="rounded-3xl border border-border bg-surface shadow-sm">
-						<div class="flex items-center justify-between border-b border-border/50 p-6">
-							<div class="flex items-center gap-3">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600"
-								>
-									<FileText class="h-5 w-5" />
+					<Card title={m.details()} padding="none"
+						>{@render facts(detailFacts(incident), true)}</Card
+					>
+
+					<Card title={m.incident_notification()}>
+						<div class="space-y-4 text-sm">
+							{#if incident.isConfirmed}
+								<div class="space-y-1">
+									<p class="flex items-start gap-2 text-success-strong">
+										<CheckCircle2 class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+										{incident.confirmedAt
+											? m.incident_confirmed_on({ date: formatDateTime(incident.confirmedAt) })
+											: m.confirmed()}
+									</p>
+									<p class="text-text-muted">
+										{recipients !== null && verifiedRecipients.length === 0
+											? m.incident_email_no_recipients()
+											: incident.confirmationEmailSentAt
+												? m.incident_email_sent_on({
+														date: formatDateTime(incident.confirmationEmailSentAt)
+													})
+												: m.incident_email_not_sent()}
+									</p>
 								</div>
-								<h3 class="text-lg font-bold text-text">{m.incident_summary()}</h3>
-							</div>
-						</div>
-						<div class="space-y-6 p-6">
-							<div>
-								<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-									{m.explanation()}
+							{:else}
+								<p class="flex items-start gap-2 text-warning-strong">
+									<TriangleAlert class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+									{m.incident_confirm_hint()}
 								</p>
-								<p class="mt-2 text-sm leading-relaxed text-text">
-									{incident.incidentExplanation || m.no_explanation_provided()}
-								</p>
-							</div>
-							<div class="flex items-center justify-between rounded-2xl bg-bg p-4">
+							{/if}
+
+							{#if recipients !== null}
 								<div>
-									<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-										{m.recurrence_risk()}
-									</p>
-									<p
-										class={`mt-1 text-sm font-bold ${recurrenceRiskColors[incident.recurrenceRisk]}`}
-									>
-										{recurrenceRiskLabels[incident.recurrenceRisk]()}
-									</p>
+									<p class="text-text-muted">{m.incident_report_recipients()}</p>
+									{#if recipients.length === 0}
+										<p class="mt-1 text-text-subtle">{m.incident_no_recipients()}</p>
+									{:else}
+										<ul class="mt-1 space-y-1.5">
+											{#each recipients as recipient (recipient.email)}
+												<li class="min-w-0">
+													<p class="flex items-center gap-1.5 text-text">
+														<Mail class="h-4 w-4 shrink-0 text-text-subtle" aria-hidden="true" />
+														<span class="min-w-0 break-all">{recipient.email}</span>
+													</p>
+													{#if !recipient.verified}
+														<p class="pl-5.5 text-xs text-warning-strong">
+															{m.incident_recipient_unverified()}
+														</p>
+													{/if}
+												</li>
+											{/each}
+										</ul>
+									{/if}
 								</div>
-								<AlertTriangle
-									class={`h-8 w-8 opacity-20 ${recurrenceRiskColors[incident.recurrenceRisk]}`}
-								/>
-							</div>
-						</div>
-					</section>
+							{/if}
 
-					<!-- Causes -->
-					<section class="rounded-3xl border border-border bg-surface shadow-sm">
-						<div class="flex items-center justify-between border-b border-border/50 p-6">
-							<div class="flex items-center gap-3">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600"
-								>
-									<Info class="h-5 w-5" />
+							{#if incident.informedParties.length > 0}
+								<div>
+									<p class="text-text-muted">{m.informed_parties()}</p>
+									<div class="mt-1">
+										{@render chips(incident.informedParties.map((p) => informedPartyLabels[p]()))}
+									</div>
 								</div>
-								<h3 class="text-lg font-bold text-text">{m.causes_context()}</h3>
-							</div>
-						</div>
-						<div class="space-y-6 p-6">
-							<div>
-								<p class="mb-3 text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-									{m.cause_categories()}
-								</p>
-								<div class="flex flex-wrap gap-2">
-									{#each incident.causeCategories as category (category)}
-										<span
-											class="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-muted"
-										>
-											{causeCategoryLabels[category]()}
-										</span>
-									{/each}
-								</div>
-							</div>
-							<div>
-								<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-									{m.detailed_cause()}
-								</p>
-								<p class="mt-2 text-sm leading-relaxed text-text">
-									{incident.causeExplanation || m.no_cause_explanation()}
-								</p>
-							</div>
-						</div>
-					</section>
+							{/if}
 
-					<!-- Notifications -->
-					<section class="rounded-3xl border border-border bg-surface shadow-sm">
-						<div class="flex items-center justify-between border-b border-border/50 p-6">
-							<div class="flex items-center gap-3">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600"
-								>
-									<Bell class="h-5 w-5" />
-								</div>
-								<h3 class="text-lg font-bold text-text">{m.notifications()}</h3>
-							</div>
-						</div>
-						<div class="space-y-6 p-6">
-							<div>
-								<p class="mb-3 text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-									{m.informed_parties()}
-								</p>
-								<div class="flex flex-wrap gap-2">
-									{#each incident.informedParties as party (party)}
-										<span
-											class="flex items-center gap-1.5 rounded-lg border border-purple-500/20 bg-purple-500/5 px-3 py-1.5 text-xs font-medium text-purple-700 dark:text-purple-400"
-										>
-											<CheckCircle2 class="h-3.5 w-3.5" />
-											{informedPartyLabels[party]()}
-										</span>
-									{/each}
-								</div>
-							</div>
 							{#if incident.emails.length > 0}
 								<div>
-									<p class="mb-3 text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-										{m.notification_emails()}
-									</p>
-									<div class="space-y-2">
+									<p class="text-text-muted">{m.incident_noted_emails()}</p>
+									<ul class="mt-1 space-y-1">
 										{#each incident.emails as email (email)}
-											<div class="flex items-center gap-2 text-sm text-text-muted">
-												<Mail class="h-4 w-4 opacity-60" />
-												{email}
-											</div>
+											<li class="break-all text-text">{email}</li>
 										{/each}
-									</div>
+									</ul>
 								</div>
 							{/if}
 						</div>
-					</section>
-				</div>
+					</Card>
 
-				<!-- Right Column: Impact & Follow-up -->
-				<div class="space-y-6">
-					<!-- Impact -->
-					<section class="rounded-3xl border border-border bg-surface shadow-sm">
-						<div class="flex items-center justify-between border-b border-border/50 p-6">
-							<div class="flex items-center gap-3">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary/10 text-secondary"
-								>
-									<Activity class="h-5 w-5" />
-								</div>
-								<h3 class="text-lg font-bold text-text">{m.impact_injury()}</h3>
-							</div>
-						</div>
-						<div class="space-y-6 p-6">
-							<div class="grid gap-6 sm:grid-cols-2">
-								<div class="rounded-2xl border border-border/50 bg-bg/50 p-4">
-									<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-										{m.physical_injury()}
-									</p>
-									<p class="mt-1 text-sm font-bold text-text">
-										{physicalInjuryLabels[incident.physicalInjury]()}
-									</p>
-								</div>
-								<div class="rounded-2xl border border-border/50 bg-bg/50 p-4">
-									<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-										{m.psychological_damage()}
-									</p>
-									<p class="mt-1 text-sm font-bold text-text">
-										{psychologicalDamageLabels[incident.psychologicalDamage]()}
-									</p>
-								</div>
-							</div>
-							{#if incident.physicalInjuryDesc}
-								<div>
-									<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-										{m.injury_description()}
-									</p>
-									<p class="mt-2 text-sm text-text">{incident.physicalInjuryDesc}</p>
-								</div>
-							{/if}
-							{#if incident.psychologicalDamageDesc}
-								<div>
-									<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-										{m.damage_description()}
-									</p>
-									<p class="mt-2 text-sm text-text">{incident.psychologicalDamageDesc}</p>
-								</div>
-							{/if}
-							<div
-								class="flex items-center justify-between rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4"
-							>
-								<div class="flex items-center gap-3">
-									<Stethoscope class="h-5 w-5 text-amber-600" />
-									<div>
-										<p class="text-[10px] font-bold tracking-widest text-amber-600 uppercase">
-											{m.consultation_needed()}
-										</p>
-										<p class="text-sm font-bold text-amber-700">
-											{neededConsultationLabels[incident.neededConsultation]()}
-										</p>
-									</div>
-								</div>
-							</div>
-						</div>
-					</section>
-
-					<!-- Follow-up -->
-					<section class="rounded-3xl border border-border bg-surface shadow-sm">
-						<div class="flex items-center justify-between border-b border-border/50 p-6">
-							<div class="flex items-center gap-3">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600"
-								>
-									<History class="h-5 w-5" />
-								</div>
-								<h3 class="text-lg font-bold text-text">{m.follow_up_actions()}</h3>
-							</div>
-						</div>
-						<div class="space-y-6 p-6">
-							<div>
-								<p class="mb-3 text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-									{m.actions_taken()}
-								</p>
-								<div class="flex flex-wrap gap-2">
-									{#each incident.followUpActions as action (action)}
-										<span
-											class="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
-										>
-											{followUpActionLabels[action]()}
-										</span>
-									{/each}
-								</div>
-							</div>
-							<div>
-								<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-									{m.follow_up_notes()}
-								</p>
-								<p class="mt-2 text-sm leading-relaxed text-text">
-									{incident.followUpNotes || m.no_follow_up_notes()}
-								</p>
-							</div>
-							<div class="flex items-center gap-3 rounded-2xl bg-bg p-4">
-								{#if incident.isEmployeeAbsent}
-									<XCircle class="h-5 w-5 text-rose-500" />
-									<p class="text-sm font-bold text-rose-600">{m.employee_absent_incident()}</p>
-								{:else}
-									<CheckCircle2 class="h-5 w-5 text-emerald-500" />
-									<p class="text-sm font-bold text-text-muted">{m.no_employee_absence()}</p>
-								{/if}
-							</div>
-						</div>
-					</section>
-
-					<!-- Measures & Prevention -->
-					<section class="rounded-3xl border border-border bg-surface shadow-sm">
-						<div class="flex items-center justify-between border-b border-border/50 p-6">
-							<div class="flex items-center gap-3">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand"
-								>
-									<ShieldCheck class="h-5 w-5" />
-								</div>
-								<h3 class="text-lg font-bold text-text">{m.measures_prevention()}</h3>
-							</div>
-						</div>
-						<div class="space-y-6 p-6">
-							<div>
-								<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-									{m.measures_taken()}
-								</p>
-								<p class="mt-2 text-sm leading-relaxed text-text">
-									{incident.incidentTakenMeasures || m.no_measures_recorded()}
-								</p>
-							</div>
-							<div>
-								<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-									{m.prevention_steps()}
-								</p>
-								<p class="mt-2 text-sm leading-relaxed text-text">
-									{incident.incidentPreventSteps || m.no_prevention_steps()}
-								</p>
-							</div>
-						</div>
-					</section>
-
-					<!-- Audit Meta -->
-					<div class="rounded-3xl border border-border bg-bg/50 p-6">
-						<div class="grid gap-4 text-[11px] text-text-muted">
-							<div class="flex items-center justify-between">
-								<span class="font-bold tracking-widest uppercase">{m.incident_id()}</span>
-								<span class="font-mono">{incident.id}</span>
-							</div>
-							<div class="flex items-center justify-between">
-								<span class="font-bold tracking-widest uppercase">{m.created_at()}</span>
-								<span>{formatDate(incident.createdAt)}</span>
-							</div>
-							<div class="flex items-center justify-between">
-								<span class="font-bold tracking-widest uppercase">{m.updated()}</span>
-								<span>{formatDate(incident.updatedAt)}</span>
-							</div>
-						</div>
-					</div>
+					<Card title={m.incident_record()} padding="none">
+						{@render facts(recordFacts(incident), true)}
+					</Card>
 				</div>
 			</div>
-
-			<!-- Additional Details (Full Width) -->
-			{#if incident.additionalDetails}
-				<section class="rounded-3xl border border-border bg-surface shadow-sm">
-					<div class="flex items-center justify-between border-b border-border/50 p-6">
-						<div class="flex items-center gap-3">
-							<Info class="h-5 w-5 text-text-subtle" />
-							<h3 class="text-lg font-bold text-text">{m.additional_details()}</h3>
-						</div>
-					</div>
-					<div class="p-6">
-						<p class="text-sm leading-relaxed text-text">
-							{incident.additionalDetails}
-						</p>
-					</div>
-				</section>
-			{/if}
 		{/if}
 	{/await}
-</div>
+</section>
