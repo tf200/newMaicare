@@ -134,6 +134,14 @@ Page groups, in order. The first page of group A is the pilot: it sets the patte
   - `FilterMenu`, `SegmentedControl` (32px pills), `Pagination`, `Modal`, `Sheet`, `EmptyState`, `InlineErrorBanner`: smaller and calmer.
   - Still per page (Stage 2): one error banner per page, swapping page-title cards for `PageHeader`, table cells that wrap.
 - [x] Stage 1.5 Showcase: PageHeader and Card added; all sections checked in light and dark at 1366px, and at 390px (no horizontal overflow, no page errors).
+- [x] Stage 2 pilot, clients page (`4f2af62`). The pattern for the other list pages:
+  - `PageHeader` instead of the title card; at most one `InlineErrorBanner`, right under it.
+  - Stat cards as before.
+  - Table without its own title (`caption` for screen readers); one `toolbar` row with the status pills on the left, then search (`Input`) and filters on the right.
+  - Cells don't wrap: one line per cell, a 28px initials avatar, extra info (like BSN) in its own column.
+  - Status as `Badge` with a dot (status tones); counts in muted text with `tabular-nums`, red only when it matters.
+  - Sentence case for headings, labels and values; links via `resolve()` + `localizeHref()`.
+  - `PageLayout` not needed yet (full width); decide it on the first page that needs the narrow width.
 
 ### Order and parallel work
 
