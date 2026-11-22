@@ -1,4 +1,11 @@
+<!--
+	SegmentedControl: a row of pills where exactly one is active (a quick filter).
+	Built on bits-ui ToggleGroup (type="single"): one Tab stop for the group, arrow keys move
+	between pills, Enter/Space activates. Clicking the active pill keeps it active.
+-->
 <script lang="ts">
+	import { ToggleGroup } from 'bits-ui';
+
 	export interface FilterPill {
 		/** Unique identifier for the pill */
 		id: string;
@@ -61,7 +68,14 @@
 	const inactiveClass =
 		'border border-border text-text-muted hover:bg-border/20 hover:text-text active:scale-95';
 
-	function handleClick(id: string) {
+	// Pill ids can be '' (an "All" pill), which ToggleGroup reads as "nothing pressed",
+	// so the group works on prefixed values.
+	const toItemValue = (id: string) => `pill:${id}`;
+
+	function handleValueChange(next: string) {
+		// Clicking the active pill deselects it in ToggleGroup; keep it active instead.
+		if (!next) return;
+		const id = next.slice('pill:'.length);
 		if (id === activeId) return;
 		activeId = id;
 		onSelect?.(id);
@@ -72,18 +86,24 @@
 	{#if label}
 		<span class="text-xs font-semibold text-text-muted">{label}</span>
 	{/if}
-	{#each pills as pill (pill.id)}
-		{@const isActive = activeId === pill.id}
-		{@const color: PillColor = pill.color ?? 'brand'}
-		<button
-			type="button"
-			aria-pressed={isActive}
-			onclick={() => handleClick(pill.id)}
-			class="min-h-11 rounded-full px-4 text-xs font-semibold transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none {isActive
-				? activeColorMap[color]
-				: inactiveClass}"
-		>
-			{pill.label}
-		</button>
-	{/each}
+	<ToggleGroup.Root
+		type="single"
+		value={toItemValue(activeId ?? '')}
+		onValueChange={handleValueChange}
+		aria-label={label}
+		class="flex flex-wrap items-center gap-2"
+	>
+		{#each pills as pill (pill.id)}
+			{@const isActive = activeId === pill.id}
+			{@const color: PillColor = pill.color ?? 'brand'}
+			<ToggleGroup.Item
+				value={toItemValue(pill.id)}
+				class="min-h-11 cursor-pointer rounded-full px-4 text-xs font-semibold transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none {isActive
+					? activeColorMap[color]
+					: inactiveClass}"
+			>
+				{pill.label}
+			</ToggleGroup.Item>
+		{/each}
+	</ToggleGroup.Root>
 </div>

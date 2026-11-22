@@ -1,3 +1,7 @@
+<!--
+	YearSelect: a Select of the last `count` years (newest first) with a calendar icon.
+	Keyboard and popup behavior come from Select (bits-ui).
+-->
 <script lang="ts">
 	import { Calendar } from 'lucide-svelte';
 	import Select from './Select.svelte';
@@ -25,10 +29,12 @@
 		size = 'sm'
 	}: Props = $props();
 
-	const yearOptions = Array.from({ length: count }, (_, i) => {
-		const y = startYear - i;
-		return { label: String(y), value: String(y) };
-	});
+	const yearOptions = $derived(
+		Array.from({ length: count }, (_, i) => {
+			const y = startYear - i;
+			return { label: String(y), value: String(y) };
+		})
+	);
 
 	function handleChange(val: string) {
 		value = val;
