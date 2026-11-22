@@ -114,6 +114,8 @@ export interface ListWorkApprovalQueueRequest {
 	end_at: string;
 	employee_ids?: string[];
 	only_ended?: boolean | null;
+	/** Only items with this status; `counts` in the response always cover all statuses. */
+	status?: WorkApprovalStatus;
 	limit?: number;
 	offset?: number;
 }
@@ -137,4 +139,5 @@ export interface WorkApprovalQueueItemResponse {
 export interface ListWorkApprovalQueueResponse {
 	items: WorkApprovalQueueItemResponse[];
 	total: number;
+	counts: { pending: number; approved: number; rejected: number };
 }

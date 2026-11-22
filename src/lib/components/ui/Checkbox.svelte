@@ -19,6 +19,8 @@
 		name?: string;
 		value?: string;
 		id?: string;
+		/** Accessible name when there is no visible label (e.g. a row checkbox in a table). */
+		ariaLabel?: string;
 		class?: string;
 		onCheckedChange?: (checked: boolean) => void;
 	}
@@ -35,6 +37,7 @@
 		name,
 		value,
 		id = `checkbox-${uid}`,
+		ariaLabel,
 		class: className = '',
 		onCheckedChange
 	}: Props = $props();
@@ -53,6 +56,7 @@
 			{name}
 			{value}
 			{onCheckedChange}
+			aria-label={ariaLabel}
 			aria-invalid={error ? true : undefined}
 			aria-describedby={error ? errorId : undefined}
 			class="peer flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 bg-surface text-btn-primary-text transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:ring-offset-1 focus-visible:ring-offset-bg data-disabled:cursor-not-allowed data-disabled:opacity-50 data-[state=checked]:border-brand data-[state=checked]:bg-brand data-[state=indeterminate]:border-brand data-[state=indeterminate]:bg-brand {error

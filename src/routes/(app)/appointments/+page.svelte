@@ -1,59 +1,124 @@
 <script lang="ts">
+	import { FolderClock, Check, Repeat } from 'lucide-svelte';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { invalidateAll } from '$app/navigation';
-	import {
-		CalendarClock,
-		CheckCircle2,
-		XCircle,
-		Clock,
-		Calendar,
-		UserRound,
-		FolderClock,
-		ChevronLeft,
-		ChevronRight,
-		Check,
-		X
-	} from 'lucide-svelte';
+	import { page } from '$app/state';
+	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
+	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Tabs, { type TabItem } from '$lib/components/ui/Tabs.svelte';
+	import Checkbox from '$lib/components/ui/Checkbox.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
-	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import DatePicker from '$lib/components/ui/DatePicker.svelte';
 	import Combobox from '$lib/components/ui/Combobox.svelte';
-	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import Textarea from '$lib/components/ui/Textarea.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
 	import { listEmployees } from '$lib/api/employees';
 	import { setEventWorkApproval } from '$lib/api/events';
+	import { PERMISSIONS } from '$lib/config/permissions';
+	import { getAuthState } from '$lib/state/auth.svelte';
+	import { getToastState } from '$lib/state/toast.svelte';
 	import type { WorkApprovalQueueItemResponse, WorkApprovalStatus } from '$lib/types/api';
 	import type { PageData } from './$types';
+	import type { WorkApprovalCounts } from './+page';
 	import { m } from '$lib/paraglide/messages';
-	import { getToastState } from '$lib/state/toast.svelte';
+	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 
-	interface Employee {
-		id: string;
-		name: string;
-	}
+	type Row = WorkApprovalQueueItemResponse;
 
 	let { data } = $props<{ data: PageData }>();
 	const toast = getToastState();
+	const auth = getAuthState();
+	const canApprove = $derived(auth.hasPermission(PERMISSIONS.APPOINTMENT.WORK_APPROVAL_UPDATE));
 
-	const approvalQueueDataPromise = $derived(data.approvalQueueData);
-	let currentStatusFilter = $state<WorkApprovalStatus | 'all'>('all');
-	let groupBy = $state<'date' | 'employee'>('date');
+	const queuePromise = $derived(data.approvalQueueData);
+	const activeTab = $derived<WorkApprovalStatus>(data.initial.tab);
 	const currentPage = $derived(data.initial.page);
 	const pageSize = $derived(data.initial.pageSize);
-	// svelte-ignore state_referenced_locally
-	let selectedStartAt = $state(data.initial.filters.startAt.slice(0, 10));
-	// svelte-ignore state_referenced_locally
-	let selectedEndAt = $state(data.initial.filters.endAt.slice(0, 10));
-	// svelte-ignore state_referenced_locally
-	let selectedEmployeeId = $state(data.initial.filters.employeeIds[0] ?? '');
-	const isOnlyEnded = $derived(data.initial.filters.onlyEnded);
 
-	let actionLoading = $state<Record<string, boolean>>({});
-	let rejectModalOpen = $state(false);
-	let selectedAppointmentToReject = $state<WorkApprovalQueueItemResponse | null>(null);
-	let rejectionReason = $state('');
+	// ─── Dates ──────────────────────────────────────────────
+	// The URL holds an exclusive end (midnight after the last day); the pickers show the last day.
+	const DAY_MS = 24 * 60 * 60 * 1000;
+	// The server allows at most 90 days; the end date counts as a whole day.
+	const MAX_RANGE_DAYS = 90;
+	const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+	const shiftDays = (dateOnly: string, days: number) =>
+		isoDate(new Date(new Date(`${dateOnly}T00:00:00Z`).getTime() + days * DAY_MS));
+	const daysBetween = (from: string, to: string) =>
+		Math.round(
+			(new Date(`${to}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime()) / DAY_MS
+		);
+
+	let startDate = $derived(data.initial.filters.startAt.slice(0, 10));
+	let endDate = $derived(isoDate(new Date(new Date(data.initial.filters.endAt).getTime() - 1)));
+	let employeeId = $derived(data.initial.filters.employeeIds[0] ?? '');
+	let employeeName = $state('');
+
+	// ─── Tabs ───────────────────────────────────────────────
+	let counts = $state<WorkApprovalCounts | null>(null);
+	$effect(() => {
+		let current = true;
+		queuePromise.then((r: { counts: WorkApprovalCounts | null }) => {
+			if (current && r.counts) counts = r.counts;
+		});
+		return () => {
+			current = false;
+		};
+	});
+
+	const tabItems = $derived<TabItem[]>([
+		{ value: 'pending', label: m.work_approvals_tab_review(), count: counts?.pending },
+		{ value: 'approved', label: m.approved(), count: counts?.approved },
+		{ value: 'rejected', label: m.rejected(), count: counts?.rejected }
+	]);
+
+	const isTab = (value: string): value is WorkApprovalStatus =>
+		value === 'pending' || value === 'approved' || value === 'rejected';
+
+	// ─── Navigation ─────────────────────────────────────────
+	// Filters and paging replace the history entry; switching tabs adds one, so Back returns to it.
+	const navigate = (changes: Record<string, string | null>, replaceState = true) => {
+		const params = new URL(page.url).searchParams;
+		for (const [key, value] of Object.entries(changes)) {
+			if (value === null || value === '') params.delete(key);
+			else params.set(key, value);
+		}
+		const pathname = localizeHref(resolve('/(app)/appointments'));
+		const query = params.toString();
+		// The pathname is already produced by resolve() and then localized.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(`${pathname}${query ? `?${query}` : ''}`, {
+			replaceState,
+			keepFocus: true,
+			noScroll: true
+		});
+	};
+
+	const selectTab = (value: string) => {
+		if (!isTab(value) || value === activeTab) return;
+		navigate({ tab: value, page: null }, false);
+	};
+
+	const applyDates = (changed: 'start' | 'end') => {
+		if (!startDate || !endDate) return;
+		if (daysBetween(startDate, endDate) < 0) {
+			if (changed === 'start') endDate = startDate;
+			else startDate = endDate;
+		}
+		if (daysBetween(startDate, endDate) + 1 > MAX_RANGE_DAYS) {
+			if (changed === 'start') endDate = shiftDays(startDate, MAX_RANGE_DAYS - 1);
+			else startDate = shiftDays(endDate, -(MAX_RANGE_DAYS - 1));
+			toast.warning(m.date_range_max_90_days());
+		}
+		navigate({
+			start_at: `${startDate}T00:00:00.000Z`,
+			end_at: `${shiftDays(endDate, 1)}T00:00:00.000Z`,
+			page: null
+		});
+	};
+
+	const applyEmployee = (value: string) => navigate({ employee_ids: value || null, page: null });
 
 	async function loadEmployeeOptions(query: string) {
 		const res = await listEmployees({ search: query, pageSize: 20 });
@@ -63,546 +128,400 @@
 		}));
 	}
 
-	async function handleApprove(appointment: WorkApprovalQueueItemResponse) {
-		const key = `${appointment.event_id}-${appointment.recurrence_id || 'master'}`;
-		actionLoading[key] = true;
+	// ─── Approving ──────────────────────────────────────────
+	const rowKey = (row: Row) => `${row.event_id}-${row.recurrence_id ?? 'master'}`;
+
+	let busy = $state<Record<string, boolean>>({});
+	let bulkBusy = $state(false);
+	let selected = $state<Record<string, boolean>>({});
+
+	// A new list (tab, page, filters or a refresh) starts with nothing selected.
+	$effect(() => {
+		void queuePromise;
+		selected = {};
+	});
+
+	const selectionOf = (rows: Row[]) => rows.filter((row) => selected[rowKey(row)]);
+
+	const toggleAll = (rows: Row[], checked: boolean) => {
+		selected = checked ? Object.fromEntries(rows.map((row) => [rowKey(row), true])) : {};
+	};
+
+	const approve = (row: Row) =>
+		setEventWorkApproval(row.event_id, {
+			status: 'approved',
+			recurrence_id: row.recurrence_id
+		});
+
+	async function handleApprove(row: Row) {
+		const key = rowKey(row);
+		busy[key] = true;
 		try {
-			await setEventWorkApproval(appointment.event_id, {
-				status: 'approved',
-				recurrence_id: appointment.recurrence_id
-			});
+			await approve(row);
 			toast.success(m.appointment_approved_success());
-			try {
-				await invalidateAll();
-			} catch (error) {
-				console.error('Failed to refresh after approving appointment:', error);
-			}
+			await invalidateAll();
 		} catch (error) {
 			console.error('Failed to approve appointment:', error);
-			alert('Failed to approve appointment. Please try again.');
+			toast.error(m.appointment_approve_failed());
 		} finally {
-			actionLoading[key] = false;
+			busy[key] = false;
 		}
 	}
 
-	function openRejectModal(appointment: WorkApprovalQueueItemResponse) {
-		selectedAppointmentToReject = appointment;
+	// One request per appointment, one after the other: occurrences of the same recurring
+	// series update the same series on the server.
+	async function approveSelected(rows: Row[]) {
+		const targets = selectionOf(rows);
+		if (targets.length === 0) return;
+		bulkBusy = true;
+		let done = 0;
+		for (const row of targets) {
+			try {
+				await approve(row);
+				done++;
+			} catch (error) {
+				console.error('Failed to approve appointment:', error);
+			}
+		}
+		if (done === targets.length) toast.success(m.appointments_approved_count({ count: done }));
+		else toast.error(m.appointments_approved_partial({ done, total: targets.length }));
+		try {
+			await invalidateAll();
+		} finally {
+			bulkBusy = false;
+		}
+	}
+
+	let rejectModalOpen = $state(false);
+	let rowToReject = $state<Row | null>(null);
+	let rejectionReason = $state('');
+
+	function openRejectModal(row: Row) {
+		rowToReject = row;
 		rejectionReason = '';
 		rejectModalOpen = true;
 	}
 
 	async function submitReject() {
-		if (!selectedAppointmentToReject || !rejectionReason.trim()) return;
-
-		const appointment = selectedAppointmentToReject;
-		const key = `${appointment.event_id}-${appointment.recurrence_id || 'master'}`;
-		actionLoading[key] = true;
+		if (!rowToReject || !rejectionReason.trim()) return;
+		const row = rowToReject;
+		const key = rowKey(row);
+		busy[key] = true;
 		rejectModalOpen = false;
-
 		try {
-			await setEventWorkApproval(appointment.event_id, {
+			await setEventWorkApproval(row.event_id, {
 				status: 'rejected',
-				recurrence_id: appointment.recurrence_id,
-				rejection_reason: rejectionReason
+				recurrence_id: row.recurrence_id,
+				rejection_reason: rejectionReason.trim()
 			});
 			toast.success(m.appointment_rejected_success());
-			try {
-				await invalidateAll();
-			} catch (error) {
-				console.error('Failed to refresh after rejecting appointment:', error);
-			}
+			await invalidateAll();
 		} catch (error) {
 			console.error('Failed to reject appointment:', error);
-			alert('Failed to reject appointment. Please try again.');
+			toast.error(m.appointment_reject_failed());
 		} finally {
-			actionLoading[key] = false;
-			selectedAppointmentToReject = null;
+			busy[key] = false;
+			rowToReject = null;
 			rejectionReason = '';
 		}
 	}
 
-	function formatDateTime(iso: string) {
-		const date = new Date(iso);
-		return {
-			date: date.toLocaleDateString('en-US', {
-				weekday: 'short',
-				month: 'short',
-				day: 'numeric'
-			}),
-			time: date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-		};
-	}
-
-	function getDuration(start: string, end: string) {
-		const diff = new Date(end).getTime() - new Date(start).getTime();
-		const hours = Math.floor(diff / (1000 * 60 * 60));
-		const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-		if (hours > 0) return `${hours}h ${minutes > 0 ? `${minutes}m` : ''}`;
-		return `${minutes}m`;
-	}
-
-	function getInitials(name: string) {
-		return name
+	// ─── Formatting ─────────────────────────────────────────
+	const intlLocale = $derived(getLocale() === 'nl' ? 'nl-NL' : 'en-GB');
+	const formatDay = (iso: string) =>
+		new Date(iso).toLocaleDateString(intlLocale, {
+			weekday: 'short',
+			day: 'numeric',
+			month: 'short'
+		});
+	const formatTime = (iso: string) =>
+		new Date(iso).toLocaleTimeString(intlLocale, { hour: '2-digit', minute: '2-digit' });
+	const formatDuration = (start: string, end: string) => {
+		const minutes = Math.round((new Date(end).getTime() - new Date(start).getTime()) / 60000);
+		const hours = Math.floor(minutes / 60);
+		const rest = minutes % 60;
+		if (hours === 0) return `${rest}m`;
+		return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+	};
+	const initials = (name: string) =>
+		name
 			.split(' ')
-			.map((n) => n[0])
+			.filter(Boolean)
+			.map((part) => part[0])
+			.filter((letter) => letter === letter.toUpperCase())
 			.join('')
-			.substring(0, 2)
+			.slice(0, 2)
 			.toUpperCase();
-	}
 
-	function getStatusColors(status: WorkApprovalStatus) {
-		switch (status) {
-			case 'approved':
-				return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20';
-			case 'rejected':
-				return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20';
-			default:
-				return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20';
-		}
-	}
+	const statusTone = { pending: 'warning', approved: 'success', rejected: 'error' } as const;
+	const statusLabel = (status: WorkApprovalStatus) =>
+		status === 'approved' ? m.approved() : status === 'rejected' ? m.rejected() : m.pending();
 
-	function collectEmployees(items: WorkApprovalQueueItemResponse[]): Employee[] {
-		const byId: Record<string, Employee> = {};
+	const showSelection = $derived(activeTab === 'pending' && canApprove);
 
-		for (const item of items) {
-			byId[item.organizer_employee.id] = item.organizer_employee;
-			for (const attendee of item.attendee_employees) {
-				byId[attendee.id] = attendee;
-			}
-		}
+	const columns = $derived<DataTableColumn[]>([
+		...(showSelection ? [{ key: 'select', label: '', width: '40px' }] : []),
+		{ key: 'date', label: m.date() },
+		{ key: 'time', label: m.time() },
+		{ key: 'employee', label: m.employee() },
+		{ key: 'title', label: m.appointment_column() },
+		{ key: 'clients', label: m.clients() },
+		activeTab === 'pending'
+			? { key: 'actions', label: '', align: 'right' as const }
+			: { key: 'status', label: m.status() }
+	]);
 
-		return Object.values(byId).sort((a, b) => a.name.localeCompare(b.name));
-	}
-
-	function groupAppointments(
-		items: WorkApprovalQueueItemResponse[],
-		statusFilter: WorkApprovalStatus | 'all',
-		employeeFilter: string,
-		currentGroupBy: 'date' | 'employee'
-	) {
-		const filtered = items.filter((item) => {
-			const statusMatch = statusFilter === 'all' || item.work_approval_status === statusFilter;
-			const employeeMatch =
-				employeeFilter === '' ||
-				item.organizer_employee.id === employeeFilter ||
-				item.attendee_employees.some((employee) => employee.id === employeeFilter);
-			return statusMatch && employeeMatch;
-		});
-
-		filtered.sort((a, b) => new Date(b.start_at).getTime() - new Date(a.start_at).getTime());
-
-		const groups: Record<string, WorkApprovalQueueItemResponse[]> = {};
-
-		for (const item of filtered) {
-			let key = '';
-			if (currentGroupBy === 'date') {
-				key = item.start_at.slice(0, 10);
-			} else {
-				key = item.organizer_employee.id;
-			}
-
-			if (!groups[key]) {
-				groups[key] = [];
-			}
-			groups[key].push(item);
-		}
-
-		const sortedGroups = Object.entries(groups).map(([key, groupItems]) => {
-			const displayLabel =
-				currentGroupBy === 'date'
-					? new Date(`${key}T00:00:00Z`).toLocaleDateString('en-US', {
-							weekday: 'long',
-							month: 'long',
-							day: 'numeric'
-						})
-					: groupItems[0].organizer_employee.name;
-
-			return { key, displayLabel, items: groupItems };
-		});
-
-		if (currentGroupBy === 'date') {
-			sortedGroups.sort((a, b) => b.key.localeCompare(a.key));
-		} else {
-			sortedGroups.sort((a, b) => a.displayLabel.localeCompare(b.displayLabel));
-		}
-
-		return sortedGroups;
-	}
-
-	function buildQuery(pageValue: number) {
-		const params = new URLSearchParams();
-		params.set('page', String(pageValue));
-		params.set('page_size', String(pageSize));
-		params.set('start_at', new Date(selectedStartAt).toISOString());
-		params.set('end_at', new Date(selectedEndAt).toISOString());
-		params.set('only_ended', String(isOnlyEnded));
-		if (selectedEmployeeId) {
-			params.set('employee_ids', selectedEmployeeId);
-		}
-		return params.toString();
-	}
-
-	function updateQuery(pageValue: number) {
-		const nextQuery = buildQuery(pageValue);
-		window.location.assign(resolve('/(app)/appointments') + `?${nextQuery}`);
-	}
+	const tableCells = {
+		select: selectCell,
+		date: dateCell,
+		time: timeCell,
+		employee: employeeCell,
+		title: titleCell,
+		clients: clientsCell,
+		status: statusCell,
+		actions: actionsCell
+	};
 </script>
 
 <svelte:head>
 	<title>{m.work_approvals()} | MaiCare</title>
 </svelte:head>
 
-<section class="space-y-6">
-	<header
-		class="flex flex-col gap-6 rounded-3xl border border-border bg-surface/90 p-6 shadow-sm md:flex-row md:items-end md:justify-between"
-	>
-		<div class="space-y-2">
-			<div class="flex items-center gap-3 text-sm font-semibold text-brand">
-				<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10 text-brand">
-					<FolderClock class="h-5 w-5" />
-				</span>
-				<span>{m.workforce()}</span>
-			</div>
-			<h1 class="text-3xl font-bold tracking-tight text-text">{m.work_approvals()}</h1>
-			<p class="max-w-2xl text-sm font-medium text-text-muted">
-				{m.work_approvals_description()}
-			</p>
-		</div>
-	</header>
+{#snippet selectCell(row: Row)}
+	<Checkbox
+		checked={!!selected[rowKey(row)]}
+		onCheckedChange={(checked) => (selected[rowKey(row)] = checked)}
+		ariaLabel={m.select_appointment({ title: row.title })}
+		disabled={bulkBusy}
+	/>
+{/snippet}
 
-	{#await approvalQueueDataPromise}
-		<div class="space-y-4">
-			<div class="grid gap-3 sm:grid-cols-3">
-				{#each [1, 2, 3] as item (item)}
-					<div class="h-9 animate-pulse rounded-xl border border-border bg-surface/70"></div>
-				{/each}
+{#snippet dateCell(row: Row)}
+	<span class="whitespace-nowrap text-text">{formatDay(row.start_at)}</span>
+{/snippet}
+
+{#snippet timeCell(row: Row)}
+	<span class="whitespace-nowrap text-text tabular-nums"
+		>{formatTime(row.start_at)}–{formatTime(row.end_at)}
+		<span class="text-text-subtle">· {formatDuration(row.start_at, row.end_at)}</span></span
+	>
+{/snippet}
+
+{#snippet employeeCell(row: Row)}
+	<div class="flex items-center gap-2.5">
+		<span
+			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-semibold text-brand"
+			aria-hidden="true">{initials(row.organizer_employee.name)}</span
+		>
+		<span
+			class="block max-w-[170px] truncate whitespace-nowrap text-text"
+			title={row.organizer_employee.name}>{row.organizer_employee.name}</span
+		>
+	</div>
+{/snippet}
+
+{#snippet titleCell(row: Row)}
+	<span class="flex items-center gap-1.5">
+		<span class="block max-w-[220px] truncate whitespace-nowrap text-text" title={row.title}
+			>{row.title || '—'}</span
+		>
+		{#if row.recurrence_id}
+			<Repeat class="h-3.5 w-3.5 shrink-0 text-text-subtle" aria-label={m.recurring()} />
+		{/if}
+	</span>
+{/snippet}
+
+{#snippet clientsCell(row: Row)}
+	{#if row.attendee_clients.length === 0}
+		<span class="text-text-subtle">—</span>
+	{:else}
+		{@const [first, ...others] = row.attendee_clients}
+		<span
+			class="flex items-center gap-1.5 whitespace-nowrap"
+			title={row.attendee_clients.map((client) => client.name).join(', ')}
+		>
+			<span class="block max-w-[150px] truncate text-text">{first.name}</span>
+			{#if others.length > 0}
+				<span class="rounded-full bg-bg px-1.5 py-0.5 text-xs text-text-muted"
+					><span aria-hidden="true">+{others.length}</span><span class="sr-only"
+						>{m.more_clients({ count: others.length })}</span
+					></span
+				>
+			{/if}
+		</span>
+	{/if}
+{/snippet}
+
+{#snippet statusCell(row: Row)}
+	<Badge tone={statusTone[row.work_approval_status]} dot>
+		{statusLabel(row.work_approval_status)}
+	</Badge>
+{/snippet}
+
+{#snippet actionsCell(row: Row)}
+	{#if canApprove && row.work_approval_status === 'pending'}
+		<div class="flex items-center justify-end gap-1.5">
+			<Button
+				variant="secondary"
+				size="sm"
+				class="h-7!"
+				title={m.approve_appointment_title()}
+				isLoading={busy[rowKey(row)]}
+				disabled={busy[rowKey(row)] || bulkBusy}
+				onclick={() => handleApprove(row)}
+			>
+				{#if !busy[rowKey(row)]}<Check class="h-3.5 w-3.5" aria-hidden="true" />{/if}
+				{m.approve()}
+			</Button>
+			<Button
+				variant="ghost"
+				size="sm"
+				class="h-7! text-error-strong hover:bg-error/10"
+				title={m.reject_appointment_title()}
+				disabled={busy[rowKey(row)] || bulkBusy}
+				onclick={() => openRejectModal(row)}
+			>
+				{m.reject()}
+			</Button>
+		</div>
+	{:else}
+		<Badge tone={statusTone[row.work_approval_status]} dot>
+			{statusLabel(row.work_approval_status)}
+		</Badge>
+	{/if}
+{/snippet}
+
+{#snippet filters()}
+	<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+		<div class="flex items-center gap-2">
+			<div class="min-w-0 flex-1 sm:w-40 sm:flex-none">
+				<DatePicker
+					bind:value={startDate}
+					maxDate={endDate}
+					onchange={() => applyDates('start')}
+					id="approvals-start"
+				/>
 			</div>
-			<div class="space-y-3">
-				{#each [1, 2, 3, 4] as item (item)}
-					<div class="h-28 animate-pulse rounded-2xl border border-border bg-surface/70"></div>
-				{/each}
+			<span class="text-text-subtle" aria-hidden="true">–</span>
+			<div class="min-w-0 flex-1 sm:w-40 sm:flex-none">
+				<DatePicker
+					bind:value={endDate}
+					minDate={startDate}
+					onchange={() => applyDates('end')}
+					id="approvals-end"
+				/>
 			</div>
 		</div>
-	{:then approvalsData}
-		{#if approvalsData.loadError}
+		<div class="w-full sm:w-56">
+			<Combobox
+				bind:value={employeeId}
+				bind:displayValue={employeeName}
+				loadOptions={loadEmployeeOptions}
+				placeholder={m.all_employees()}
+				onchange={applyEmployee}
+			/>
+		</div>
+	</div>
+{/snippet}
+
+{#snippet toolbarFor(rows: Row[])}
+	{@const chosen = selectionOf(rows).length}
+	<div class="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+		{#if showSelection && rows.length > 0}
+			<div class="flex h-9 items-center gap-3">
+				<Checkbox
+					checked={chosen > 0 && chosen === rows.length}
+					indeterminate={chosen > 0 && chosen < rows.length}
+					onCheckedChange={(checked) => toggleAll(rows, checked)}
+					label={chosen > 0 ? m.selected_count({ count: chosen }) : m.select_all_on_page()}
+					disabled={bulkBusy}
+				/>
+				{#if chosen > 0}
+					<Button size="sm" isLoading={bulkBusy} onclick={() => approveSelected(rows)}>
+						{#if !bulkBusy}<Check class="h-4 w-4" aria-hidden="true" />{/if}
+						{m.approve_count({ count: chosen })}
+					</Button>
+					<Button variant="ghost" size="sm" disabled={bulkBusy} onclick={() => (selected = {})}>
+						{m.clear_selection()}
+					</Button>
+				{/if}
+			</div>
+		{:else}
+			<span class="hidden lg:block"></span>
+		{/if}
+		{@render filters()}
+	</div>
+{/snippet}
+
+{#snippet loadingToolbar()}
+	{@render toolbarFor([])}
+{/snippet}
+
+<section class="space-y-6">
+	<PageHeader
+		title={m.work_approvals()}
+		description={m.work_approvals_description()}
+		icon={FolderClock}
+	/>
+
+	{#await queuePromise then result}
+		{#if result.loadError}
 			<InlineErrorBanner
 				title={m.unable_to_load_appointments()}
-				message={approvalsData.loadError}
+				message={result.loadError}
+				onRetry={() => invalidateAll()}
 			/>
 		{/if}
-
-		{@const appointments = approvalsData.items}
-		{@const employees = collectEmployees(appointments)}
-		{@const pendingCount = appointments.filter(
-			(item: WorkApprovalQueueItemResponse) => item.work_approval_status === 'pending'
-		).length}
-		{@const groupedAppointments = groupAppointments(
-			appointments,
-			currentStatusFilter,
-			selectedEmployeeId,
-			groupBy
-		)}
-		{@const totalPages = Math.max(1, Math.ceil(approvalsData.total / pageSize))}
-		{@const hasPreviousPage = currentPage > 1}
-		{@const hasNextPage = currentPage < totalPages}
-
-		<div class="flex flex-wrap items-center gap-3">
-			{#if pendingCount > 0}
-				<span
-					class="inline-flex items-center justify-center rounded-full border border-amber-200 bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/20 dark:text-amber-400"
-				>
-					{pendingCount}
-					{m.pending()}
-				</span>
-			{/if}
-			<span
-				class="inline-flex items-center justify-center rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-bold text-text-muted"
-			>
-				{approvalsData.total}
-				{m.total()}
-			</span>
-		</div>
-
-		<div class="flex flex-col items-center gap-3 py-2 sm:flex-row sm:justify-between">
-			<div
-				class="flex w-full shrink-0 rounded-xl border border-border bg-surface p-1 shadow-sm sm:w-auto"
-			>
-				<button
-					onclick={() => (groupBy = 'date')}
-					class="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all sm:flex-none
-				{groupBy === 'date'
-						? 'border border-border/50 bg-bg text-text shadow-sm'
-						: 'text-text-muted hover:text-text'}"
-				>
-					<Calendar class="h-4 w-4" />
-					{m.date()}
-				</button>
-				<button
-					onclick={() => (groupBy = 'employee')}
-					class="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all sm:flex-none
-				{groupBy === 'employee'
-						? 'border border-border/50 bg-bg text-text shadow-sm'
-						: 'text-text-muted hover:text-text'}"
-				>
-					<UserRound class="h-4 w-4" />
-					{m.employee()}
-				</button>
-			</div>
-
-			<div class="flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
-				<div class="flex items-center gap-2">
-					<DatePicker
-						bind:value={selectedStartAt}
-						onchange={() => updateQuery(1)}
-						id="start-date"
-						compact
-					/>
-					<span class="text-xs font-medium text-text-muted">{m.to()}</span>
-					<DatePicker
-						bind:value={selectedEndAt}
-						onchange={() => updateQuery(1)}
-						id="end-date"
-						compact
-					/>
-				</div>
-
-				<div class="w-full sm:w-64">
-					<Combobox
-						bind:value={selectedEmployeeId}
-						displayValue={employees.find((e) => e.id === selectedEmployeeId)?.name ?? ''}
-						loadOptions={loadEmployeeOptions}
-						placeholder={m.all_employees()}
-						onchange={() => updateQuery(1)}
-						compact
-					/>
-				</div>
-
-				<div
-					class="flex w-full shrink-0 rounded-xl border border-border bg-surface p-1 shadow-sm sm:w-auto"
-				>
-					{#each ['all', 'pending', 'approved', 'rejected'] as status (status)}
-						<button
-							onclick={() => (currentStatusFilter = status as WorkApprovalStatus | 'all')}
-							class="flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold capitalize transition-all sm:flex-none
-						{currentStatusFilter === status
-								? 'bg-brand/10 text-brand'
-								: 'text-text-muted hover:bg-border/50 hover:text-text'}"
-						>
-							{status}
-						</button>
-					{/each}
-				</div>
-			</div>
-		</div>
-
-		<div class="space-y-10">
-			{#each groupedAppointments as group (group.key)}
-				<div class="space-y-4">
-					<div class="flex items-center gap-3 border-b border-border/60 pb-2">
-						<h2 class="flex items-center gap-2 text-lg font-bold text-text">
-							{#if groupBy === 'date'}
-								<CalendarClock class="h-5 w-5 text-brand" />
-							{:else}
-								<div
-									class="flex h-6 w-6 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand ring-1 ring-brand/20"
-								>
-									{getInitials(group.displayLabel)}
-								</div>
-							{/if}
-							{group.displayLabel}
-						</h2>
-						<span
-							class="rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-semibold text-text-muted"
-						>
-							{group.items.length}
-							{group.items.length === 1 ? 'entry' : 'entries'}
-						</span>
-					</div>
-
-					<div class="space-y-3 pl-2 sm:pl-4">
-						{#each group.items as appointment (appointment.event_id + (appointment.recurrence_id ?? ''))}
-							{@const start = formatDateTime(appointment.start_at)}
-							{@const end = formatDateTime(appointment.end_at)}
-							<div
-								class="relative flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-4 shadow-sm md:flex-row md:items-center"
-							>
-								<div class="flex min-w-55 items-center gap-4">
-									{#if groupBy === 'date'}
-										<div
-											class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/50 bg-bg text-sm font-bold tracking-wider text-text-muted shadow-inner"
-										>
-											{getInitials(appointment.organizer_employee.name)}
-										</div>
-										<div>
-											<div class="text-sm leading-tight font-bold text-text">
-												{appointment.organizer_employee.name}
-											</div>
-											<div class="mt-0.5 line-clamp-1 text-xs font-medium text-text-muted">
-												{appointment.title}
-											</div>
-										</div>
-									{:else}
-										<div
-											class="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border border-brand/10 bg-brand/5 text-brand"
-										>
-											<span class="text-xs leading-none font-bold uppercase"
-												>{start.date.split(' ')[0]}</span
-											>
-											<span class="mt-0.5 text-lg leading-none font-black"
-												>{start.date.split(' ')[2]}</span
-											>
-										</div>
-										<div>
-											<div class="text-sm leading-tight font-bold text-text">
-												{appointment.title}
-											</div>
-											<div
-												class="mt-0.5 flex items-center gap-1 text-xs font-medium text-text-muted"
-											>
-												<Calendar class="h-3 w-3" />
-												{start.date}
-											</div>
-										</div>
-									{/if}
-								</div>
-
-								<div class="flex shrink-0 flex-col gap-1">
-									<div class="flex items-center gap-2 text-sm font-medium text-text">
-										<Clock class="h-4 w-4 text-brand/60" />
-										{start.time} - {end.time}
-									</div>
-									<div class="pl-6 text-xs font-semibold text-text-muted">
-										<span
-											class="inline-flex items-center justify-center rounded-md border border-border/50 bg-bg px-2 py-0.5 text-[10px] font-bold text-text-muted"
-										>
-											{getDuration(appointment.start_at, appointment.end_at)}
-										</span>
-									</div>
-								</div>
-
-								<div class="flex min-w-40 flex-1 flex-col gap-1.5 md:px-6">
-									<span class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-										Clients
-									</span>
-									<div class="flex flex-wrap gap-1.5">
-										{#each appointment.attendee_clients as client (client.id)}
-											<span
-												class="inline-flex items-center rounded-md border border-border bg-surface px-2 py-0.5 text-xs font-medium text-text"
-											>
-												{client.name}
-											</span>
-										{:else}
-											<span class="text-xs text-text-muted italic">{m.none()}</span>
-										{/each}
-									</div>
-								</div>
-
-								<div class="flex shrink-0 items-center justify-end gap-2 md:min-w-45">
-									<div
-										class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 {getStatusColors(
-											appointment.work_approval_status
-										)}"
-									>
-										{#if appointment.work_approval_status === 'approved'}
-											<CheckCircle2 class="h-4 w-4" />
-										{:else if appointment.work_approval_status === 'rejected'}
-											<XCircle class="h-4 w-4" />
-										{:else}
-											<Clock class="h-4 w-4" />
-										{/if}
-										<span class="text-xs font-bold tracking-wider uppercase"
-											>{appointment.work_approval_status}</span
-										>
-									</div>
-
-									{#if appointment.work_approval_status === 'pending'}
-										<PermissionGuard permission="APPOINTMENT.WORK_APPROVAL.UPDATE">
-											<div class="ml-1 flex items-center gap-1">
-												<button
-													type="button"
-													onclick={() => handleApprove(appointment)}
-													disabled={actionLoading[
-														`${appointment.event_id}-${appointment.recurrence_id || 'master'}`
-													]}
-													class="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20"
-													aria-label={m.approve()}
-													title={m.approve_appointment_title()}
-												>
-													<Check class="h-4 w-4" />
-												</button>
-												<button
-													type="button"
-													onclick={() => openRejectModal(appointment)}
-													disabled={actionLoading[
-														`${appointment.event_id}-${appointment.recurrence_id || 'master'}`
-													]}
-													class="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-50 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/20"
-													aria-label={m.reject()}
-													title={m.reject_appointment_title()}
-												>
-													<X class="h-4 w-4" />
-												</button>
-											</div>
-										</PermissionGuard>
-									{/if}
-
-									{#if appointment.recurrence_id}
-										<span
-											class="inline-flex items-center rounded-full border border-border bg-surface px-2 py-1 text-[10px] font-semibold text-text-muted uppercase"
-										>
-											Recurring
-										</span>
-									{/if}
-								</div>
-							</div>
-						{/each}
-					</div>
-				</div>
-			{:else}
-				<EmptyState
-					icon={FolderClock}
-					title={m.no_appointments_to_review()}
-					description={m.no_matching_items()}
-					variant="dashed"
-					size="lg"
-				/>
-			{/each}
-		</div>
-
-		<div
-			class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border p-3"
-		>
-			<div class="text-xs font-medium text-text-muted">
-				Page {currentPage} of {totalPages}
-			</div>
-			<div class="flex items-center gap-2">
-				<button
-					class="inline-flex h-9 items-center gap-1 rounded-xl border border-border px-3 text-xs font-semibold text-text disabled:opacity-50"
-					disabled={!hasPreviousPage}
-					onclick={() => {
-						if (!hasPreviousPage) return;
-						const nextPage = currentPage - 1;
-						updateQuery(nextPage);
-					}}
-				>
-					<ChevronLeft class="h-4 w-4" />
-					{m.previous()}
-				</button>
-				<button
-					class="inline-flex h-9 items-center gap-1 rounded-xl border border-border px-3 text-xs font-semibold text-text disabled:opacity-50"
-					disabled={!hasNextPage}
-					onclick={() => {
-						if (!hasNextPage) return;
-						const nextPage = currentPage + 1;
-						updateQuery(nextPage);
-					}}
-				>
-					{m.next()}
-					<ChevronRight class="h-4 w-4" />
-				</button>
-			</div>
-		</div>
 	{/await}
+
+	<div class="rounded-card border border-border bg-surface shadow-sm">
+		<Tabs
+			items={tabItems}
+			value={activeTab}
+			onValueChange={selectTab}
+			label={m.work_approvals_list_label()}
+			listClass="px-3 sm:px-4"
+		>
+			{#await queuePromise}
+				<DataTable
+					surface="plain"
+					caption={m.work_approvals()}
+					{columns}
+					loading
+					pagination={false}
+					toolbar={loadingToolbar}
+				/>
+			{:then result}
+				{#snippet toolbar()}
+					{@render toolbarFor(result.items)}
+				{/snippet}
+				<DataTable
+					surface="plain"
+					caption={m.work_approvals()}
+					{columns}
+					rows={result.items}
+					rowKey={(row: Row) => rowKey(row)}
+					cells={tableCells}
+					{toolbar}
+					pagination={result.total > 0
+						? {
+								mode: 'server',
+								page: currentPage,
+								pageSize,
+								totalCount: result.total,
+								onPageChange: (next) => navigate({ page: String(next) })
+							}
+						: false}
+					empty={activeTab === 'pending' && !result.loadError
+						? {
+								title: m.nothing_to_review_title(),
+								description: m.nothing_to_review_description()
+							}
+						: { title: m.no_appointments_to_review(), description: m.no_matching_items() }}
+				/>
+			{/await}
+		</Tabs>
+	</div>
 </section>
 
 <Modal
@@ -628,10 +547,7 @@
 			<Button
 				variant="destructive"
 				onclick={submitReject}
-				disabled={!rejectionReason.trim() ||
-					actionLoading[
-						`${selectedAppointmentToReject?.event_id}-${selectedAppointmentToReject?.recurrence_id || 'master'}`
-					]}
+				disabled={!rejectionReason.trim() || (rowToReject ? busy[rowKey(rowToReject)] : false)}
 			>
 				{m.confirm_rejection()}
 			</Button>

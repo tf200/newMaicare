@@ -1,5 +1,5 @@
 import { listWorkApprovalQueue } from '$lib/api/events';
-import type { WorkApprovalQueueItemResponse } from '$lib/types/api';
+import type { WorkApprovalQueueItemResponse, WorkApprovalStatus } from '$lib/types/api';
 import type { PageLoad } from './$types';
 
 export interface AppointmentQueueFilters {
@@ -9,11 +9,22 @@ export interface AppointmentQueueFilters {
 	onlyEnded: boolean;
 }
 
+export interface WorkApprovalCounts {
+	pending: number;
+	approved: number;
+	rejected: number;
+}
+
 export interface AppointmentsLoadResult {
 	items: WorkApprovalQueueItemResponse[];
 	total: number;
+	counts: WorkApprovalCounts | null;
 	loadError: string | null;
 }
+
+/** Tabs: one per work approval status, in the URL as ?tab=. "pending" is "To review". */
+const isApprovalTab = (value: string | null): value is WorkApprovalStatus =>
+	value === 'pending' || value === 'approved' || value === 'rejected';
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 500;
@@ -72,6 +83,8 @@ export const load: PageLoad = ({ url }) => {
 		: defaultRange.endAt;
 	const onlyEnded = parseBooleanWithDefault(url.searchParams.get('only_ended'), true);
 	const employeeIds = parseEmployeeIds(url.searchParams.get('employee_ids'));
+	const tabParam = url.searchParams.get('tab');
+	const tab: WorkApprovalStatus = isApprovalTab(tabParam) ? tabParam : 'pending';
 
 	const offset = (page - 1) * pageSize;
 
@@ -80,12 +93,14 @@ export const load: PageLoad = ({ url }) => {
 		end_at: endAt,
 		employee_ids: employeeIds.length > 0 ? employeeIds : undefined,
 		only_ended: onlyEnded,
+		status: tab,
 		limit: pageSize,
 		offset
 	})
 		.then((response) => ({
 			items: response.data.items,
 			total: response.data.total,
+			counts: response.data.counts ?? null,
 			loadError: null
 		}))
 		.catch((error): AppointmentsLoadResult => {
@@ -93,6 +108,7 @@ export const load: PageLoad = ({ url }) => {
 			return {
 				items: [],
 				total: 0,
+				counts: null,
 				loadError: message
 			};
 		});
@@ -101,6 +117,7 @@ export const load: PageLoad = ({ url }) => {
 		initial: {
 			page,
 			pageSize,
+			tab,
 			filters: {
 				startAt,
 				endAt,
