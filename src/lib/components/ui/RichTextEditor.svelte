@@ -182,9 +182,7 @@
 			: 'border-border bg-surface focus-within:border-brand'}"
 	>
 		<!-- Toolbar -->
-		<div
-			class="flex flex-wrap items-center gap-1 border-b border-border bg-zinc-50/50 p-2 dark:bg-zinc-800/50"
-		>
+		<div class="flex flex-wrap items-center gap-1 border-b border-border bg-bg/50 p-2">
 			<button
 				type="button"
 				class="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-border/50 hover:text-text"

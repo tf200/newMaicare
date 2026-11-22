@@ -579,7 +579,7 @@
 					<div class="space-y-4">
 						<div class="flex items-center gap-4">
 							<div
-								class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-zinc-100 to-zinc-50 text-2xl font-bold text-zinc-700 shadow-inner ring-1 ring-black/5 dark:from-zinc-800 dark:to-zinc-900 dark:text-zinc-300 dark:ring-white/10"
+								class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-bg to-bg text-2xl font-bold text-text shadow-inner ring-1 ring-black/5 dark:ring-white/10"
 							>
 								{registration.client_first_name[0]}{registration.client_last_name[0]}
 							</div>
@@ -724,7 +724,7 @@
 												<div class="mt-3 space-y-2">
 													{#each registration.intake_options as option (option)}
 														<div
-															class="flex items-center justify-between rounded-xl border border-border/50 bg-zinc-50/50 p-3 text-sm font-medium dark:bg-zinc-900/50"
+															class="flex items-center justify-between rounded-xl border border-border/50 bg-bg/50 p-3 text-sm font-medium"
 														>
 															<span>{formatDateTime(option)}</span>
 														</div>
@@ -743,9 +743,7 @@
 											<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
 												>{m.location()}</span
 											>
-											<div
-												class="mt-2 flex items-start gap-3 rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900/50"
-											>
+											<div class="mt-2 flex items-start gap-3 rounded-2xl bg-bg p-4">
 												<MapPin class="mt-0.5 h-5 w-5 shrink-0 text-text-subtle" />
 												<p class="text-sm font-medium text-text">
 													{registration.intake_appointment_location || m.not_available_short()}
@@ -759,7 +757,7 @@
 											>
 											<div class="mt-2 flex items-center gap-3">
 												<div
-													class="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 text-xs font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+													class="flex h-8 w-8 items-center justify-center rounded-full bg-bg text-xs font-bold text-text-muted"
 												>
 													{registration.processed_by_employee_name?.[0] || m.not_available_short()}
 												</div>
@@ -806,14 +804,14 @@
 									<div
 										class="group flex items-center justify-between rounded-xl border p-3.5 text-sm font-medium transition-all duration-200 {factor.value
 											? 'border-rose-200 bg-rose-50/50 text-rose-900 shadow-sm dark:border-rose-900/30 dark:bg-rose-900/10 dark:text-rose-100'
-											: 'border-border/50 bg-zinc-50/50 text-text-muted hover:bg-white hover:shadow-sm dark:bg-zinc-900/50 dark:hover:bg-zinc-800'}"
+											: 'border-border/50 bg-bg/50 text-text-muted hover:bg-surface hover:shadow-sm'}"
 									>
 										<span class="truncate pr-2">{factor.label}</span>
 										{#if factor.value}
 											<AlertTriangle class="h-4 w-4 shrink-0 text-rose-500" />
 										{:else}
 											<CheckCircle2
-												class="h-4 w-4 shrink-0 text-zinc-300 transition-colors group-hover:text-emerald-500 dark:text-zinc-600"
+												class="h-4 w-4 shrink-0 text-text-subtle transition-colors group-hover:text-emerald-500"
 											/>
 										{/if}
 									</div>
@@ -887,7 +885,7 @@
 												<span
 													class="inline-flex rounded-lg border px-2.5 py-1.5 text-xs font-semibold shadow-sm {careStyles[
 														option.key
-													] ?? 'border-zinc-200 bg-zinc-100 text-zinc-700'}"
+													] ?? 'border-border bg-bg text-text'}"
 												>
 													{option.label}
 												</span>
@@ -912,7 +910,7 @@
 										>{m.other_risk_description()}</span
 									>
 									<div
-										class="mt-3 rounded-2xl bg-zinc-50 p-4 text-sm leading-relaxed text-text-muted italic dark:bg-zinc-900/50"
+										class="mt-3 rounded-2xl bg-bg p-4 text-sm leading-relaxed text-text-muted italic"
 									>
 										"{registration.risk_other_description}"
 									</div>
@@ -1108,7 +1106,7 @@
 										class="inline-flex items-center rounded-lg border px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase {registration
 											.education?.level
 											? educationColors[registration.education.level as EducationLevel]
-											: 'bg-zinc-100 text-zinc-500'}"
+											: 'bg-bg text-text-muted'}"
 									>
 										{registration.education?.level
 											? educationLabels[registration.education.level]()
@@ -1149,7 +1147,7 @@
 							</div>
 
 							<div class="space-y-6">
-								<div class="space-y-4 rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900/50">
+								<div class="space-y-4 rounded-2xl bg-bg p-4">
 									<div class="flex items-start gap-3 text-sm">
 										<MapPin class="mt-0.5 h-4 w-4 shrink-0 text-text-subtle" />
 										<span class="font-medium text-text">

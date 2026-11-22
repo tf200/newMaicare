@@ -94,7 +94,7 @@
 	const priorityOptions: { value: 'high' | 'medium' | 'low'; label: string; color: string }[] = [
 		{ value: 'high', label: m.high(), color: 'bg-amber-500/10 text-amber-700 border-amber-500/20' },
 		{ value: 'medium', label: m.medium(), color: 'bg-sky-500/10 text-sky-700 border-sky-500/20' },
-		{ value: 'low', label: m.low(), color: 'bg-zinc-500/10 text-zinc-600 border-zinc-500/20' }
+		{ value: 'low', label: m.low(), color: 'bg-neutral/10 text-text-muted border-neutral/20' }
 	];
 
 	const selectedTopicName = $derived(
@@ -108,14 +108,14 @@
 		<div class="flex w-full justify-end gap-3">
 			<button
 				onclick={onCancel}
-				class="rounded-xl px-4 py-2 text-sm font-semibold text-zinc-500 transition-colors hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+				class="rounded-xl px-4 py-2 text-sm font-semibold text-text-muted transition-colors hover:bg-border/50"
 			>
 				{m.cancel()}
 			</button>
 			<button
 				onclick={handleSave}
 				disabled={!canSave || isSaving}
-				class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2 text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition-all hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-indigo-500 dark:text-black dark:hover:bg-indigo-400"
+				class="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-2 text-sm font-bold text-white shadow-md shadow-brand/20 transition-all hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
 			>
 				{#if isSaving}
 					<Loader2 class="h-4 w-4 animate-spin" />
@@ -132,23 +132,21 @@
 		<!-- Topic Selection -->
 		<div>
 			<div class="mb-3 flex items-center gap-2">
-				<span
-					class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400"
-				>
+				<span class="flex h-7 w-7 items-center justify-center rounded-lg bg-brand/10 text-brand">
 					<Target class="h-3.5 w-3.5" />
 				</span>
 				<div>
-					<h3 class="text-sm font-bold text-zinc-900 dark:text-white">
+					<h3 class="text-sm font-bold text-text">
 						{m.select_a_topic()}
 					</h3>
-					<p class="text-[11px] text-zinc-400">{m.select_a_topic_description()}</p>
+					<p class="text-[11px] text-text-subtle">{m.select_a_topic_description()}</p>
 				</div>
 			</div>
 
 			{#if topicsLoading}
 				<div class="flex items-center justify-center py-8">
-					<Loader2 class="h-6 w-6 animate-spin text-indigo-600" />
-					<p class="ml-3 text-sm text-zinc-500">{m.loading_topics()}</p>
+					<Loader2 class="h-6 w-6 animate-spin text-brand" />
+					<p class="ml-3 text-sm text-text-muted">{m.loading_topics()}</p>
 				</div>
 			{:else if topicsError}
 				<div
@@ -164,8 +162,8 @@
 						<button
 							onclick={() => selectTopic(topic.id)}
 							class="group inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all duration-200 {isSelected
-								? 'border-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm ring-1 shadow-indigo-500/10 ring-indigo-500/20 dark:border-indigo-400 dark:bg-indigo-500/15 dark:text-indigo-300'
-								: 'border-zinc-200 bg-white text-zinc-600 hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/10'}"
+								? 'border-brand bg-brand/10 text-brand-strong shadow-sm ring-1 shadow-brand/10 ring-brand/20'
+								: 'border-border bg-surface text-text-muted hover:border-brand/40 hover:bg-brand/5 hover:text-brand-strong'}"
 						>
 							{#if isSelected}
 								<Check class="h-3.5 w-3.5" />
@@ -180,26 +178,24 @@
 		<!-- Goal Details -->
 		{#if selectedTopicId}
 			<div class="space-y-4" in:fly={{ y: 10, duration: 250 }}>
-				<div
-					class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/60"
-				>
-					<h3 class="text-sm font-bold text-zinc-900 dark:text-white">Goal Details</h3>
+				<div class="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+					<h3 class="text-sm font-bold text-text">Goal Details</h3>
 
 					<div class="mt-4 space-y-4">
 						<Input
 							bind:value={title}
 							placeholder={m.goal_title_placeholder()}
-							class="h-10 bg-zinc-50 py-1 text-sm dark:bg-zinc-800/50"
+							class="h-10 bg-bg py-1 text-sm"
 						/>
 						<TextArea
 							bind:value={description}
 							placeholder={m.goal_description_placeholder()}
 							rows={3}
-							class="min-h-[80px] bg-zinc-50 text-sm dark:bg-zinc-800/50"
+							class="min-h-[80px] bg-bg text-sm"
 						/>
 
 						<div>
-							<p class="mb-2 ml-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+							<p class="mb-2 ml-1 text-xs font-semibold text-text-muted">
 								{m.priority()}
 							</p>
 							<div class="flex gap-2">
@@ -209,7 +205,7 @@
 										onclick={() => (priority = opt.value)}
 										class="flex-1 rounded-xl border px-3 py-2.5 text-xs font-bold transition-all {isSelected
 											? opt.color + ' shadow-sm'
-											: 'border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600'}"
+											: 'border-border bg-surface text-text-muted hover:border-text-subtle/40'}"
 									>
 										{opt.label}
 									</button>
@@ -220,13 +216,13 @@
 				</div>
 
 				<!-- Preview -->
-				<div
-					class="rounded-2xl border border-zinc-100 bg-zinc-50/60 p-4 dark:border-zinc-800/60 dark:bg-zinc-900/30"
-				>
-					<p class="mb-2 text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Preview</p>
+				<div class="rounded-2xl border border-border bg-bg/60 p-4">
+					<p class="mb-2 text-[10px] font-bold tracking-widest text-text-subtle uppercase">
+						Preview
+					</p>
 					<div class="space-y-2">
 						<div class="flex items-center gap-2">
-							<span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+							<span class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
 								{selectedTopicName}
 							</span>
 							{#if selectedPriorityOpt}
@@ -237,11 +233,11 @@
 								</span>
 							{/if}
 						</div>
-						<p class="text-sm font-bold text-zinc-900 dark:text-white">
+						<p class="text-sm font-bold text-text">
 							{title || m.goal_title_placeholder()}
 						</p>
 						{#if description}
-							<p class="text-xs text-zinc-500 dark:text-zinc-400">{description}</p>
+							<p class="text-xs text-text-muted">{description}</p>
 						{/if}
 					</div>
 				</div>

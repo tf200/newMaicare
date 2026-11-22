@@ -178,7 +178,7 @@
 		{ label: 'In care', value: 126, className: 'bg-emerald-500' },
 		{ label: 'Scheduled', value: 12, className: 'bg-cyan-500' },
 		{ label: 'Waiting', value: 31, className: 'bg-amber-500' },
-		{ label: 'Out', value: 15, className: 'bg-zinc-400' }
+		{ label: 'Out', value: 15, className: 'bg-neutral' }
 	];
 
 	const totalClientDistribution = clientDistribution.reduce((total, item) => total + item.value, 0);
@@ -190,7 +190,7 @@
 		summary.overdueInvoices;
 
 	const toneClasses: Record<Tone, string> = {
-		brand: 'border-indigo-500/20 bg-indigo-500/5 text-indigo-600 dark:text-indigo-400',
+		brand: 'border-brand/20 bg-brand/5 text-brand',
 		emerald: 'border-emerald-500/20 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400',
 		amber: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
 		rose: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300',
@@ -226,7 +226,7 @@
 			<div>
 				<div class="flex flex-wrap items-center gap-2">
 					<span
-						class="inline-flex items-center gap-2 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1 text-xs font-bold tracking-widest text-indigo-600 uppercase dark:text-indigo-300"
+						class="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/10 px-3 py-1 text-xs font-bold tracking-widest text-brand uppercase"
 					>
 						Admin overview
 					</span>
@@ -247,7 +247,7 @@
 
 			<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
 				<div
-					class="inline-flex rounded-2xl border border-border bg-zinc-50 p-1 shadow-inner dark:bg-zinc-950"
+					class="inline-flex rounded-2xl border border-border bg-bg p-1 shadow-inner"
 					aria-label="Date range"
 				>
 					{#each dateRanges as range (range)}
@@ -349,7 +349,7 @@
 						{#if action.href}
 							<a
 								href={action.href}
-								class="flex items-center gap-2 rounded-2xl border border-border bg-zinc-50/70 px-3 py-2.5 text-xs font-bold text-text transition hover:border-indigo-500/30 hover:bg-indigo-500/5 dark:bg-zinc-950/50"
+								class="flex items-center gap-2 rounded-2xl border border-border bg-bg/70 px-3 py-2.5 text-xs font-bold text-text transition hover:border-brand/30 hover:bg-brand/5"
 							>
 								<action.icon class="h-4 w-4 shrink-0 text-brand" />
 								<span class="truncate">{action.label}</span>
@@ -357,7 +357,7 @@
 						{:else}
 							<button
 								type="button"
-								class="flex items-center gap-2 rounded-2xl border border-border bg-zinc-50/70 px-3 py-2.5 text-left text-xs font-bold text-text transition hover:border-indigo-500/30 hover:bg-indigo-500/5 dark:bg-zinc-950/50"
+								class="flex items-center gap-2 rounded-2xl border border-border bg-bg/70 px-3 py-2.5 text-left text-xs font-bold text-text transition hover:border-brand/30 hover:bg-brand/5"
 							>
 								<action.icon class="h-4 w-4 shrink-0 text-brand" />
 								<span class="truncate">{action.label}</span>
@@ -380,7 +380,7 @@
 							<span>{item.label}</span>
 							<span>{item.value}</span>
 						</div>
-						<div class="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800">
+						<div class="h-2 rounded-full bg-bg">
 							<div
 								class={['h-2 rounded-full', item.className]}
 								style:width={`${(item.value / totalClientDistribution) * 100}%`}
@@ -398,9 +398,9 @@
 				{#each locations as location (location.location)}
 					<div class="grid grid-cols-[82px_1fr_42px] items-center gap-3">
 						<p class="truncate text-xs font-bold text-text">{location.location}</p>
-						<div class="relative h-2.5 rounded-full bg-zinc-100 dark:bg-zinc-800">
+						<div class="relative h-2.5 rounded-full bg-bg">
 							<div
-								class="absolute inset-y-0 left-0 rounded-full bg-indigo-500/15"
+								class="absolute inset-y-0 left-0 rounded-full bg-brand/15"
 								style:width={`${(location.capacity / maxLocationCapacity) * 100}%`}
 							></div>
 							<div
@@ -424,11 +424,11 @@
 					<p class="mt-1 text-xs font-medium text-text-muted">9 overdue invoices need reminders</p>
 				</div>
 				<div class="grid grid-cols-2 gap-3 text-xs">
-					<div class="rounded-2xl border border-border bg-zinc-50/70 p-3 dark:bg-zinc-950/50">
+					<div class="rounded-2xl border border-border bg-bg/70 p-3">
 						<p class="font-bold text-text">Contracts</p>
 						<p class="mt-1 text-text-muted">8 ending soon</p>
 					</div>
-					<div class="rounded-2xl border border-border bg-zinc-50/70 p-3 dark:bg-zinc-950/50">
+					<div class="rounded-2xl border border-border bg-bg/70 p-3">
 						<p class="font-bold text-text">Leave</p>
 						<p class="mt-1 text-text-muted">11 requests open</p>
 					</div>

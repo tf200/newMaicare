@@ -292,10 +292,10 @@
 			class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
 		>
 			<div
-				class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-indigo-200/60 to-emerald-200/20 blur-2xl"
+				class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-brand/15 to-emerald-200/20 blur-2xl"
 			></div>
 			<div
-				class="pointer-events-none absolute -bottom-16 -left-12 h-36 w-36 rounded-full bg-linear-to-br from-cyan-200/25 to-indigo-200/15 blur-2xl"
+				class="pointer-events-none absolute -bottom-16 -left-12 h-36 w-36 rounded-full bg-linear-to-br from-cyan-200/25 to-brand/5 blur-2xl"
 			></div>
 			<div
 				class="pointer-events-none absolute top-1/3 right-1/3 h-20 w-20 rounded-full bg-linear-to-br from-amber-200/15 to-orange-200/10 blur-xl"

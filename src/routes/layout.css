@@ -23,6 +23,9 @@
 	--color-warning-strong: #92400e;
 	--color-info: #168fc2;
 	--color-info-strong: #0e7490;
+	/* Neutral status (archived, resolved, out of care); solid fills take white text */
+	--color-neutral: #6b7f99;
+	--color-neutral-strong: #475a75;
 
 	/* Glassmorphism */
 	--color-glass-surface: rgba(255, 255, 255, 0.84);
@@ -67,6 +70,8 @@
 	--color-warning-strong: #fde68a;
 	--color-info: #55c7ec;
 	--color-info-strong: #7dd3fc;
+	--color-neutral: #61779a;
+	--color-neutral-strong: #4a6085;
 
 	--color-glass-surface: rgba(18, 33, 58, 0.78);
 	--color-glass-border: rgba(67, 99, 139, 0.46);

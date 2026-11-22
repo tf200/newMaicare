@@ -198,7 +198,7 @@
 					error={formatFormError($errors.emotional_state)}
 				/>
 
-				<div class="rounded-2xl border border-border bg-zinc-50/50 p-4 dark:bg-zinc-800/50">
+				<div class="rounded-2xl border border-border bg-bg/50 p-4">
 					<p class="text-xs font-bold tracking-wider text-text-muted uppercase">
 						{m.selection_preview()}
 					</p>
@@ -221,7 +221,7 @@
 							)}
 							{#if emotionMeta}
 								<div
-									class="flex items-center gap-2 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-bold text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700"
+									class="flex items-center gap-2 rounded-lg bg-bg px-3 py-1.5 text-xs font-bold text-text-muted ring-1 ring-border"
 								>
 									<emotionMeta.icon class="h-3.5 w-3.5" />
 									{emotionMeta.label}

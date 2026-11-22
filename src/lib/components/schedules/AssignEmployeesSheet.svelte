@@ -228,7 +228,7 @@
 					</div>
 					{#if selectedTemplate.isCrossMidnight}
 						<div
-							class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2 py-1 text-[10px] font-medium text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
+							class="inline-flex items-center gap-1.5 rounded-lg bg-brand/10 px-2 py-1 text-[10px] font-medium text-brand-strong"
 						>
 							<Moon class="h-3 w-3" />
 							<span>{m.cross_midnight_short()}</span>

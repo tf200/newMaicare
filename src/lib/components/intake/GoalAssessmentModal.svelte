@@ -55,7 +55,7 @@
 		<div class="flex w-full justify-end gap-3">
 			<button
 				onclick={onCancel}
-				class="rounded-xl px-4 py-2 text-sm font-semibold text-text-muted hover:bg-zinc-100 dark:hover:bg-zinc-800"
+				class="rounded-xl px-4 py-2 text-sm font-semibold text-text-muted hover:bg-border/50"
 			>
 				{m.cancel()}
 			</button>
@@ -75,5 +75,5 @@
 		</div>
 	{/snippet}
 
-	<GoalAssessmentForm intakeId={intakeId} bind:goals={currentGoals} />
+	<GoalAssessmentForm {intakeId} bind:goals={currentGoals} />
 </Modal>

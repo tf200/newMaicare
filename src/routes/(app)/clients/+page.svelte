@@ -80,32 +80,30 @@
 			.join(' ');
 	};
 
-	const statusMeta: Record<ClientStatus, { label: string; className: string }> =
-		{
-			in_care: {
-				label: m.status_in_care(),
-				className:
-					'bg-emerald-600 text-white border border-emerald-700/60 shadow-sm shadow-emerald-700/30'
-			},
-			on_waiting_list: {
-				label: m.status_waiting_list(),
-				className:
-					'bg-amber-500 text-white border border-amber-600/60 shadow-sm shadow-amber-600/30'
-			},
-			scheduled_in_care: {
-				label: m.status_scheduled_in_care(),
-				className: 'bg-blue-600 text-white border border-blue-700/60 shadow-sm shadow-blue-700/30'
-			},
-			scheduled_out_of_care: {
-				label: m.status_scheduled_out_of_care(),
-				className: 'bg-rose-600 text-white border border-rose-700/60 shadow-sm shadow-rose-700/30'
-			},
-			out_of_care: {
-				label: m.status_out_of_care(),
-				className:
-					'bg-slate-500 text-white border border-slate-600/60 shadow-sm shadow-slate-600/30'
-			}
-		};
+	const statusMeta: Record<ClientStatus, { label: string; className: string }> = {
+		in_care: {
+			label: m.status_in_care(),
+			className:
+				'bg-emerald-600 text-white border border-emerald-700/60 shadow-sm shadow-emerald-700/30'
+		},
+		on_waiting_list: {
+			label: m.status_waiting_list(),
+			className: 'bg-amber-500 text-white border border-amber-600/60 shadow-sm shadow-amber-600/30'
+		},
+		scheduled_in_care: {
+			label: m.status_scheduled_in_care(),
+			className: 'bg-blue-600 text-white border border-blue-700/60 shadow-sm shadow-blue-700/30'
+		},
+		scheduled_out_of_care: {
+			label: m.status_scheduled_out_of_care(),
+			className: 'bg-rose-600 text-white border border-rose-700/60 shadow-sm shadow-rose-700/30'
+		},
+		out_of_care: {
+			label: m.status_out_of_care(),
+			className:
+				'bg-neutral text-white border border-neutral-strong/60 shadow-sm shadow-neutral-strong/30'
+		}
+	};
 
 	const statusFilterPills: FilterPill[] = [
 		{ id: '', label: m.all() },
@@ -215,7 +213,11 @@
 			</div>
 		</div>
 
-		<FilterPills pills={statusFilterPills} activeId={appliedStatus} onSelect={(id) => applyStatus(id as ClientStatus | '')} />
+		<FilterPills
+			pills={statusFilterPills}
+			activeId={appliedStatus}
+			onSelect={(id) => applyStatus(id as ClientStatus | '')}
+		/>
 	</div>
 {/snippet}
 
@@ -292,7 +294,7 @@
 		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
 	>
 		<div
-			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-indigo-100/70 to-violet-100/20 blur-2xl"
+			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-brand/10 to-violet-100/20 blur-2xl"
 		></div>
 		<div class="relative flex flex-wrap items-start justify-between gap-6">
 			<div class="space-y-3">

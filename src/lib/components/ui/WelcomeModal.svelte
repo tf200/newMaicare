@@ -31,8 +31,8 @@
 			icon: CalendarClock,
 			title: m.onboarding_step_schedule(),
 			desc: m.onboarding_step_schedule_desc(),
-			color: 'text-indigo-500',
-			bg: 'bg-indigo-500/10'
+			color: 'text-brand',
+			bg: 'bg-brand/10'
 		}
 	];
 

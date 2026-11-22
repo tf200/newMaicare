@@ -77,17 +77,17 @@
 		night_report: {
 			label: m.night_report(),
 			icon: Moon,
-			className: 'bg-indigo-600/10 text-indigo-600 border-indigo-600/20'
+			className: 'bg-brand/10 text-brand border-brand/20'
 		},
 		shift_report: {
 			label: m.shift_report(),
 			icon: ClipboardList,
-			className: 'bg-slate-600/10 text-slate-600 border-slate-600/20'
+			className: 'bg-neutral-strong/10 text-text-muted border-neutral-strong/20'
 		},
 		one_to_one_report: {
 			label: m.one_to_one_report(),
 			icon: UserRound,
-			className: 'bg-indigo-600/10 text-indigo-600 border-indigo-600/20'
+			className: 'bg-brand/10 text-brand border-brand/20'
 		},
 		process_report: {
 			label: m.process_report(),
@@ -102,7 +102,7 @@
 		other: {
 			label: m.other(),
 			icon: MoreHorizontal,
-			className: 'bg-zinc-500/10 text-zinc-600 border-zinc-500/20'
+			className: 'bg-neutral/10 text-text-muted border-neutral/20'
 		}
 	};
 
@@ -113,14 +113,14 @@
 		normal: {
 			label: m.normal(),
 			icon: Meh,
-			colorClass: 'text-zinc-600 dark:text-zinc-400',
-			bgClass: 'bg-zinc-100 dark:bg-zinc-800'
+			colorClass: 'text-text-muted',
+			bgClass: 'bg-bg'
 		},
 		excited: {
 			label: m.excited(),
 			icon: Zap,
-			colorClass: 'text-indigo-600 dark:text-indigo-400',
-			bgClass: 'bg-indigo-50 dark:bg-indigo-500/10'
+			colorClass: 'text-brand',
+			bgClass: 'bg-brand/10'
 		},
 		happy: {
 			label: m.happy(),
@@ -149,8 +149,8 @@
 		depressed: {
 			label: m.depressed(),
 			icon: CloudRain,
-			colorClass: 'text-indigo-600 dark:text-indigo-400',
-			bgClass: 'bg-indigo-50 dark:bg-indigo-500/10'
+			colorClass: 'text-brand',
+			bgClass: 'bg-brand/10'
 		}
 	};
 
@@ -287,14 +287,14 @@
 
 		{#if loading}
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<div class="rounded-2xl border border-border bg-zinc-50/50 p-4 dark:bg-zinc-800/50">
+				<div class="rounded-2xl border border-border bg-bg/50 p-4">
 					<div class="mb-4 h-3 w-28 animate-pulse rounded bg-border"></div>
 					<div class="space-y-3">
 						<div class="h-10 w-full animate-pulse rounded-xl bg-border/60"></div>
 						<div class="h-10 w-full animate-pulse rounded-xl bg-border/60"></div>
 					</div>
 				</div>
-				<div class="rounded-2xl border border-border bg-zinc-50/50 p-4 dark:bg-zinc-800/50">
+				<div class="rounded-2xl border border-border bg-bg/50 p-4">
 					<div class="mb-4 h-3 w-28 animate-pulse rounded bg-border"></div>
 					<div class="space-y-3">
 						<div class="h-9 w-44 animate-pulse rounded-xl bg-border/60"></div>
@@ -313,7 +313,7 @@
 
 					<DateTimePicker label={m.date_time()} bind:value={formData.date} />
 
-					<div class="rounded-2xl border border-border bg-zinc-50/50 p-4 dark:bg-zinc-800/50">
+					<div class="rounded-2xl border border-border bg-bg/50 p-4">
 						<p class="text-xs font-bold tracking-wider text-text-muted uppercase">
 							{m.reporter()}
 						</p>
@@ -347,7 +347,7 @@
 			<RichTextEditor label={m.report_content()} bind:value={formData.report_text} />
 		{:else if report}
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<div class="rounded-2xl border border-border bg-zinc-50/50 p-4 dark:bg-zinc-800/50">
+				<div class="rounded-2xl border border-border bg-bg/50 p-4">
 					<p class="mb-4 text-xs font-bold tracking-wider text-text-muted uppercase">
 						{m.report_details()}
 					</p>
@@ -392,7 +392,7 @@
 					</div>
 				</div>
 
-				<div class="rounded-2xl border border-border bg-zinc-50/50 p-4 dark:bg-zinc-800/50">
+				<div class="rounded-2xl border border-border bg-bg/50 p-4">
 					<p class="mb-4 text-xs font-bold tracking-wider text-text-muted uppercase">
 						{m.classification()}
 					</p>
@@ -408,7 +408,7 @@
 
 						<div class="flex items-center gap-3">
 							<div
-								class="flex items-center gap-2 rounded-xl px-3 py-1.5 ring-1 ring-zinc-200 ring-inset dark:ring-zinc-700 {emotionInfo.bgClass} {emotionInfo.colorClass}"
+								class="flex items-center gap-2 rounded-xl px-3 py-1.5 ring-1 ring-border ring-inset {emotionInfo.bgClass} {emotionInfo.colorClass}"
 							>
 								<emotionInfo.icon class="h-4 w-4" />
 								<span class="text-sm font-semibold">{emotionInfo.label}</span>
@@ -419,7 +419,7 @@
 			</div>
 
 			<div class="overflow-hidden rounded-3xl border border-border bg-surface">
-				<div class="border-b border-border bg-zinc-50/50 px-5 py-3 dark:bg-zinc-800/50">
+				<div class="border-b border-border bg-bg/50 px-5 py-3">
 					<h3 class="text-sm font-bold tracking-tight text-text">{m.report_content()}</h3>
 				</div>
 				<div class="p-5">

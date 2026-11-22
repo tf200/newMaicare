@@ -23,7 +23,9 @@
 				'warning',
 				'warning-strong',
 				'info',
-				'info-strong'
+				'info-strong',
+				'neutral',
+				'neutral-strong'
 			]
 		}
 	];

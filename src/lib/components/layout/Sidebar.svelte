@@ -146,16 +146,12 @@
 		expandedItems[label] = !expandedItems[label];
 	};
 
-	// UIUX.md: transition-all duration-300
 	const transitionClass = 'transition-all duration-300 ease-in-out';
 
-	// UIUX.md: Items h-10, hover:bg-zinc-100, active:scale-95
 	const baseItem = `group relative flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium ${transitionClass} active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-white/30`;
 
-	// UIUX.md: Active: bg-white/10 text-white
 	const activeItem = 'bg-white/10 text-white';
 
-	// UIUX.md: Inactive: text-white/80 hover:bg-white/10 hover:text-white
 	const inactiveItem = 'text-white/80 hover:bg-white/10 hover:text-white';
 
 	const normalizePath = (path: string) =>

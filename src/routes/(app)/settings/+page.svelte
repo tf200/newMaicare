@@ -384,8 +384,7 @@
 
 	const cardClass =
 		'group relative overflow-hidden rounded-3xl border border-border/50 bg-glass-surface p-6 shadow-sm backdrop-blur-xl transition-all duration-300';
-	const bentoCardClass =
-		'flex flex-col gap-4 rounded-3xl border border-border/40 bg-white/40 p-5 dark:bg-zinc-900/40';
+	const bentoCardClass = 'flex flex-col gap-4 rounded-3xl border border-border/40 bg-white/40 p-5';
 	const labelClass = 'text-[10px] font-bold tracking-widest text-text-muted uppercase';
 	const valueClass = 'text-sm font-medium text-text';
 </script>
@@ -463,7 +462,7 @@
 								<span class="text-3xl font-bold tracking-tight text-brand">{initials}</span>
 							</div>
 							<div
-								class="absolute -right-2 -bottom-2 flex h-8 w-8 items-center justify-center rounded-2xl bg-brand text-white shadow-lg ring-4 ring-white dark:ring-zinc-950"
+								class="absolute -right-2 -bottom-2 flex h-8 w-8 items-center justify-center rounded-2xl bg-brand text-white shadow-lg ring-4 ring-surface"
 							>
 								<BadgeCheck class="h-4 w-4" />
 							</div>
@@ -566,7 +565,7 @@
 					<div class={cardClass}>
 						<div class="mb-6 flex items-center gap-3">
 							<div
-								class="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600"
+								class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10 text-brand"
 							>
 								<Briefcase class="h-5 w-5" />
 							</div>
@@ -656,7 +655,7 @@
 					<div class="mb-8 flex items-center justify-between">
 						<div class="flex items-center gap-3">
 							<div
-								class="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600"
+								class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10 text-brand"
 							>
 								<GraduationCap class="h-5 w-5" />
 							</div>
@@ -735,7 +734,7 @@
 							>
 								<div class="flex items-center gap-3">
 									<div
-										class="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+										class="flex h-10 w-10 items-center justify-center rounded-xl bg-bg text-text-muted"
 									>
 										<KeyRound class="h-5 w-5" />
 									</div>
@@ -789,7 +788,7 @@
 									>
 										<div class="flex items-center gap-3">
 											<div
-												class="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+												class="flex h-10 w-10 items-center justify-center rounded-xl bg-bg text-text-muted"
 											>
 												{#if parseSessionDevice(session).includes('Mobile')}
 													<Smartphone class="h-5 w-5" />
@@ -906,15 +905,15 @@
 									: 'border-border/50 bg-surface/50 hover:border-brand/30 hover:bg-surface'}"
 							>
 								<div
-									class="flex h-20 w-full items-center justify-center rounded-2xl bg-zinc-100 transition-colors group-hover/theme:bg-white dark:bg-zinc-800 dark:group-hover/theme:bg-zinc-700"
+									class="flex h-20 w-full items-center justify-center rounded-2xl bg-bg transition-colors group-hover/theme:bg-surface"
 								>
 									{#if t.value === 'light'}
-										<Monitor class="h-8 w-8 text-zinc-400" />
+										<Monitor class="h-8 w-8 text-text-subtle" />
 									{:else if t.value === 'dark'}
-										<Monitor class="h-8 w-8 text-zinc-900 dark:text-white" />
+										<Monitor class="h-8 w-8 text-text" />
 									{:else}
 										<div
-											class="relative h-8 w-8 overflow-hidden rounded-full border border-zinc-300"
+											class="relative h-8 w-8 overflow-hidden rounded-full border border-text-subtle/40"
 										>
 											<div class="absolute inset-0 bg-white"></div>
 											<div class="absolute inset-0 left-1/2 bg-zinc-900"></div>
@@ -1004,7 +1003,7 @@
 				class="flex flex-col items-center justify-center gap-4 rounded-3xl bg-surface/50 p-8 ring-1 ring-border/50"
 			>
 				<div
-					class="relative overflow-hidden rounded-2xl border-8 border-white bg-white shadow-lg dark:border-zinc-800"
+					class="relative overflow-hidden rounded-2xl border-8 border-surface bg-white shadow-lg"
 				>
 					<img
 						src={`data:image/png;base64,${setupData.qr_code_base64}`}

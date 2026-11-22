@@ -195,7 +195,7 @@
 		{/if}
 
 		<div
-			class="relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-zinc-50/50 p-8 transition-all
+			class="relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-bg/50 p-8 transition-all
 			{dragOver ? 'border-brand bg-brand/5' : 'hover:border-brand/50'}"
 			ondragover={(e) => {
 				e.preventDefault();

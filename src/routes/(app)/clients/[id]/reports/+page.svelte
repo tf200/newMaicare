@@ -214,17 +214,17 @@
 		night_report: {
 			label: m.night_report(),
 			icon: Moon,
-			className: 'bg-indigo-600 text-white border-indigo-700/60 shadow-indigo-700/30'
+			className: 'bg-brand text-white border-brand-strong/60 shadow-brand/30'
 		},
 		shift_report: {
 			label: m.shift_report(),
 			icon: ClipboardList,
-			className: 'bg-slate-600 text-white border-slate-700/60 shadow-slate-700/30'
+			className: 'bg-neutral-strong text-white border-neutral-strong/60 shadow-neutral-strong/30'
 		},
 		one_to_one_report: {
 			label: m.one_to_one_report(),
 			icon: UserRound,
-			className: 'bg-indigo-600 text-white border-indigo-700/60 shadow-indigo-700/30'
+			className: 'bg-brand text-white border-brand-strong/60 shadow-brand/30'
 		},
 		process_report: {
 			label: m.process_report(),
@@ -239,7 +239,7 @@
 		other: {
 			label: m.other(),
 			icon: MoreHorizontal,
-			className: 'bg-zinc-500 text-white border-zinc-600/60 shadow-zinc-600/30'
+			className: 'bg-neutral text-white border-neutral-strong/60 shadow-neutral-strong/30'
 		}
 	};
 
@@ -268,14 +268,14 @@
 		normal: {
 			label: m.normal(),
 			icon: Meh,
-			colorClass: 'text-zinc-600 dark:text-zinc-400',
-			bgClass: 'bg-zinc-100 dark:bg-zinc-800'
+			colorClass: 'text-text-muted',
+			bgClass: 'bg-bg'
 		},
 		excited: {
 			label: m.excited(),
 			icon: Zap,
-			colorClass: 'text-indigo-600 dark:text-indigo-400',
-			bgClass: 'bg-indigo-50 dark:bg-indigo-500/10'
+			colorClass: 'text-brand',
+			bgClass: 'bg-brand/10'
 		},
 		happy: {
 			label: m.happy(),
@@ -304,8 +304,8 @@
 		depressed: {
 			label: m.depressed(),
 			icon: CloudRain,
-			colorClass: 'text-indigo-600 dark:text-indigo-400',
-			bgClass: 'bg-indigo-50 dark:bg-indigo-500/10'
+			colorClass: 'text-brand',
+			bgClass: 'bg-brand/10'
 		}
 	};
 
@@ -465,7 +465,7 @@
 		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
 	>
 		<div
-			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-indigo-100/70 to-emerald-100/20 blur-2xl"
+			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-brand/10 to-emerald-100/20 blur-2xl"
 		></div>
 		<div class="relative flex flex-wrap items-start justify-between gap-6">
 			<div class="space-y-3">
@@ -483,7 +483,7 @@
 			</div>
 
 			<button
-				class="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:opacity-90 dark:text-black"
+				class="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:opacity-90"
 				onclick={() => (isCreateModalOpen = true)}
 			>
 				<Plus class="h-4 w-4" />
@@ -549,9 +549,7 @@
 						(r: ListProgressReportsResponse) => r.emotional_state === key
 					).length}
 					{#if count > 0}
-						<div
-							class="flex items-center gap-2 rounded-2xl border border-border bg-zinc-50/50 p-3 dark:bg-zinc-800/50"
-						>
+						<div class="flex items-center gap-2 rounded-2xl border border-border bg-bg/50 p-3">
 							<div
 								class="flex h-8 w-8 items-center justify-center rounded-xl {meta.bgClass} {meta.colorClass}"
 							>

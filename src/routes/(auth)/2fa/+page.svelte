@@ -28,8 +28,7 @@
 		if (value && index < otp.length - 1) {
 			const parent = input.parentElement?.parentElement;
 			const nextInput = parent?.children[index + 1]?.querySelector('input') as
-				| HTMLInputElement
-				| undefined;
+				HTMLInputElement | undefined;
 			nextInput?.focus();
 		}
 	}
@@ -39,8 +38,7 @@
 		if (e.key === 'Backspace' && !input.value && index > 0) {
 			const parent = input.parentElement?.parentElement;
 			const prevInput = parent?.children[index - 1]?.querySelector('input') as
-				| HTMLInputElement
-				| undefined;
+				HTMLInputElement | undefined;
 			prevInput?.focus();
 		}
 	}
@@ -78,14 +76,12 @@
 </script>
 
 <svelte:head>
-	<title>{m.twofa_title()} | Nexus</title>
+	<title>{m.twofa_title()} | MaiCare</title>
 </svelte:head>
 
 <div class="relative flex min-h-screen items-center justify-center overflow-hidden bg-bg px-4">
 	<!-- Background Orbs - Atmosphere & Depth -->
-	<div
-		class="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-indigo-500/20 blur-[120px] dark:bg-indigo-500/10"
-	></div>
+	<div class="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-brand/20 blur-[120px]"></div>
 	<div
 		class="absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-secondary/15 blur-[120px]"
 	></div>
@@ -147,7 +143,7 @@
 
 			<!-- Primary & Ghost Actions -->
 			<form class="space-y-4" onsubmit={handleVerify} in:fly={{ ...transition, delay: 300 }}>
-				<Button class="w-full py-7 text-lg shadow-indigo-500/10" type="submit" {isLoading}>
+				<Button class="w-full py-7 text-lg shadow-brand/10" type="submit" {isLoading}>
 					{isLoading ? m.twofa_verifying() : m.twofa_verify()}
 				</Button>
 
@@ -155,7 +151,7 @@
 					<Button
 						variant="ghost"
 						type="button"
-						class="text-xs font-semibold text-zinc-400 hover:text-indigo-600"
+						class="text-xs font-semibold text-text-subtle hover:text-brand"
 					>
 						{m.twofa_resend()}
 					</Button>

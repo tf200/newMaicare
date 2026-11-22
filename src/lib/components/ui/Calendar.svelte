@@ -566,7 +566,7 @@
 									viewDate = new Date(date);
 								}}
 								class="inline-flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none
-					{isToday(date) ? 'bg-brand text-white hover:bg-brand-hover dark:text-black' : ''}"
+					{isToday(date) ? 'bg-brand text-white hover:bg-brand-hover' : ''}"
 							>
 								<span class="sr-only"
 									>{formatDate(date, {

@@ -406,9 +406,7 @@
 						{/key}
 
 						{#if uploadedAttachments.length > 0}
-							<div
-								class="space-y-2 rounded-xl border border-border/60 bg-zinc-50/70 p-3 dark:bg-zinc-900/30"
-							>
+							<div class="space-y-2 rounded-xl border border-border/60 bg-bg/70 p-3">
 								<p class="text-xs font-bold tracking-wide text-text-subtle uppercase">
 									{m.attached_files_count({ count: uploadedAttachments.length })}
 								</p>

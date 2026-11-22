@@ -433,7 +433,7 @@
 					}
 				}}
 				class="flex h-8 w-8 items-center justify-center rounded-lg transition {isDisabled
-					? 'cursor-not-allowed opacity-40 text-text-subtle'
+					? 'cursor-not-allowed text-text-subtle opacity-40'
 					: 'text-text-subtle hover:bg-error/10 hover:text-error'}"
 				aria-label={deleteTooltip}
 			>
@@ -448,7 +448,7 @@
 		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
 	>
 		<div
-			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-indigo-100/70 to-emerald-100/20 blur-2xl"
+			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-brand/10 to-emerald-100/20 blur-2xl"
 		></div>
 		<div class="relative flex flex-wrap items-start justify-between gap-6">
 			<div class="space-y-3">
@@ -593,8 +593,8 @@
 	<div class="space-y-4">
 		<p class="text-sm font-medium text-text-muted">
 			Are you sure you want to delete the registration form for
-			<strong class="text-text">{deletingRow?.clientFirstName} {deletingRow?.clientLastName}</strong>?
-			This action cannot be undone.
+			<strong class="text-text">{deletingRow?.clientFirstName} {deletingRow?.clientLastName}</strong
+			>? This action cannot be undone.
 		</p>
 
 		{#if deleteError}
@@ -612,11 +612,7 @@
 			>
 				Cancel
 			</Button>
-			<Button
-				variant="destructive"
-				isLoading={isDeleting}
-				onclick={handleDeleteConfirm}
-			>
+			<Button variant="destructive" isLoading={isDeleting} onclick={handleDeleteConfirm}>
 				Delete
 			</Button>
 		</div>

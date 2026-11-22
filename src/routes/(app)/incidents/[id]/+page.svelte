@@ -328,7 +328,7 @@
 					<button
 						onclick={() => handleExportPdf(incident.id)}
 						disabled={isExportingPdf}
-						class="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 text-sm font-bold text-text shadow-sm transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+						class="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-bold text-text shadow-sm transition hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50"
 					>
 						<FileText class="h-4 w-4" />
 						{isExportingPdf ? m.loading() : m.export_pdf()}
@@ -336,7 +336,7 @@
 					<PermissionGuard permission={PERMISSIONS.CLIENT.INCIDENT_UPDATE}>
 						<button
 							onclick={() => (isEditModalOpen = true)}
-							class="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 text-sm font-bold text-text shadow-sm transition hover:bg-zinc-50 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+							class="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-bold text-text shadow-sm transition hover:bg-bg"
 						>
 							<Pencil class="h-4 w-4" />
 							{m.edit_incident()}
@@ -346,7 +346,7 @@
 						<PermissionGuard permission={PERMISSIONS.CLIENT.INCIDENT_CONFIRM}>
 							<button
 								onclick={openConfirmModal}
-								class="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white shadow-md shadow-brand/25 transition hover:bg-brand-strong dark:text-zinc-900"
+								class="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white shadow-md shadow-brand/25 transition hover:bg-brand-strong"
 							>
 								<CheckCircle2 class="h-4 w-4" />
 								{m.confirm_incident()}
@@ -393,7 +393,7 @@
 									</span>
 								{:else}
 									<span
-										class="flex items-center gap-1 rounded-full border border-zinc-500/20 bg-zinc-500/10 px-3 py-1 text-xs font-bold tracking-wider text-zinc-700 uppercase"
+										class="flex items-center gap-1 rounded-full border border-neutral/20 bg-neutral/10 px-3 py-1 text-xs font-bold tracking-wider text-text uppercase"
 									>
 										<Clock class="h-3 w-3" />
 										{m.pending()}
@@ -469,9 +469,7 @@
 									{incident.incidentExplanation || m.no_explanation_provided()}
 								</p>
 							</div>
-							<div
-								class="flex items-center justify-between rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900/50"
-							>
+							<div class="flex items-center justify-between rounded-2xl bg-bg p-4">
 								<div>
 									<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
 										{m.recurrence_risk()}
@@ -509,7 +507,7 @@
 								<div class="flex flex-wrap gap-2">
 									{#each incident.causeCategories as category (category)}
 										<span
-											class="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-text-muted dark:bg-zinc-900"
+											class="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-muted"
 										>
 											{causeCategoryLabels[category]()}
 										</span>
@@ -590,9 +588,7 @@
 						</div>
 						<div class="space-y-6 p-6">
 							<div class="grid gap-6 sm:grid-cols-2">
-								<div
-									class="rounded-2xl border border-border/50 bg-zinc-50/50 p-4 dark:bg-zinc-900/50"
-								>
+								<div class="rounded-2xl border border-border/50 bg-bg/50 p-4">
 									<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
 										{m.physical_injury()}
 									</p>
@@ -600,9 +596,7 @@
 										{physicalInjuryLabels[incident.physicalInjury]()}
 									</p>
 								</div>
-								<div
-									class="rounded-2xl border border-border/50 bg-zinc-50/50 p-4 dark:bg-zinc-900/50"
-								>
+								<div class="rounded-2xl border border-border/50 bg-bg/50 p-4">
 									<p class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
 										{m.psychological_damage()}
 									</p>
@@ -680,7 +674,7 @@
 									{incident.followUpNotes || m.no_follow_up_notes()}
 								</p>
 							</div>
-							<div class="flex items-center gap-3 rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900/50">
+							<div class="flex items-center gap-3 rounded-2xl bg-bg p-4">
 								{#if incident.isEmployeeAbsent}
 									<XCircle class="h-5 w-5 text-rose-500" />
 									<p class="text-sm font-bold text-rose-600">{m.employee_absent_incident()}</p>
@@ -725,7 +719,7 @@
 					</section>
 
 					<!-- Audit Meta -->
-					<div class="rounded-3xl border border-border bg-zinc-50/50 p-6 dark:bg-zinc-900/20">
+					<div class="rounded-3xl border border-border bg-bg/50 p-6">
 						<div class="grid gap-4 text-[11px] text-text-muted">
 							<div class="flex items-center justify-between">
 								<span class="font-bold tracking-widest uppercase">{m.incident_id()}</span>

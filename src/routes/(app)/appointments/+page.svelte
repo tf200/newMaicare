@@ -331,7 +331,7 @@
 					onclick={() => (groupBy = 'date')}
 					class="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all sm:flex-none
 				{groupBy === 'date'
-						? 'border border-border/50 bg-zinc-100 text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100'
+						? 'border border-border/50 bg-bg text-text shadow-sm'
 						: 'text-text-muted hover:text-text'}"
 				>
 					<Calendar class="h-4 w-4" />
@@ -341,7 +341,7 @@
 					onclick={() => (groupBy = 'employee')}
 					class="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all sm:flex-none
 				{groupBy === 'employee'
-						? 'border border-border/50 bg-zinc-100 text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100'
+						? 'border border-border/50 bg-bg text-text shadow-sm'
 						: 'text-text-muted hover:text-text'}"
 				>
 					<UserRound class="h-4 w-4" />
@@ -429,7 +429,7 @@
 								<div class="flex min-w-55 items-center gap-4">
 									{#if groupBy === 'date'}
 										<div
-											class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/50 bg-zinc-100 text-sm font-bold tracking-wider text-zinc-600 shadow-inner dark:bg-zinc-800 dark:text-zinc-300"
+											class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/50 bg-bg text-sm font-bold tracking-wider text-text-muted shadow-inner"
 										>
 											{getInitials(appointment.organizer_employee.name)}
 										</div>
@@ -473,7 +473,7 @@
 									</div>
 									<div class="pl-6 text-xs font-semibold text-text-muted">
 										<span
-											class="inline-flex items-center justify-center rounded-md border border-border/50 bg-zinc-100 px-2 py-0.5 text-[10px] font-bold text-text-muted dark:bg-zinc-800"
+											class="inline-flex items-center justify-center rounded-md border border-border/50 bg-bg px-2 py-0.5 text-[10px] font-bold text-text-muted"
 										>
 											{getDuration(appointment.start_at, appointment.end_at)}
 										</span>
@@ -487,7 +487,7 @@
 									<div class="flex flex-wrap gap-1.5">
 										{#each appointment.attendee_clients as client (client.id)}
 											<span
-												class="inline-flex items-center rounded-md border border-zinc-200 bg-surface px-2 py-0.5 text-xs font-medium text-text dark:border-zinc-700/50"
+												class="inline-flex items-center rounded-md border border-border bg-surface px-2 py-0.5 text-xs font-medium text-text"
 											>
 												{client.name}
 											</span>

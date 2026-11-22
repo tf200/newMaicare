@@ -3,7 +3,7 @@
 How the shared UI is built and how to work on it.
 
 - **Colors, shape, type, spacing:** [STANDARDS.md §8 Design System](STANDARDS.md#8-design-system). Tokens live in `src/routes/layout.css`. That section is the only source of truth for visual rules; this file does not repeat them.
-- **The old "Nexus Zinc" system (zinc greys, indigo brand, orange secondary) is retired.** Do not copy zinc/indigo classes from older code. They are being removed (see "Known drift" below).
+- **The old "Nexus Zinc" system (zinc greys, indigo brand, orange secondary) is retired.** Do not copy zinc/indigo classes from older code. They have been removed; the settings theme picker keeps one literal dark swatch on purpose.
 
 ## Component showcase: `/dev/ui`
 
@@ -46,7 +46,6 @@ Rules for a migrated component:
 
 ## Known drift (being cleaned up)
 
-- Around 330 raw `zinc-*` and 116 `indigo-*` classes in components and pages (mostly from the old system), including the indigo glow in `src/routes/(app)/+layout.svelte` and the dashboard tone classes.
-- The login page still says "Nexus".
 - Header controls without behavior: the "New" button, the search box, and the always-on notification dot in `AppHeader.svelte`. The admin dashboard shows hardcoded sample data.
 - 147 uses of `text-[10px]`; heavy use of `font-bold` and uppercase `tracking-widest` labels.
+- Some status colors still use raw Tailwind palettes (`rose`, `amber`, `emerald`, `cyan`, `sky`, `purple`) instead of the `success`/`error`/`warning`/`info`/`neutral` tokens.

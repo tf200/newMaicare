@@ -107,7 +107,7 @@
 	const diagnosisStatusBadge: Record<DiagnosisStatus, string> = {
 		confirmed: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
 		suspected: 'bg-amber-500/10 text-amber-700 border-amber-500/20',
-		resolved: 'bg-zinc-500/10 text-zinc-700 border-zinc-500/20',
+		resolved: 'bg-neutral/10 text-text border-neutral/20',
 		ruled_out: 'bg-rose-500/10 text-rose-700 border-rose-500/20'
 	};
 
@@ -115,7 +115,7 @@
 		mild: 'bg-sky-500/10 text-sky-700 border-sky-500/20',
 		moderate: 'bg-amber-500/10 text-amber-700 border-amber-500/20',
 		severe: 'bg-rose-500/10 text-rose-700 border-rose-500/20',
-		unknown: 'bg-zinc-500/10 text-zinc-700 border-zinc-500/20'
+		unknown: 'bg-neutral/10 text-text border-neutral/20'
 	};
 
 	const formatDate = (value: string | null) => {
@@ -306,7 +306,7 @@
 			</p>
 		</div>
 		<div class="flex items-center gap-2">
-			<div class="h-1.5 w-1.5 rounded-full {row.end_date ? 'bg-rose-400' : 'bg-zinc-300'}"></div>
+			<div class="h-1.5 w-1.5 rounded-full {row.end_date ? 'bg-rose-400' : 'bg-border'}"></div>
 			<p
 				class="text-[11px] font-bold tabular-nums {row.end_date ? 'text-text' : 'text-text-subtle'}"
 			>
@@ -462,10 +462,10 @@
 			</div>
 
 			<div
-				class="group relative overflow-hidden rounded-3xl border border-border bg-surface p-5 shadow-sm transition-colors hover:border-slate-500/30"
+				class="group relative overflow-hidden rounded-3xl border border-border bg-surface p-5 shadow-sm transition-colors hover:border-neutral/30"
 			>
 				<div
-					class="absolute -right-4 -bottom-4 text-slate-500 opacity-[0.03] transition-opacity group-hover:opacity-10"
+					class="absolute -right-4 -bottom-4 text-text-muted opacity-[0.03] transition-opacity group-hover:opacity-10"
 				>
 					<FileText class="h-32 w-32" />
 				</div>

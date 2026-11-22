@@ -199,14 +199,14 @@
 						<button
 							onclick={prevPage}
 							disabled={page <= 1}
-							class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text transition hover:bg-zinc-50 disabled:opacity-40 dark:hover:bg-zinc-800"
+							class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text transition hover:bg-bg disabled:opacity-40"
 						>
 							{m.previous()}
 						</button>
 						<button
 							onclick={nextPage}
 							disabled={!hasMore}
-							class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text transition hover:bg-zinc-50 disabled:opacity-40 dark:hover:bg-zinc-800"
+							class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text transition hover:bg-bg disabled:opacity-40"
 						>
 							{m.next()}
 						</button>

@@ -114,7 +114,7 @@
 		<div class="flex min-w-0 items-center gap-3">
 			<button
 				onclick={() => onOpenSidebar?.()}
-				class="inline-flex items-center justify-center rounded-2xl border border-border/60 bg-glass-surface p-2 text-text-muted shadow-sm backdrop-blur-xl transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none motion-reduce:transition-none dark:focus-visible:ring-offset-zinc-900"
+				class="inline-flex items-center justify-center rounded-2xl border border-border/60 bg-glass-surface p-2 text-text-muted shadow-sm backdrop-blur-xl transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
 				aria-label={m.toggle_navigation()}
 			>
 				<PanelLeft class="h-4 w-4" />
@@ -135,7 +135,7 @@
 			</div>
 
 			<button
-				class="flex h-10 w-10 items-center justify-center rounded-xl bg-btn-primary-bg text-btn-primary-text shadow-sm transition hover:opacity-90 hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none active:scale-95 motion-reduce:transition-none sm:h-auto sm:w-auto sm:px-4 sm:py-2 dark:focus-visible:ring-offset-zinc-900"
+				class="flex h-10 w-10 items-center justify-center rounded-xl bg-btn-primary-bg text-btn-primary-text shadow-sm transition hover:opacity-90 hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none active:scale-95 motion-reduce:transition-none sm:h-auto sm:w-auto sm:px-4 sm:py-2"
 				aria-label={m.new_action()}
 			>
 				<Plus class="h-5 w-5 sm:mr-2" />
@@ -146,7 +146,7 @@
 
 			<div class="flex items-center gap-1.5 sm:gap-3">
 				<button
-					class="flex h-10 w-10 items-center justify-center rounded-xl border border-border/70 bg-surface/70 text-text-muted shadow-sm transition hover:bg-border/50 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none motion-reduce:transition-none dark:focus-visible:ring-offset-zinc-900"
+					class="flex h-10 w-10 items-center justify-center rounded-xl border border-border/70 bg-surface/70 text-text-muted shadow-sm transition hover:bg-border/50 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
 					aria-label={m.toggle_theme()}
 					onclick={theme.toggle}
 				>
@@ -157,12 +157,12 @@
 					{/if}
 				</button>
 				<button
-					class="relative rounded-xl p-2 text-text-muted transition hover:bg-border/50 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none motion-reduce:transition-none dark:focus-visible:ring-offset-zinc-900"
+					class="relative rounded-xl p-2 text-text-muted transition hover:bg-border/50 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
 					aria-label={m.notifications()}
 				>
 					<Bell class="h-5 w-5" />
 					<span
-						class="absolute top-2.5 right-2.5 flex h-2 w-2 animate-pulse rounded-full border-2 border-white bg-[var(--color-secondary)] motion-reduce:animate-none dark:border-black"
+						class="absolute top-2.5 right-2.5 flex h-2 w-2 animate-pulse rounded-full border-2 border-surface bg-secondary motion-reduce:animate-none"
 					></span>
 				</button>
 				<LanguageSwitcher />
@@ -174,7 +174,7 @@
 							aria-label={m.profile()}
 						>
 							<div
-								class="flex h-8 w-8 items-center justify-center rounded-full bg-linear-to-br from-brand to-success text-[10px] font-bold text-white shadow-sm ring-2 ring-white dark:ring-zinc-900"
+								class="flex h-8 w-8 items-center justify-center rounded-full bg-linear-to-br from-brand to-success text-[10px] font-bold text-white shadow-sm ring-2 ring-surface"
 							>
 								{displayInitials}
 							</div>

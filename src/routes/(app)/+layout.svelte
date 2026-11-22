@@ -31,16 +31,8 @@
 	let { children } = $props();
 </script>
 
-<div class="min-h-screen bg-zinc-50 dark:bg-black">
+<div class="min-h-screen bg-bg">
 	<div class="relative">
-		<div class="pointer-events-none absolute inset-0 overflow-hidden">
-			<div
-				class="absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-indigo-500/10 blur-[140px]"
-			></div>
-			<div
-				class="absolute -right-32 -bottom-48 h-96 w-96 rounded-full bg-secondary/10 blur-[140px]"
-			></div>
-		</div>
 		<Sidebar bind:collapsed={isSidebarCollapsed} bind:mobileOpen={isSidebarMobileOpen} />
 		<AppHeader
 			collapsed={isSidebarCollapsed}

@@ -475,7 +475,7 @@
 						{/key}
 
 						{#if uploadedAttachment}
-							<div class="rounded-xl border border-border/60 bg-zinc-50/70 p-3 dark:bg-zinc-900/30">
+							<div class="rounded-xl border border-border/60 bg-bg/70 p-3">
 								<p class="mb-2 text-xs font-bold tracking-wide text-text-subtle uppercase">
 									{m.uploaded_file()}
 								</p>

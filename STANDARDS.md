@@ -103,7 +103,7 @@ Use semantic Tailwind utilities backed by `src/routes/layout.css`:
 - Brand: `bg-brand`, `text-brand`, `border-brand`
 - Brand emphasis: `bg-brand-strong`, `text-brand-strong`
 - Secondary accent: `bg-secondary`, `text-secondary`
-- Status colors: `success`, `error`, `warning`, and `info`
+- Status colors: `success`, `error`, `warning`, `info`, and `neutral` (archived, resolved, out of care)
 
 Do not use arbitrary hex colors. Add a named token to `layout.css` when an intentional system color is missing. The root CSS already defines light and dark values; prefer semantic tokens so both modes work automatically.
 
@@ -157,19 +157,26 @@ Do not use arbitrary hex colors. Add a named token to `layout.css` when an inten
 All permission checking must use the centralized `PERMISSIONS` object constant defined in `src/lib/config/permissions.ts`. Never use raw string literals (e.g. `'CLIENT.VIEW'`) for permission checks.
 
 ### Single Source Of Truth
+
 - Import `PERMISSIONS` from `$lib/config/permissions`.
 - Use domain-scoped values such as `PERMISSIONS.CLIENT.VIEW`, `PERMISSIONS.INVOICE.CREATE`, `PERMISSIONS.REGISTRATION_FORM.UPDATE`.
 
 ### Two-Tier Gating Pattern
 
 #### 1. Page & Route Protection (`+page.ts` Load Function)
+
 - Page routes must enforce permission validation at the top of their browser `+page.ts` `load()` function before executing API calls.
 - If the user lacks permission, throw `error(403, 'You do not have permission to view this resource.')`. SvelteKit will automatically intercept the 403 error and render the shared `+error.svelte` layout containing the `<AccessDenied />` UI.
 - Example:
   ```ts
   export const load: PageLoad = ({ url, fetch, depends }) => {
   	const auth = getAuthState();
-  	if (!auth.hasAnyPermission([PERMISSIONS.REGISTRATION_FORM.VIEW, PERMISSIONS.CARE_COORDINATION.VIEW])) {
+  	if (
+  		!auth.hasAnyPermission([
+  			PERMISSIONS.REGISTRATION_FORM.VIEW,
+  			PERMISSIONS.CARE_COORDINATION.VIEW
+  		])
+  	) {
   		error(403, 'You do not have permission to view registrations.');
   	}
   	// ... Proceed with API data loading ...
@@ -177,6 +184,7 @@ All permission checking must use the centralized `PERMISSIONS` object constant d
   ```
 
 #### 2. Feature & Action Protection (`<PermissionGuard>` Template Wrapper)
+
 - Inside page components, use `<PermissionGuard permission={PERMISSIONS...}>` to gate action controls, buttons, forms, and tabs.
 - Do not wrap entire page layouts in `<PermissionGuard>` HOCs when route gating is already handled in `+page.ts`.
 - Action buttons hide silently when permission is missing (default `<PermissionGuard>` behavior).

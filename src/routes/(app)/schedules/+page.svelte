@@ -66,7 +66,7 @@
 	const TEMPLATE_COLORS = [
 		'bg-emerald-500 text-white dark:bg-emerald-700',
 		'bg-amber-500 text-white dark:bg-amber-700',
-		'bg-indigo-500 text-white dark:bg-indigo-700',
+		'bg-brand text-white',
 		'bg-sky-500 text-white dark:bg-sky-700',
 		'bg-rose-500 text-white dark:bg-rose-700',
 		'bg-secondary text-white dark:bg-secondary',
@@ -1021,7 +1021,7 @@
 								</div>
 								{#if template.isCrossMidnight}
 									<div
-										class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2 py-1 text-[10px] font-medium text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400"
+										class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand/10 px-2 py-1 text-[10px] font-medium text-brand-strong"
 									>
 										<Moon class="h-3 w-3" />
 										<span>{m.cross_midnight()}</span>

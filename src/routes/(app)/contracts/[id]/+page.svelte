@@ -56,12 +56,14 @@
 		},
 		stopped: {
 			label: () => m.stopped(),
-			className: 'bg-slate-600 text-white border-slate-700/50 shadow-sm shadow-slate-700/20',
+			className:
+				'bg-neutral-strong text-white border-neutral-strong/50 shadow-sm shadow-neutral-strong/20',
 			icon: SquareMinus
 		},
 		expired: {
 			label: () => m.expired(),
-			className: 'bg-zinc-500 text-white border-zinc-600/50 shadow-sm shadow-zinc-600/20',
+			className:
+				'bg-neutral text-white border-neutral-strong/50 shadow-sm shadow-neutral-strong/20',
 			icon: Clock
 		}
 	} as const;
@@ -208,7 +210,7 @@
 						<div class="flex flex-wrap items-start justify-between gap-4">
 							<div class="flex items-center gap-4">
 								<div
-									class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-zinc-100 to-zinc-50 text-2xl font-bold text-zinc-700 shadow-inner ring-1 ring-black/5 dark:from-zinc-800 dark:to-zinc-900 dark:text-zinc-300 dark:ring-white/10"
+									class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-bg to-bg text-2xl font-bold text-text shadow-inner ring-1 ring-black/5 dark:ring-white/10"
 								>
 									<FileText class="h-8 w-8 text-brand/70" />
 								</div>
@@ -412,7 +414,7 @@
 								<h3 class="text-sm font-bold tracking-wider text-text-subtle uppercase">
 									{m.departure_information()}
 								</h3>
-								<div class="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900/50">
+								<div class="rounded-2xl bg-bg p-4">
 									<p class="text-sm font-semibold text-text">
 										{m.reason()}:
 										<span class="font-normal text-text-muted"
@@ -454,10 +456,10 @@
 						<div class="grid gap-3 sm:grid-cols-2">
 							{#each contract.attachments as file (file.id)}
 								<div
-									class="group flex items-center gap-4 rounded-2xl border border-border/50 bg-zinc-50/50 p-4 transition-all hover:border-brand/30 hover:bg-white hover:shadow-md dark:bg-zinc-900/50 dark:hover:bg-zinc-800"
+									class="group flex items-center gap-4 rounded-2xl border border-border/50 bg-bg/50 p-4 transition-all hover:border-brand/30 hover:bg-surface hover:shadow-md"
 								>
 									<div
-										class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-brand shadow-sm ring-1 ring-black/5 dark:bg-zinc-800 dark:ring-white/10"
+										class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface text-brand shadow-sm ring-1 ring-black/5 dark:ring-white/10"
 									>
 										<FileText class="h-6 w-6" />
 									</div>
@@ -481,7 +483,7 @@
 								</div>
 							{:else}
 								<div
-									class="col-span-full flex flex-col items-center justify-center rounded-[2.5rem] border border-dashed border-border bg-zinc-50/30 py-16 px-6 text-center dark:bg-zinc-900/20"
+									class="col-span-full flex flex-col items-center justify-center rounded-[2.5rem] border border-dashed border-border bg-bg/30 py-16 px-6 text-center"
 								>
 									<div class="relative mb-6">
 										<div
@@ -536,10 +538,10 @@
 
 						<div class="space-y-6">
 							<div
-								class="flex flex-col items-center rounded-2xl bg-gradient-to-br from-zinc-50 to-zinc-100/50 p-6 text-center dark:from-zinc-900 dark:to-zinc-800/50"
+								class="flex flex-col items-center rounded-2xl bg-gradient-to-br from-bg to-bg/50 p-6 text-center"
 							>
 								<div
-									class="flex h-20 w-20 items-center justify-center rounded-3xl bg-white text-3xl font-bold text-brand shadow-xl ring-4 ring-brand/5 dark:bg-zinc-800"
+									class="flex h-20 w-20 items-center justify-center rounded-3xl bg-surface text-3xl font-bold text-brand shadow-xl ring-4 ring-brand/5"
 								>
 									{contract.client.firstName[0]}{contract.client.lastName[0]}
 								</div>
@@ -553,13 +555,13 @@
 
 								<a
 									href="/clients/{contract.client.id}"
-									class="mt-6 inline-flex h-9 items-center justify-center rounded-xl bg-surface px-4 text-xs font-bold text-text shadow-sm ring-1 ring-border transition-all hover:bg-zinc-100 dark:hover:bg-zinc-800"
+									class="mt-6 inline-flex h-9 items-center justify-center rounded-xl bg-surface px-4 text-xs font-bold text-text shadow-sm ring-1 ring-border transition-all hover:bg-border/50"
 								>
 									{m.view_full_profile()}
 								</a>
 							</div>
 
-							<div class="space-y-3 rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900/50">
+							<div class="space-y-3 rounded-2xl bg-bg p-4">
 								<div class="flex justify-between text-sm">
 									<span class="text-text-muted">{m.bsn()}</span>
 									<span class="font-mono font-bold text-text">{contract.client.bsn ?? '—'}</span>

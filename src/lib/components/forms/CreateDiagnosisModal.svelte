@@ -101,7 +101,7 @@
 		{
 			value: 'resolved',
 			label: m.resolved(),
-			activeClass: 'border-zinc-500/20 bg-zinc-500/10 text-zinc-700'
+			activeClass: 'border-neutral/20 bg-neutral/10 text-text'
 		},
 		{
 			value: 'ruled_out',
@@ -114,7 +114,7 @@
 		{
 			value: 'unknown',
 			label: m.unknown(),
-			activeClass: 'border-zinc-500/20 bg-zinc-500/10 text-zinc-700'
+			activeClass: 'border-neutral/20 bg-neutral/10 text-text'
 		},
 		{
 			value: 'mild',

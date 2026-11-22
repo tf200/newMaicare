@@ -49,9 +49,9 @@
 	> = {
 		no_progress: {
 			label: m.progress_no_progress(),
-			bg: 'bg-zinc-500/10 dark:bg-zinc-500/20',
-			text: 'text-zinc-700 dark:text-zinc-300',
-			border: 'border-zinc-500/20 dark:border-zinc-500/30',
+			bg: 'bg-neutral/10',
+			text: 'text-text',
+			border: 'border-neutral/20',
 			icon: Minus
 		},
 		regression: {
@@ -77,9 +77,9 @@
 		},
 		achieved: {
 			label: m.progress_achieved(),
-			bg: 'bg-indigo-500/10 dark:bg-indigo-500/20',
-			text: 'text-indigo-700 dark:text-indigo-400',
-			border: 'border-indigo-500/20 dark:border-indigo-500/30',
+			bg: 'bg-brand/10',
+			text: 'text-brand-strong',
+			border: 'border-brand/20',
 			icon: CheckCircle2
 		},
 		blocked: {
@@ -198,16 +198,14 @@
 	description={m.goal_progress_history_description()}
 >
 	<div class="space-y-6">
-		<div class="mb-8 border-b border-zinc-100 pb-4 dark:border-zinc-800">
-			<h3 class="text-sm font-semibold text-zinc-500 dark:text-zinc-400">{m.goal()}</h3>
-			<p class="mt-1 text-lg font-bold text-zinc-900 dark:text-white">{goalTitle}</p>
+		<div class="mb-8 border-b border-border pb-4">
+			<h3 class="text-sm font-semibold text-text-muted">{m.goal()}</h3>
+			<p class="mt-1 text-lg font-bold text-text">{goalTitle}</p>
 		</div>
 
 		<div use:bindTimelineScroller class="max-h-[62vh] overflow-y-auto pr-1">
 			<div class="relative pl-4 sm:pl-6">
-				<div
-					class="absolute top-4 bottom-4 left-4 w-px bg-zinc-200 sm:left-6 dark:bg-zinc-800"
-				></div>
+				<div class="absolute top-4 bottom-4 left-4 w-px bg-border sm:left-6"></div>
 
 				<div class="space-y-8">
 					{#if isInitialLoading}
@@ -215,17 +213,17 @@
 							<div class="relative flex items-start gap-4 sm:gap-6">
 								<div class="relative z-10 mt-1.5 -ml-[11px] sm:-ml-[15px]">
 									<div
-										class="h-10 w-10 animate-pulse rounded-full border border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800"
+										class="h-10 w-10 animate-pulse rounded-full border border-border bg-bg"
 									></div>
 								</div>
 								<div
-									class="h-28 flex-1 animate-pulse rounded-2xl border border-zinc-100 bg-zinc-100/60 dark:border-zinc-800 dark:bg-zinc-900/60"
+									class="h-28 flex-1 animate-pulse rounded-2xl border border-border bg-bg/60"
 								></div>
 							</div>
 						{/each}
 					{:else if historyItems.length === 0}
 						<div
-							class="rounded-2xl border border-zinc-200 bg-zinc-50 p-6 text-sm font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-300"
+							class="rounded-2xl border border-border bg-bg p-6 text-sm font-medium text-text-muted"
 						>
 							{m.no_completed_goal_evaluations()}
 						</div>
@@ -238,7 +236,7 @@
 								<div
 									class="relative z-10 mt-1.5 -ml-[11px] flex shrink-0 items-center justify-center sm:-ml-[15px]"
 								>
-									<div class="rounded-full bg-white p-1 dark:bg-zinc-900">
+									<div class="rounded-full bg-surface p-1">
 										<div
 											class="flex h-8 w-8 items-center justify-center rounded-full border-2 {config.bg} {config.border} {config.text}"
 										>
@@ -248,7 +246,7 @@
 								</div>
 
 								<div
-									class="flex-1 rounded-2xl border border-zinc-100 bg-zinc-50/50 p-5 shadow-sm transition-colors hover:bg-zinc-50 dark:border-zinc-800/60 dark:bg-zinc-900/40 dark:hover:bg-zinc-800/50"
+									class="flex-1 rounded-2xl border border-border bg-bg/50 p-5 shadow-sm transition-colors hover:bg-bg"
 								>
 									<div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
 										<div class="space-y-1">
@@ -258,11 +256,11 @@
 												>
 													{config.label}
 												</span>
-												<span class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+												<span class="text-sm font-medium text-text-muted">
 													{formatDate(record.evaluation_date)}
 												</span>
 											</div>
-											<div class="flex items-center gap-2 text-xs text-zinc-400 dark:text-zinc-500">
+											<div class="flex items-center gap-2 text-xs text-text-subtle">
 												<CalendarClock class="h-3.5 w-3.5" />
 												<span>
 													{m.period_range({
@@ -273,23 +271,17 @@
 											</div>
 										</div>
 
-										<div
-											class="flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400"
-										>
+										<div class="flex items-center gap-1.5 text-xs font-medium text-text-muted">
 											<User class="h-3.5 w-3.5" />
 											<span>{record.creator_name || m.not_available_short()}</span>
 										</div>
 									</div>
 
 									{#if record.notes}
-										<div
-											class="mt-4 rounded-xl border border-zinc-100 bg-white p-4 dark:border-zinc-800/80 dark:bg-zinc-900"
-										>
+										<div class="mt-4 rounded-xl border border-border bg-surface p-4">
 											<div class="flex gap-3">
-												<FileText
-													class="mt-0.5 h-4 w-4 shrink-0 text-zinc-400 dark:text-zinc-500"
-												/>
-												<p class="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+												<FileText class="mt-0.5 h-4 w-4 shrink-0 text-text-subtle" />
+												<p class="text-sm leading-relaxed text-text">
 													{record.notes}
 												</p>
 											</div>
@@ -304,12 +296,12 @@
 				<div use:bindTimelineSentinel class="h-6"></div>
 
 				{#if loading && historyItems.length > 0}
-					<div class="mt-2 flex items-center justify-center gap-2 text-xs text-zinc-500">
+					<div class="mt-2 flex items-center justify-center gap-2 text-xs text-text-muted">
 						<Loader2 class="h-3.5 w-3.5 animate-spin" />
 						{m.loading_more_entries()}
 					</div>
 				{:else if !canLoadMore && historyItems.length > 0}
-					<div class="mt-2 text-center text-xs text-zinc-400">
+					<div class="mt-2 text-center text-xs text-text-subtle">
 						{m.showing_of_entries({ shown: historyItems.length, total: totalCount })}
 					</div>
 				{/if}
