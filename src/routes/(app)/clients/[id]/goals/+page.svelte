@@ -6,7 +6,6 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import {
-		Target,
 		CalendarClock,
 		Activity,
 		Plus,
@@ -258,37 +257,20 @@
 	{@const lastCompleted = goalsData.history[0] ?? null}
 
 	<section class="space-y-8 pb-12">
-		<header
-			class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
-		>
-			<div class="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-				<div class="space-y-2">
-					<div class="flex items-center gap-3 text-sm font-semibold text-brand">
-						<span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10">
-							<Target class="h-5 w-5" />
-						</span>
-						<span>{m.client_care_plan()}</span>
-					</div>
-					<h1 class="text-2xl font-bold tracking-tight text-text">
-						{m.goals_evaluations()}
-					</h1>
-					<p class="max-w-2xl text-sm font-medium text-text-muted">
-						{m.goals_evaluations_description()}
-					</p>
-				</div>
-
-				<div class="flex items-center gap-3">
-					<Button
-						disabled={!goalsData.can_update_goals}
-						onclick={() => (createGoalModalOpen = true)}
-						class="gap-2"
-					>
-						<Plus class="h-4 w-4" />
-						{m.new_goal()}
-					</Button>
-				</div>
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="min-w-0">
+				<h2 class="text-base font-semibold text-text">{m.goals_evaluations()}</h2>
+				<p class="text-sm text-text-muted">{m.goals_evaluations_description()}</p>
 			</div>
-		</header>
+			<Button
+				size="sm"
+				disabled={!goalsData.can_update_goals}
+				onclick={() => (createGoalModalOpen = true)}
+			>
+				<Plus class="h-4 w-4" />
+				{m.new_goal()}
+			</Button>
+		</div>
 		{#if goalsData.loadError}
 			<InlineErrorBanner
 				message={goalsData.loadError}

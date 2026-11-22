@@ -288,63 +288,32 @@
 {:then appointmentCardData}
 	{@const appointmentCard = appointmentCardData.appointmentCard}
 	<section class="space-y-6 pb-12">
-		<header
-			class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
-		>
-			<div
-				class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-brand/15 to-emerald-200/20 blur-2xl"
-			></div>
-			<div
-				class="pointer-events-none absolute -bottom-16 -left-12 h-36 w-36 rounded-full bg-linear-to-br from-cyan-200/25 to-brand/5 blur-2xl"
-			></div>
-			<div
-				class="pointer-events-none absolute top-1/3 right-1/3 h-20 w-20 rounded-full bg-linear-to-br from-amber-200/15 to-orange-200/10 blur-xl"
-			></div>
-			<div class="relative space-y-4">
-				<div class="flex flex-wrap items-center justify-between gap-3">
-					<div class="space-y-2">
-						<div class="hidden"></div>
-						<div class="flex items-center gap-3 text-sm font-semibold text-brand">
-							<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10">
-								<ClipboardList class="h-5 w-5" />
-							</span>
-							<span>{m.client_documentation()}</span>
-						</div>
-						<h1 class="text-3xl font-bold tracking-tighter text-text">{m.appointment_card()}</h1>
-						<p class="max-w-2xl text-sm font-medium text-text-muted">
-							{m.appointment_card_description()}
-						</p>
-					</div>
-					<div class="flex flex-wrap gap-2">
-						{#if !isEditing}
-							<Button
-								variant="ghost"
-								class="border border-border"
-								onclick={() => startEditing(appointmentCard)}>{m.edit_card()}</Button
-							>
-						{/if}
-						<Button
-							variant="primary"
-							isLoading={isGenerating}
-							onclick={() => generateDocument(appointmentCard.client_id)}
-						>
-							>{m.generate_document()}</Button
-						>
-					</div>
-				</div>
-				<div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-					<span class="rounded-full border border-border bg-bg px-3 py-1 text-text-muted"
-						>{m.client()}: {appointmentCard.client_id}</span
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="min-w-0">
+				<h2 class="text-base font-semibold text-text">{m.appointment_card()}</h2>
+				<p class="text-sm text-text-muted">
+					{m.appointment_card_description()}
+					<span class="block text-xs text-text-subtle"
+						>{m.created()}: {formatTimestamp(appointmentCard.created_at)} · {m.updated()}: {formatTimestamp(
+							appointmentCard.updated_at
+						)}</span
 					>
-					<span class="rounded-full border border-border bg-bg px-3 py-1 text-text-muted"
-						>{m.created()}: {formatTimestamp(appointmentCard.created_at)}</span
-					>
-					<span class="rounded-full border border-border bg-bg px-3 py-1 text-text-muted"
-						>{m.updated()}: {formatTimestamp(appointmentCard.updated_at)}</span
-					>
-				</div>
+				</p>
 			</div>
-		</header>
+			<div class="flex flex-wrap gap-2">
+				{#if !isEditing}
+					<Button variant="secondary" size="sm" onclick={() => startEditing(appointmentCard)}
+						>{m.edit_card()}</Button
+					>
+				{/if}
+				<Button
+					size="sm"
+					isLoading={isGenerating}
+					onclick={() => generateDocument(appointmentCard.client_id)}
+					>{m.generate_document()}</Button
+				>
+			</div>
+		</div>
 
 		{#if appointmentCardData.loadError}
 			<InlineErrorBanner

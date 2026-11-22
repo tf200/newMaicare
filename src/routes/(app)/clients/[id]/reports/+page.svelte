@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '$lib/components/ui/Button.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -8,7 +9,6 @@
 		updateClientProgressReport
 	} from '$lib/api/clients';
 	import {
-		FileText,
 		Search,
 		Plus,
 		Eye,
@@ -461,36 +461,16 @@
 {/snippet}
 
 <section class="space-y-6">
-	<header
-		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
-	>
-		<div
-			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-brand/10 to-emerald-100/20 blur-2xl"
-		></div>
-		<div class="relative flex flex-wrap items-start justify-between gap-6">
-			<div class="space-y-3">
-				<div class="hidden"></div>
-				<div class="flex items-center gap-3 text-sm font-semibold text-brand">
-					<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10">
-						<FileText class="h-5 w-5" />
-					</span>
-					<span>{m.client_documentation()}</span>
-				</div>
-				<h1 class="text-3xl font-bold tracking-tighter text-text">{m.progress_reports()}</h1>
-				<p class="max-w-2xl text-sm font-medium text-text-muted">
-					{m.progress_reports_description()}
-				</p>
-			</div>
-
-			<button
-				class="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:opacity-90"
-				onclick={() => (isCreateModalOpen = true)}
-			>
-				<Plus class="h-4 w-4" />
-				{m.create_report()}
-			</button>
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<div class="min-w-0">
+			<h2 class="text-base font-semibold text-text">{m.progress_reports()}</h2>
+			<p class="text-sm text-text-muted">{m.progress_reports_description()}</p>
 		</div>
-	</header>
+		<Button size="sm" onclick={() => (isCreateModalOpen = true)}>
+			<Plus class="h-4 w-4" />
+			{m.create_report()}
+		</Button>
+	</div>
 
 	{#if reportsData.loadError}
 		<InlineErrorBanner

@@ -1,15 +1,8 @@
 <script lang="ts">
-	import {
-		Activity,
-		CheckCircle2,
-		Clock,
-		ExternalLink,
-		FileText,
-		ShieldAlert
-	} from 'lucide-svelte';
+	import { resolve } from '$app/paths';
+	import Card from '$lib/components/ui/Card.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
-	import { resolve } from '$app/paths';
 	import type { ClientTimelineItem } from '../../overview.shared';
 	import { formatOverviewDate } from '../overview-date';
 
@@ -20,8 +13,8 @@
 
 	let { clientId, timeline }: Props = $props();
 
-	const formatDate = (dateString?: string) =>
-		formatOverviewDate(dateString, getLocale(), m.not_available_short());
+	const formatDate = (value?: string) =>
+		formatOverviewDate(value, getLocale(), m.not_available_short());
 
 	const getTimelineHref = (item: ClientTimelineItem) => {
 		if (item.type === 'report')
@@ -34,64 +27,35 @@
 	};
 </script>
 
-<section class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-	<div class="mb-6 flex items-center justify-between">
-		<div class="flex items-center gap-3">
-			<div
-				class="flex h-10 w-10 items-center justify-center rounded-xl bg-info/10 text-info-strong"
-			>
-				<Clock class="h-5 w-5" aria-hidden="true" />
-			</div>
-			<h2 class="text-lg font-semibold tracking-tight text-text">{m.recent_activity()}</h2>
-		</div>
-	</div>
-
-	{#if timeline.length > 0}
-		<div
-			class="relative space-y-6 before:absolute before:top-2 before:bottom-2 before:left-[19px] before:w-0.5 before:bg-border"
-		>
+<Card title={m.recent_activity()} padding="none">
+	{#if timeline.length === 0}
+		<p class="px-5 py-6 text-center text-sm text-text-muted">{m.no_recent_activity()}</p>
+	{:else}
+		<ul class="divide-y divide-border/60">
 			{#each timeline as item (item.id)}
 				{@const href = getTimelineHref(item)}
-				<div class="relative pl-12">
-					<div
-						class="absolute left-0 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface shadow-sm ring-4 ring-surface"
-					>
-						{#if item.type === 'report'}
-							<FileText class="h-4 w-4 text-brand" aria-hidden="true" />
-						{:else if item.type === 'incident'}
-							<ShieldAlert class="h-4 w-4 text-error-strong" aria-hidden="true" />
-						{:else if item.type === 'evaluation'}
-							<CheckCircle2 class="h-4 w-4 text-success-strong" aria-hidden="true" />
-						{:else}
-							<Activity class="h-4 w-4 text-info-strong" aria-hidden="true" />
-						{/if}
-					</div>
-					<div class="flex flex-col gap-1">
-						<div class="flex items-center justify-between gap-2">
-							<p class="text-sm font-bold text-text">{item.title}</p>
-							<span class="text-[10px] font-medium text-text-subtle uppercase">
-								{formatDate(item.date)}
-							</span>
-						</div>
-						<p class="text-xs text-text-muted">{item.meta}</p>
+				<li class="flex items-start gap-4 px-5 py-3">
+					<span class="w-24 shrink-0 pt-0.5 text-xs text-text-muted tabular-nums">
+						{formatDate(item.date)}
+					</span>
+					<div class="min-w-0 flex-1">
 						{#if href}
-							<!-- href is built exclusively with resolve() and localizeHref(). -->
+							<!-- href is built with resolve() and localizeHref(). -->
 							<!-- eslint-disable svelte/no-navigation-without-resolve -->
 							<a
 								{href}
 								data-sveltekit-preload-data="hover"
-								class="mt-1 inline-flex min-h-8 items-center gap-1 rounded-lg text-[11px] font-bold text-brand hover:underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+								class="rounded text-sm font-medium text-text hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+								>{item.title}</a
 							>
-								{m.view_details()}
-								<ExternalLink class="h-3 w-3" aria-hidden="true" />
-							</a>
 							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						{:else}
+							<p class="text-sm font-medium text-text">{item.title}</p>
 						{/if}
+						<p class="text-xs text-text-muted">{item.meta}</p>
 					</div>
-				</div>
+				</li>
 			{/each}
-		</div>
-	{:else}
-		<p class="text-sm text-text-muted">{m.no_recent_activity()}</p>
+		</ul>
 	{/if}
-</section>
+</Card>

@@ -4,6 +4,7 @@
 	import Card from '$lib/components/ui/Card.svelte';
 	import PageHeader from '$lib/components/ui/PageHeader.svelte';
 	import Tabs from '$lib/components/ui/Tabs.svelte';
+	import TabNav from '$lib/components/ui/TabNav.svelte';
 	import Section from '../_showcase/Section.svelte';
 	import Specimen from '../_showcase/Specimen.svelte';
 
@@ -13,7 +14,7 @@
 <Section
 	id="layout"
 	title="Page header, card & tabs"
-	files="ui/PageHeader.svelte, ui/Card.svelte, ui/Tabs.svelte"
+	files="ui/PageHeader.svelte, ui/Card.svelte, ui/Tabs.svelte, ui/TabNav.svelte"
 >
 	<Specimen label="PageHeader with icon and actions" wide>
 		<div class="bg-bg p-4">
@@ -84,6 +85,19 @@
 					<p class="p-5 text-sm text-text-muted">Content of the "{tab}" tab.</p>
 				</Tabs>
 			</div>
+		</div>
+	</Specimen>
+	<Specimen label="TabNav: tabs that are links to sub-pages (client file)" wide>
+		<div class="bg-bg p-4">
+			<TabNav
+				label="Client file"
+				items={[
+					{ href: '#overview', label: 'Overview', active: true },
+					{ href: '#goals', label: 'Goals', active: false },
+					{ href: '#reports', label: 'Progress reports', count: 4, active: false },
+					{ href: '#contracts', label: 'Contracts', count: 1, active: false }
+				]}
+			/>
 		</div>
 	</Specimen>
 </Section>

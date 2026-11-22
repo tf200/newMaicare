@@ -378,28 +378,12 @@
 	{@const criticalCount = medicationRows.filter((row) => row.is_critical).length}
 
 	<section class="space-y-6 pb-12">
-		<header
-			class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
-		>
-			<div
-				class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-rose-200/60 to-secondary/20 blur-2xl"
-			></div>
-			<div class="relative space-y-2">
-				<div class="space-y-2">
-					<div class="hidden"></div>
-					<div class="flex items-center gap-3 text-sm font-semibold text-brand">
-						<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10">
-							<HeartPulse class="h-5 w-5" />
-						</span>
-						<span>{m.client_health_overview()}</span>
-					</div>
-					<h1 class="text-3xl font-bold tracking-tighter text-text">{m.medical_dossier()}</h1>
-					<p class="max-w-2xl text-sm font-medium text-text-muted">
-						{m.medical_dossier_description()}
-					</p>
-				</div>
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="min-w-0">
+				<h2 class="text-base font-semibold text-text">{m.medical_dossier()}</h2>
+				<p class="text-sm text-text-muted">{m.medical_dossier_description()}</p>
 			</div>
-		</header>
+		</div>
 
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 			<div

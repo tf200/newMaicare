@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
-	import { Calendar, Clock3, Eye, HandCoins, Plus, ShieldCheck, ScrollText } from 'lucide-svelte';
+	import { Calendar, Clock3, Eye, HandCoins, Plus, ShieldCheck } from 'lucide-svelte';
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
@@ -171,35 +171,18 @@
 {/snippet}
 
 <section class="space-y-6 pb-12">
-	<header
-		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
-	>
-		<div
-			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-linear-to-br from-brand/10 to-violet-100/20 blur-2xl"
-		></div>
-		<div class="relative flex flex-wrap items-start justify-between gap-6">
-			<div class="space-y-2">
-				<div class="hidden"></div>
-				<div class="flex items-center gap-3 text-sm font-semibold text-brand">
-					<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10">
-						<ScrollText class="h-5 w-5" />
-					</span>
-					<span>{m.client_administration()}</span>
-				</div>
-				<h1 class="text-3xl font-bold tracking-tighter text-text">{m.contracts()}</h1>
-				<p class="max-w-2xl text-sm font-medium text-text-muted">
-					{m.contracts_overview()}
-				</p>
-			</div>
-
-			<PermissionGuard permission={PERMISSIONS.CONTRACT.CREATE}>
-				<Button class="gap-2" onclick={() => (showCreateContract = true)}>
-					<Plus class="h-4 w-4" />
-					{m.create_contract()}
-				</Button>
-			</PermissionGuard>
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<div class="min-w-0">
+			<h2 class="text-base font-semibold text-text">{m.contracts()}</h2>
+			<p class="text-sm text-text-muted">{m.contracts_overview()}</p>
 		</div>
-	</header>
+		<PermissionGuard permission={PERMISSIONS.CONTRACT.CREATE}>
+			<Button size="sm" onclick={() => (showCreateContract = true)}>
+				<Plus class="h-4 w-4" />
+				{m.create_contract()}
+			</Button>
+		</PermissionGuard>
+	</div>
 
 	<PermissionGuard permission={PERMISSIONS.CONTRACT.CREATE}>
 		<CreateContractForm

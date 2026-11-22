@@ -14,15 +14,7 @@
 	} from '$lib/schemas/involved-employee';
 	import { formatFormError } from '$lib/utils/form-errors';
 	import { createClientCoordinatorSchema } from '$lib/schemas/client-coordinator';
-	import {
-		BriefcaseBusiness,
-		CalendarDays,
-		Pencil,
-		Plus,
-		Trash2,
-		UsersRound,
-		UserRound
-	} from 'lucide-svelte';
+	import { BriefcaseBusiness, CalendarDays, Pencil, Plus, Trash2, UserRound } from 'lucide-svelte';
 	import {
 		createClientInvolvedEmployee,
 		deleteClientCoordinator,
@@ -347,31 +339,18 @@
 <svelte:head><title>{m.involved_employees()} | MaiCare</title></svelte:head>
 
 <section class="space-y-6 pb-12">
-	<header
-		class="relative overflow-hidden rounded-3xl border border-border bg-surface p-6 shadow-sm"
-	>
-		<div
-			class="pointer-events-none absolute -top-16 -right-12 h-44 w-44 rounded-full bg-brand/10 blur-3xl"
-		></div>
-		<div class="relative flex flex-wrap items-start justify-between gap-4">
-			<div>
-				<div class="mb-3 flex items-center gap-2 text-sm font-semibold text-brand">
-					<span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10"
-						><UsersRound class="h-5 w-5" /></span
-					>{m.client_network()}
-				</div>
-				<h1 class="text-3xl font-bold tracking-tight text-text">{m.involved_employees()}</h1>
-				<p class="mt-2 max-w-2xl text-sm font-medium text-text-muted">
-					{m.involved_employees_description()}
-				</p>
-			</div>
-			<PermissionGuard permission={PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_CREATE}
-				><Button onclick={openCreate} disabled={!rolesAvailable}
-					><Plus class="h-4 w-4" />{m.add_involved_employee()}</Button
-				></PermissionGuard
-			>
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<div class="min-w-0">
+			<h2 class="text-base font-semibold text-text">{m.involved_employees()}</h2>
+			<p class="text-sm text-text-muted">{m.involved_employees_description()}</p>
 		</div>
-	</header>
+		<PermissionGuard permission={PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_CREATE}>
+			<Button size="sm" onclick={openCreate} disabled={!rolesAvailable}>
+				<Plus class="h-4 w-4" />
+				{m.add_involved_employee()}
+			</Button>
+		</PermissionGuard>
+	</div>
 
 	<section class="rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-6">
 		<div class="flex flex-wrap items-start justify-between gap-4">
