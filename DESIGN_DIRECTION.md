@@ -142,6 +142,13 @@ Page groups, in order. The first page of group A is the pilot: it sets the patte
   - Status as `Badge` with a dot (status tones); counts in muted text with `tabular-nums`, red only when it matters.
   - Sentence case for headings, labels and values; links via `resolve()` + `localizeHref()`.
   - `PageLayout` not needed yet (full width); decide it on the first page that needs the narrow width.
+- [x] Group A list pages with the same layout as clients: employees, in care, waiting list, registrations, intakes, contracts, organization, senders, incidents, invoices (one commit per page, then `bb4021e` so every table fits the card at 1366px: long cells truncate with the full text on hover).
+- [ ] Group A pages with a different layout, still to do: evaluations (several queues), appointments (work approvals view).
+- Follow-ups noticed during group A:
+  - Shared components: `StatCard` colours should take the status tones (success/warning/info/error) instead of emerald/amber/rose; a small `Avatar` component for the initials circle; `Button` with `href` for link actions (invoices "Create invoice"); `SegmentedControl` doc comment still lists the old colour names.
+  - Waiting list title says "Wait list" but its breadcrumb says "Waiting list".
+  - Registrations and intakes format dates with a fixed `nl-NL`; some delete-modal texts and tooltips are hard-coded English.
+  - Local seed: registrations have an empty submission date (shows as "31 dec 1").
 
 ### Order and parallel work
 
