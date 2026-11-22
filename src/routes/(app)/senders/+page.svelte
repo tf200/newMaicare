@@ -1,22 +1,16 @@
 <script lang="ts">
-	import {
-		BadgeCheck,
-		Link,
-		Pencil,
-		Phone,
-		Plus,
-		Search,
-		Send,
-		UserRound,
-		UsersRound
-	} from 'lucide-svelte';
+	import { BadgeCheck, Link, Pencil, Plus, Search, Send, UsersRound } from 'lucide-svelte';
 	import { afterNavigate, goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
 	import StatCard from '$lib/components/ui/StatCard.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Input from '$lib/components/ui/Input.svelte';
+	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
+	import PageHeader from '$lib/components/ui/PageHeader.svelte';
 	import CreateSenderForm from '$lib/components/forms/CreateSenderForm.svelte';
 	import EditSenderForm from '$lib/components/forms/EditSenderForm.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -26,21 +20,17 @@
 	let { data }: PageProps = $props();
 	type SenderRow = SendersLoadResult['senders'][number];
 
-	const columns = $derived<DataTableColumn[]>([
-		{ key: 'name', label: m.sender(), headerClass: 'pl-14' },
-		{ key: 'location', label: m.location() },
-		{ key: 'phone', label: m.phone() },
-		{ key: 'registration', label: m.registration(), width: '190px' },
-		{ key: 'clientsCount', label: m.clients(), align: 'right', width: '110px' },
-		{ key: 'actions', label: '', align: 'right', width: '60px' }
-	]);
-
-	const senderTypeClasses: Record<string, string> = {
-		main_provider: 'border border-brand/70 bg-brand text-white',
-		local_authority: 'border border-border bg-border text-text-muted',
-		particular_party: 'border border-secondary/70 bg-secondary text-white',
-		healthcare_institution: 'border border-info/70 bg-info text-white'
-	};
+	const columns: DataTableColumn[] = [
+		{ key: 'name', label: m.sender() },
+		{ key: 'type', label: m.type(), width: '170px' },
+		{ key: 'address', label: m.address() },
+		{ key: 'city', label: m.city() },
+		{ key: 'phone', label: m.phone(), width: '140px' },
+		{ key: 'kvkNumber', label: m.kvk_label(), width: '110px' },
+		{ key: 'btwNumber', label: m.btw_label(), width: '150px' },
+		{ key: 'clientsCount', label: m.clients(), width: '90px', numeric: true },
+		{ key: 'actions', label: '', align: 'right', width: '52px' }
+	];
 
 	const sendersDataPromise = $derived.by(() => data.sendersData);
 	const currentPage = $derived.by(() => data.initial.page);
@@ -66,11 +56,10 @@
 	const updateQuery = (pageValue: number, searchValue: string) => {
 		const nextQuery = buildQuery(pageValue, searchValue);
 		if (page.url.searchParams.toString() === nextQuery) return;
-		goto(resolve(`/(app)/senders?${nextQuery}`), {
-			replaceState: true,
-			keepFocus: true,
-			noScroll: true
-		});
+		const pathname = localizeHref(resolve('/(app)/senders'));
+		// The pathname is already produced by resolve() and then localized.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(`${pathname}?${nextQuery}`, { replaceState: true, keepFocus: true, noScroll: true });
 	};
 
 	const applySearch = () => {
@@ -106,11 +95,6 @@
 		return value || '—';
 	};
 
-	const getTypeMeta = (value: string) => ({
-		label: getTypeLabel(value),
-		className: senderTypeClasses[value] ?? 'bg-border/50 text-text-muted'
-	});
-
 	const isRegistered = (sender: SenderRow) => Boolean(sender.kvkNumber || sender.btwNumber);
 </script>
 
@@ -118,95 +102,78 @@
 	<title>{m.senders_page_title()}</title>
 </svelte:head>
 
-{#snippet tableFilters()}
-	<div class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
-		<div class="relative w-full sm:w-auto">
-			<label class="sr-only" for="sender-search">{m.search_senders_placeholder()}</label>
-			<Search
-				class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
-			/>
-			<input
-				id="sender-search"
-				type="text"
+{#snippet tableToolbar()}
+	<div class="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-end">
+		<div class="w-full sm:w-60">
+			<Input
+				type="search"
+				class="pl-9"
 				placeholder={m.search_senders_placeholder()}
+				aria-label={m.search_senders_placeholder()}
 				bind:value={searchTerm}
-				class="h-9 w-full rounded-xl border border-border bg-surface pr-3 pl-9 text-sm font-medium text-text-muted placeholder:text-text-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-64"
 				onkeydown={(event) => {
 					if (event.key === 'Enter') applySearch();
 				}}
 				onblur={applySearch}
-			/>
+			>
+				<Search
+					class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
+					aria-hidden="true"
+				/>
+			</Input>
 		</div>
 	</div>
 {/snippet}
 
 {#snippet nameCell(row: SenderRow)}
-	{@const typeMeta = getTypeMeta(row.types)}
-	<div class="flex items-center gap-3">
-		<div
-			class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand ring-1 ring-brand/20"
-		>
-			<UserRound class="h-5 w-5" />
-		</div>
-		<div class="space-y-1">
-			<p class="text-sm font-semibold text-text">{row.name}</p>
-			<span
-				class="inline-flex w-fit items-center gap-2 rounded-full px-2.5 py-1 text-[11px] font-semibold {typeMeta.className}"
-			>
-				{typeMeta.label}
-			</span>
-		</div>
-	</div>
+	<span class="font-medium whitespace-nowrap text-text">{row.name}</span>
 {/snippet}
 
-{#snippet locationCell(row: SenderRow)}
-	<div class="space-y-1">
-		<span class="text-sm font-medium text-text-muted">{formatCity(row)}</span>
-		<span class="block text-xs text-text-subtle">{formatOptional(formatAddress(row))}</span>
-	</div>
+{#snippet typeCell(row: SenderRow)}
+	<span class="whitespace-nowrap text-text">{getTypeLabel(row.types)}</span>
+{/snippet}
+
+{#snippet addressCell(row: SenderRow)}
+	{@const address = formatAddress(row)}
+	<span class="whitespace-nowrap {address ? 'text-text' : 'text-text-subtle'}">
+		{formatOptional(address)}
+	</span>
+{/snippet}
+
+{#snippet cityCell(row: SenderRow)}
+	{@const city = formatCity(row)}
+	<span class="whitespace-nowrap {city ? 'text-text' : 'text-text-subtle'}">
+		{formatOptional(city)}
+	</span>
 {/snippet}
 
 {#snippet phoneCell(row: SenderRow)}
-	<div class="flex items-center gap-2 text-sm text-text-muted">
-		<Phone class="h-4 w-4 text-text-subtle" />
-		<span>{formatOptional(row.phoneNumber)}</span>
-	</div>
+	<span class="whitespace-nowrap tabular-nums {row.phoneNumber ? 'text-text' : 'text-text-subtle'}">
+		{formatOptional(row.phoneNumber)}
+	</span>
 {/snippet}
 
-{#snippet registrationCell(row: SenderRow)}
-	<div class="flex flex-col gap-1 text-xs text-text-muted">
-		{#if row.kvkNumber}
-			<span
-				class="inline-flex w-fit items-center gap-2 rounded-full border border-secondary/70 bg-secondary px-2.5 py-1 font-semibold text-white"
-			>
-				KVK <span class="font-normal text-white">{row.kvkNumber}</span>
-			</span>
-		{/if}
-		{#if row.btwNumber}
-			<span
-				class="inline-flex w-fit items-center gap-2 rounded-full border border-brand/70 bg-brand px-2.5 py-1 font-semibold text-white"
-			>
-				BTW <span class="font-normal text-white">{row.btwNumber}</span>
-			</span>
-		{/if}
-		{#if !row.kvkNumber && !row.btwNumber}
-			<span class="text-text-subtle">—</span>
-		{/if}
-	</div>
+{#snippet kvkNumberCell(row: SenderRow)}
+	<span class="whitespace-nowrap tabular-nums {row.kvkNumber ? 'text-text' : 'text-text-subtle'}">
+		{formatOptional(row.kvkNumber)}
+	</span>
+{/snippet}
+
+{#snippet btwNumberCell(row: SenderRow)}
+	<span class="whitespace-nowrap tabular-nums {row.btwNumber ? 'text-text' : 'text-text-subtle'}">
+		{formatOptional(row.btwNumber)}
+	</span>
 {/snippet}
 
 {#snippet clientCountCell(row: SenderRow)}
-	<span class="inline-flex items-center justify-end gap-1.5">
-		<span class="text-sm font-semibold text-text">{row.clientsCount}</span>
-		<span class="text-xs text-text-subtle">{m.clients()}</span>
-	</span>
+	<span class="text-text tabular-nums">{row.clientsCount}</span>
 {/snippet}
 
 {#snippet actionsCell(row: SenderRow)}
 	<div class="flex justify-end gap-1">
 		<button
 			type="button"
-			class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition hover:bg-border/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+			class="flex h-7 w-7 items-center justify-center rounded-control text-text-subtle transition hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
 			title={m.edit_sender()}
 			aria-label={m.edit_sender()}
 			onclick={() => openEdit(row.id)}
@@ -216,32 +183,23 @@
 	</div>
 {/snippet}
 
-<section class="space-y-6">
-	<header
-		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
-	>
-		<div
-			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-gradient-to-br from-brand/15 to-success/10 blur-2xl"
-		></div>
-		<div class="relative flex flex-wrap items-start justify-between gap-6">
-			<div class="space-y-3">
-				<div class="flex items-center gap-3 text-sm font-semibold text-brand">
-					<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10">
-						<Send class="h-5 w-5" />
-					</span>
-					<span>{m.senders()}</span>
-				</div>
-				<h1 class="text-3xl font-bold tracking-tighter text-text">{m.senders()}</h1>
-				<p class="max-w-2xl text-sm font-medium text-text-muted">
-					{m.senders_description()}
-				</p>
-			</div>
-			<Button class="gap-2" onclick={() => (showCreateSender = true)}>
-				<Plus class="h-4 w-4" />
+{#snippet statSkeleton()}
+	<div class="rounded-card border border-border bg-surface px-4 py-3 shadow-sm" aria-busy="true">
+		<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-6 w-12 animate-pulse rounded bg-border/70"></div>
+		<div class="mt-2 h-3 w-32 animate-pulse rounded bg-border/70"></div>
+	</div>
+{/snippet}
+
+<section class="space-y-5">
+	<PageHeader title={m.senders()} description={m.senders_description()} icon={Send}>
+		{#snippet actions()}
+			<Button onclick={() => (showCreateSender = true)}>
+				<Plus class="h-4 w-4" aria-hidden="true" />
 				{m.add_sender()}
 			</Button>
-		</div>
-	</header>
+		{/snippet}
+	</PageHeader>
 
 	<CreateSenderForm bind:open={showCreateSender} onCreated={() => invalidate('app:senders:list')} />
 	<EditSenderForm
@@ -253,10 +211,7 @@
 	{#await sendersDataPromise}
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 			{#each [1, 2, 3] as item (item)}
-				<div class="rounded-3xl border border-border bg-surface p-5 shadow-sm" aria-busy="true">
-					<div class="h-3 w-24 animate-pulse rounded bg-border/70"></div>
-					<div class="mt-3 h-8 w-16 animate-pulse rounded bg-border/70"></div>
-				</div>
+				{@render statSkeleton()}
 			{/each}
 		</div>
 
@@ -272,9 +227,8 @@
 				onPageChange: (nextPage) => updateQuery(nextPage, appliedSearch)
 			}}
 			rowKey="id"
-			title={m.sender_directory()}
-			description={m.sender_directory_description()}
-			toolbar={tableFilters}
+			caption={m.sender_directory()}
+			toolbar={tableToolbar}
 			empty={{
 				title: m.no_senders_found(),
 				description: m.no_senders_description(),
@@ -282,9 +236,12 @@
 			}}
 			cells={{
 				name: nameCell,
-				location: locationCell,
+				type: typeCell,
+				address: addressCell,
+				city: cityCell,
 				phone: phoneCell,
-				registration: registrationCell,
+				kvkNumber: kvkNumberCell,
+				btwNumber: btwNumberCell,
 				clientsCount: clientCountCell,
 				actions: actionsCell
 			}}
@@ -296,6 +253,13 @@
 			0
 		)}
 		{@const registeredSenders = senders.filter((sender: SenderRow) => isRegistered(sender)).length}
+
+		{#if sendersData.loadError}
+			<InlineErrorBanner
+				message={sendersData.loadError}
+				onRetry={() => invalidate('app:senders:list')}
+			/>
+		{/if}
 
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 			<StatCard
@@ -331,21 +295,21 @@
 				onPageChange: (nextPage) => updateQuery(nextPage, appliedSearch)
 			}}
 			rowKey="id"
-			title={m.sender_directory()}
-			description={m.sender_directory_description()}
-			toolbar={tableFilters}
+			caption={m.sender_directory()}
+			toolbar={tableToolbar}
 			empty={{
 				title: m.no_senders_found(),
 				description: m.no_senders_description(),
 				action: { label: m.add_sender(), onClick: () => (showCreateSender = true) }
 			}}
-			error={sendersData.loadError ?? undefined}
-			onRetry={() => invalidate('app:senders:list')}
 			cells={{
 				name: nameCell,
-				location: locationCell,
+				type: typeCell,
+				address: addressCell,
+				city: cityCell,
 				phone: phoneCell,
-				registration: registrationCell,
+				kvkNumber: kvkNumberCell,
+				btwNumber: btwNumberCell,
 				clientsCount: clientCountCell,
 				actions: actionsCell
 			}}

@@ -1488,7 +1488,7 @@
 	"contact_name": "Contact name",
 	"placeholder_contact_name": "J. de Vries",
 	"placeholder_contact_email": "contact@sender.nl",
-	"edit_sender": "Edit Sender",
+	"edit_sender": "Edit sender",
 	"edit_sender_description": "Update sender information and contact details.",
 	"failed_update_sender": "Failed to update sender.",
 	"failed_fetch_sender_details": "Failed to fetch sender details.",
