@@ -3,6 +3,7 @@
 How the shared UI is built and how to work on it.
 
 - **Colors, shape, type, spacing:** [STANDARDS.md §8 Design System](STANDARDS.md#8-design-system). Tokens live in `src/routes/layout.css`. That section is the only source of truth for visual rules; this file does not repeat them.
+- **Agreed next look (not built yet):** [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md). Docked shell, fewer cards, smaller sizes, calmer text.
 - **The old "Nexus Zinc" system (zinc greys, indigo brand, orange secondary) is retired.** Do not copy zinc/indigo classes from older code. They have been removed; the settings theme picker keeps one literal dark swatch on purpose.
 
 ## Component showcase: `/dev/ui`
