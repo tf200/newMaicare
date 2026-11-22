@@ -133,7 +133,7 @@ Page groups, in order. The first page of group A is the pilot: it sets the patte
   - Fields (`Input`, `Textarea`, Select family, date pickers): 36px by default (`md`), 10px corners, labels in normal text colour without the indent.
   - `FilterMenu`, `SegmentedControl` (32px pills), `Pagination`, `Modal`, `Sheet`, `EmptyState`, `InlineErrorBanner`: smaller and calmer.
   - Still per page (Stage 2): one error banner per page, swapping page-title cards for `PageHeader`, table cells that wrap.
-- [ ] Stage 1.5 Showcase
+- [x] Stage 1.5 Showcase: PageHeader and Card added; all sections checked in light and dark at 1366px, and at 390px (no horizontal overflow, no page errors).
 
 ### Order and parallel work
 
