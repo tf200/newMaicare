@@ -25,7 +25,7 @@
 
 	const nav = [
 		{ id: 'foundations', label: 'Foundations' },
-		{ id: 'layout', label: 'Page header & card' },
+		{ id: 'layout', label: 'Page header, card & tabs' },
 		{ id: 'buttons', label: 'Buttons' },
 		{ id: 'form-fields', label: 'Text fields' },
 		{ id: 'choices', label: 'Checkbox & switch' },

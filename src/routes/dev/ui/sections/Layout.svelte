@@ -3,11 +3,18 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import Tabs from '$lib/components/ui/Tabs.svelte';
 	import Section from '../_showcase/Section.svelte';
 	import Specimen from '../_showcase/Specimen.svelte';
+
+	let tab = $state('todo');
 </script>
 
-<Section id="layout" title="Page header & card" files="ui/PageHeader.svelte, ui/Card.svelte">
+<Section
+	id="layout"
+	title="Page header, card & tabs"
+	files="ui/PageHeader.svelte, ui/Card.svelte, ui/Tabs.svelte"
+>
 	<Specimen label="PageHeader with icon and actions" wide>
 		<div class="bg-bg p-4">
 			<PageHeader
@@ -54,6 +61,29 @@
 	<Specimen label="Card, no header">
 		<div class="bg-bg p-4">
 			<Card><p class="text-sm text-text-muted">Just content.</p></Card>
+		</div>
+	</Specimen>
+	<Specimen label="Tabs in a card, with counts and a tag" wide>
+		<div class="bg-bg p-4">
+			<div class="rounded-card border border-border bg-surface shadow-sm">
+				<Tabs
+					bind:value={tab}
+					label="Evaluations"
+					listClass="px-3"
+					items={[
+						{
+							value: 'todo',
+							label: 'To do',
+							count: 5,
+							tag: { label: '2 critical', tone: 'error' }
+						},
+						{ value: 'drafts', label: 'Drafts', count: 16 },
+						{ value: 'submitted', label: 'Submitted', count: 11 }
+					]}
+				>
+					<p class="p-5 text-sm text-text-muted">Content of the "{tab}" tab.</p>
+				</Tabs>
+			</div>
 		</div>
 	</Specimen>
 </Section>
