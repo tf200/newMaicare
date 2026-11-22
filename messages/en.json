@@ -210,7 +210,7 @@
 	"employment_number": "Employment Number",
 	"assigned_location": "Assigned Location",
 	"organization_name": "Organization Name",
-	"contract_type": "Contract Type",
+	"contract_type": "Contract type",
 	"contract_hours": "Contract Hours",
 	"contract_start": "Contract Start",
 	"hourly_rate": "Hourly Rate",
@@ -2559,5 +2559,17 @@
 	"coordinator_assigned": "{name} is now the coordinator.",
 	"coordinator_unassigned": "{name} is no longer the coordinator.",
 	"edit_involved_employee_named": "Edit {name}",
-	"remove_involved_employee_named": "Remove {name}"
+	"remove_involved_employee_named": "Remove {name}",
+	"change_status": "Change status",
+	"edit_contract": "Edit contract",
+	"contract_created_changed": "Created {created} · last changed {updated}",
+	"sender_client_number_value": "client no. {number}",
+	"sender_kvk_value": "KvK {number}",
+	"sender_vat_number_value": "VAT no. {number}",
+	"hours_not_for_accommodation": "Not for accommodation",
+	"contract_starts_in_days": "Starts in {count} days",
+	"contract_ended_days_ago": "Ended {count} days ago",
+	"contract_no_attachments": "No files attached. Add them when you edit the contract.",
+	"departure": "Departure",
+	"not_approved_yet": "Not approved yet"
 }

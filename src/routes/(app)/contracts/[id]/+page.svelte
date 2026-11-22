@@ -1,32 +1,33 @@
+<!--
+	Contract detail. One contract card (period with progress and reminder, then the terms),
+	attachments below it, and the sender on the side. Matches the client file's Contracts tab.
+-->
 <script lang="ts">
-	import { m } from '$lib/paraglide/messages';
 	import { invalidateAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import {
-		Calendar,
 		CircleDashed,
-		FileText,
-		User,
-		Building2,
 		Download,
-		Clock,
-		CheckCircle2,
-		Timer,
-		XCircle,
-		SquareMinus,
-		Banknote,
-		MapPin,
-		Phone,
+		FileText,
 		Mail,
-		Info,
-		Wallet,
-		SquarePen,
-		ChevronRight
+		MapPin,
+		Pencil,
+		Phone,
+		TriangleAlert
 	} from 'lucide-svelte';
-	import type { ContractDetailLoadResult } from './+page';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { PERMISSIONS } from '$lib/config/permissions';
+	import { getAuthState } from '$lib/state/auth.svelte';
+	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import EditContractForm from '$lib/components/forms/EditContractForm.svelte';
 	import UpdateContractStatusForm from '$lib/components/forms/UpdateContractStatusForm.svelte';
+	import type { ContractStatus } from '$lib/types/api';
+	import type { ContractDetailLoadResult, ContractDetailView } from './+page';
 
 	let { data } = $props<{
 		data: {
@@ -34,53 +35,60 @@
 		};
 	}>();
 
-	const contractDataPromise = $derived(data.contractData);
+	const contractDataPromise: Promise<ContractDetailLoadResult> = $derived(data.contractData);
+	const auth = getAuthState();
+	const canUpdate = $derived(auth.hasPermission(PERMISSIONS.CONTRACT.UPDATE));
 	let showEditContractModal = $state(false);
 	let showUpdateStatusModal = $state(false);
 
-	const statusMeta = {
-		approved: {
-			label: () => m.approved(),
-			className: 'bg-emerald-600 text-white border-emerald-700/50 shadow-sm shadow-emerald-700/20',
-			icon: CheckCircle2
-		},
-		draft: {
-			label: () => m.draft(),
-			className: 'bg-amber-500 text-white border-amber-600/50 shadow-sm shadow-amber-600/20',
-			icon: Timer
-		},
-		terminated: {
-			label: () => m.terminated(),
-			className: 'bg-rose-600 text-white border-rose-700/50 shadow-sm shadow-rose-700/20',
-			icon: XCircle
-		},
-		stopped: {
-			label: () => m.stopped(),
-			className:
-				'bg-neutral-strong text-white border-neutral-strong/50 shadow-sm shadow-neutral-strong/20',
-			icon: SquareMinus
-		},
-		expired: {
-			label: () => m.expired(),
-			className:
-				'bg-neutral text-white border-neutral-strong/50 shadow-sm shadow-neutral-strong/20',
-			icon: Clock
-		}
-	} as const;
+	// The care name replaces the generic "Detail" crumb once the contract has loaded.
+	let careName = $state('');
+	$effect(() => {
+		let cancelled = false;
+		careName = '';
+		void contractDataPromise.then((result: ContractDetailLoadResult) => {
+			if (!cancelled) careName = result.contract?.careName ?? '';
+		});
+		return () => {
+			cancelled = true;
+		};
+	});
+	const breadcrumbs = getBreadcrumbsState();
+	$effect(() => {
+		breadcrumbs.items = [
+			{ label: m.breadcrumb_home(), href: '/dashboard' },
+			{ label: m.contracts(), href: '/contracts' },
+			{ label: careName || m.contract_details() }
+		];
+		return () => {
+			breadcrumbs.items = [];
+		};
+	});
 
-	const formatDate = (date: string | null | undefined) => {
-		if (!date) return '—';
-		return new Intl.DateTimeFormat('en-GB', {
-			day: '2-digit',
+	const statusMeta: Record<ContractStatus, { label: () => string; tone: BadgeTone }> = {
+		approved: { label: m.approved, tone: 'success' },
+		draft: { label: m.draft, tone: 'warning' },
+		terminated: { label: m.terminated, tone: 'error' },
+		stopped: { label: m.stopped, tone: 'info' },
+		expired: { label: m.expired, tone: 'neutral' }
+	};
+
+	const intlLocale = () => (getLocale() === 'nl' ? 'nl-NL' : 'en-GB');
+	const DAY_MS = 24 * 60 * 60 * 1000;
+
+	const formatDate = (date: string | Date | null | undefined) => {
+		if (!date) return m.not_available_short();
+		return new Intl.DateTimeFormat(intlLocale(), {
+			day: 'numeric',
 			month: 'short',
 			year: 'numeric'
 		}).format(new Date(date));
 	};
 
 	const formatDateTime = (date: string | null | undefined) => {
-		if (!date) return '—';
-		return new Intl.DateTimeFormat('en-GB', {
-			day: '2-digit',
+		if (!date) return m.not_available_short();
+		return new Intl.DateTimeFormat(intlLocale(), {
+			day: 'numeric',
 			month: 'short',
 			year: 'numeric',
 			hour: '2-digit',
@@ -88,12 +96,29 @@
 		}).format(new Date(date));
 	};
 
-	const formatCurrency = (amount: number | null | undefined) => {
-		if (amount === null || amount === undefined) return '—';
-		return new Intl.NumberFormat('nl-NL', {
+	const formatPrice = (contract: ContractDetailView) => {
+		const price = new Intl.NumberFormat(intlLocale(), {
 			style: 'currency',
 			currency: 'EUR'
-		}).format(amount);
+		}).format(contract.price);
+		switch (contract.priceTimeUnit) {
+			case 'minute':
+				return m.price_per_minute({ price });
+			case 'hourly':
+				return m.price_per_hour({ price });
+			case 'daily':
+				return m.price_per_day({ price });
+			default:
+				return m.price_per_week({ price });
+		}
+	};
+
+	const formatHours = (contract: ContractDetailView) => {
+		if (contract.hours === null) return null;
+		const hours = String(contract.hours);
+		return contract.hoursType === 'all_period'
+			? m.contract_hours_total({ hours })
+			: m.contract_hours_weekly({ hours });
 	};
 
 	const formatFileSize = (bytes: number) => {
@@ -104,44 +129,53 @@
 		return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 	};
 
-	const formatOptional = (value: string | null | undefined) => {
-		if (!value) return '—';
-		const trimmed = value.trim();
-		return trimmed.length > 0 ? trimmed : '—';
+	const senderTypeLabel = (value: string) => {
+		if (value === 'main_provider') return m.main_provider();
+		if (value === 'local_authority') return m.local_authority();
+		if (value === 'particular_party') return m.private_individual();
+		if (value === 'healthcare_institution') return m.healthcare_institution();
+		return value;
 	};
+
+	const clean = (value: string | null | undefined) => value?.trim() || '';
+
+	const senderAddress = (contract: ContractDetailView) => {
+		const { street, houseNumber, houseNumberAddition, postalCode, city } = contract.sender;
+		const line1 = [clean(street), `${clean(houseNumber)}${clean(houseNumberAddition)}`]
+			.filter(Boolean)
+			.join(' ');
+		const line2 = [clean(postalCode), clean(city)].filter(Boolean).join(' ');
+		return [line1, line2].filter(Boolean).join(', ');
+	};
+
+	/** Where today falls in the contract period. */
+	const periodState = (contract: ContractDetailView) => {
+		const start = new Date(contract.startDate).getTime();
+		const end = new Date(contract.endDate).getTime();
+		const now = Date.now();
+		const daysToEnd = Math.ceil((end - now) / DAY_MS);
+		if (now < start) {
+			return { phase: 'upcoming' as const, percent: 0, days: Math.ceil((start - now) / DAY_MS) };
+		}
+		if (now > end) return { phase: 'ended' as const, percent: 100, days: -daysToEnd };
+		const percent = end > start ? Math.round(((now - start) / (end - start)) * 100) : 100;
+		return { phase: 'running' as const, percent, days: daysToEnd };
+	};
+
+	const reminderDate = (contract: ContractDetailView) =>
+		new Date(new Date(contract.endDate).getTime() - contract.reminderPeriod * DAY_MS);
 </script>
 
 <svelte:head>
-	<title>{m.contract_details()} | MaiCare</title>
+	<title>{careName || m.contract_details()} | MaiCare</title>
 </svelte:head>
 
-<div class="space-y-6">
+<div class="space-y-6 pb-12">
 	{#await contractDataPromise}
-		<!-- Loading State -->
-		<div class="flex items-center justify-between">
-			<div class="h-8 w-48 animate-pulse rounded bg-border/70"></div>
-			<div class="flex gap-2">
-				<div class="h-9 w-32 animate-pulse rounded-xl bg-border/70"></div>
-				<div class="h-9 w-32 animate-pulse rounded-xl bg-border/70"></div>
-			</div>
-		</div>
-		<header
-			class="h-48 w-full animate-pulse rounded-3xl border border-border bg-surface/50"
-		></header>
-		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-			{#each [1, 2, 3, 4] as _, i (i)}
-				<div class="h-32 animate-pulse rounded-3xl border border-border bg-surface/50"></div>
-			{/each}
-		</div>
-		<div class="grid gap-6 lg:grid-cols-[1.8fr_1fr]">
-			<div class="space-y-6">
-				<div class="h-64 animate-pulse rounded-3xl border border-border bg-surface/50"></div>
-				<div class="h-64 animate-pulse rounded-3xl border border-border bg-surface/50"></div>
-			</div>
-			<div class="space-y-6">
-				<div class="h-48 animate-pulse rounded-3xl border border-border bg-surface/50"></div>
-				<div class="h-48 animate-pulse rounded-3xl border border-border bg-surface/50"></div>
-			</div>
+		<div class="h-12 w-96 max-w-full animate-pulse rounded bg-border/70"></div>
+		<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+			<div class="h-64 animate-pulse rounded-card border border-border bg-surface"></div>
+			<div class="h-48 animate-pulse rounded-card border border-border bg-surface"></div>
 		</div>
 	{:then { contract, loadError }}
 		{#if loadError}
@@ -149,533 +183,286 @@
 		{/if}
 
 		{#if contract}
-			<!-- Breadcrumbs & Actions -->
-			<div class="flex items-center justify-between">
-				<nav class="flex items-center gap-2 text-sm font-medium text-text-subtle">
-					<a href="/contracts" class="transition-colors hover:text-text">{m.contracts()}</a>
-					<ChevronRight class="h-4 w-4" />
-					<span class="text-text">{contract.careName}</span>
-				</nav>
+			{@const status = statusMeta[contract.status] ?? statusMeta.draft}
+			{@const period = periodState(contract)}
+			{@const isRunningApproved = contract.status === 'approved' && period.phase === 'running'}
+			{@const inReminder = isRunningApproved && period.days <= contract.reminderPeriod}
+			{@const hours = formatHours(contract)}
 
-				<div class="flex flex-wrap items-center justify-end gap-2">
-					<Button
-						variant="ghost"
-						class="h-9 gap-2 px-4 ring-1 ring-border"
-						onclick={() => (showUpdateStatusModal = true)}
-					>
-						<CircleDashed class="h-4 w-4" />
-						{m.update_status()}
-					</Button>
-					<Button
-						class="h-9 gap-2 px-4 shadow-md shadow-brand/25"
-						onclick={() => (showEditContractModal = true)}
-					>
-						<SquarePen class="h-4 w-4" />
-						{m.update_contract()}
-					</Button>
-				</div>
-			</div>
+			{#if canUpdate}
+				{#key `${contract.id}-edit-${showEditContractModal}`}
+					<EditContractForm
+						bind:open={showEditContractModal}
+						contract={{ ...contract, clientId: contract.client.id }}
+						onUpdated={() => invalidateAll()}
+					/>
+				{/key}
+				{#key `${contract.id}-status-${showUpdateStatusModal}`}
+					<UpdateContractStatusForm
+						bind:open={showUpdateStatusModal}
+						contractId={contract.id}
+						currentStatus={contract.status}
+						onUpdated={() => invalidateAll()}
+					/>
+				{/key}
+			{/if}
 
-			{@const meta = statusMeta[contract.status as keyof typeof statusMeta]}
-			{#key `${contract.id}-edit-${showEditContractModal}`}
-				<EditContractForm
-					bind:open={showEditContractModal}
-					{contract}
-					onUpdated={() => invalidateAll()}
-				/>
-			{/key}
-			{#key `${contract.id}-status-${showUpdateStatusModal}`}
-				<UpdateContractStatusForm
-					bind:open={showUpdateStatusModal}
-					contractId={contract.id}
-					currentStatus={contract.status}
-					onUpdated={() => invalidateAll()}
-				/>
-			{/key}
-
-			<!-- Hero Header -->
-			<header
-				class="relative overflow-hidden rounded-3xl border border-border bg-surface shadow-sm"
-			>
-				<!-- Background Accents -->
-				<div
-					class="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-gradient-to-br from-brand/10 to-transparent blur-3xl"
-				></div>
-				<div
-					class="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-gradient-to-tr from-emerald-500/10 to-transparent blur-3xl"
-				></div>
-
-				<div class="relative p-8">
-					<div class="space-y-6">
-						<div class="flex flex-wrap items-start justify-between gap-4">
-							<div class="flex items-center gap-4">
-								<div
-									class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-bg to-bg text-2xl font-bold text-text shadow-inner ring-1 ring-black/5 dark:ring-white/10"
-								>
-									<FileText class="h-8 w-8 text-brand/70" />
-								</div>
-								<div>
-									<div class="flex flex-wrap items-center gap-3">
-										<h1 class="text-3xl font-bold tracking-tight text-text">
-											{contract.careName}
-										</h1>
-										<span
-											class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold tracking-wide uppercase {meta.className}"
-										>
-											<meta.icon class="h-3.5 w-3.5" />
-											{meta.label()}
-										</span>
-									</div>
-									<div class="mt-1 flex items-center gap-3">
-										<p class="text-sm font-semibold text-text-muted">
-											ID: <span class="font-mono text-xs">{contract.id.slice(0, 8)}</span>
-										</p>
-										<span class="h-1 w-1 rounded-full bg-border"></span>
-										<p class="text-sm font-medium text-text-muted capitalize">
-											{contract.careType}
-										</p>
-									</div>
-								</div>
-							</div>
-
-							<div class="flex flex-wrap gap-6 text-sm text-text-muted">
-								<div class="flex items-center gap-2">
-									<User class="h-4 w-4 text-text-subtle" />
-									<span class="font-semibold text-text"
-										>{contract.client.firstName} {contract.client.lastName}</span
-									>
-									<span class="text-text-subtle">({contract.client.fileNumber})</span>
-								</div>
-								<div class="flex items-center gap-2 border-l border-border pl-6">
-									<Clock class="h-4 w-4 text-text-subtle" />
-									<span>{m.created()}: {formatDate(contract.createdAt)}</span>
-								</div>
-								{#if contract.approvedAt}
-									<div class="flex items-center gap-2 border-l border-border pl-6">
-										<CheckCircle2 class="h-4 w-4 text-emerald-500" />
-										<span>{m.approved()}: {formatDate(contract.approvedAt)}</span>
-									</div>
-								{/if}
-							</div>
-						</div>
+			<header class="flex flex-wrap items-start justify-between gap-3">
+				<div class="min-w-0">
+					<div class="flex flex-wrap items-center gap-2">
+						<h1 class="text-xl font-semibold text-text">{contract.careName}</h1>
+						<Badge tone={status.tone} dot>{status.label()}</Badge>
 					</div>
+					<p class="mt-0.5 text-sm text-text-muted">
+						<a
+							href={resolve('/(app)/clients/[id]', { id: contract.client.id })}
+							class="font-medium text-brand hover:underline focus-visible:underline focus-visible:outline-none"
+							>{contract.client.firstName} {contract.client.lastName}</a
+						>
+						· {contract.client.fileNumber} · {contract.careType === 'ambulante'
+							? m.ambulante()
+							: m.accommodation()} · {contract.financingAct} · {contract.financingOption}
+					</p>
 				</div>
+				{#if canUpdate}
+					<div class="flex flex-wrap gap-2">
+						<Button variant="secondary" size="sm" onclick={() => (showUpdateStatusModal = true)}>
+							<CircleDashed class="h-4 w-4" aria-hidden="true" />
+							{m.change_status()}
+						</Button>
+						<Button size="sm" onclick={() => (showEditContractModal = true)}>
+							<Pencil class="h-4 w-4" aria-hidden="true" />
+							{m.edit_contract()}
+						</Button>
+					</div>
+				{/if}
 			</header>
 
-			<!-- KPI Cards -->
-			<section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-				<div
-					class="relative overflow-hidden rounded-3xl border border-border bg-surface p-5 shadow-sm"
-				>
-					<div class="absolute -right-4 -bottom-4 text-text opacity-[0.03]">
-						<Banknote class="h-32 w-32" />
-					</div>
-					<div class="relative">
-						<span class="text-[10px] font-bold tracking-widest text-text-subtle uppercase"
-							>{m.price()}</span
-						>
-						<div class="mt-2 text-2xl font-bold tracking-tight text-text sm:text-3xl">
-							{formatCurrency(contract.price)}
-						</div>
-						<p class="mt-2 text-xs font-medium text-text-muted">
-							{m.per_unit({ unit: contract.priceTimeUnit })}
-						</p>
-					</div>
-				</div>
-
-				<div
-					class="group relative overflow-hidden rounded-3xl border border-border bg-surface p-5 shadow-sm transition-colors hover:border-blue-500/30"
-				>
-					<div
-						class="absolute -right-4 -bottom-4 text-blue-500 opacity-[0.03] transition-opacity group-hover:opacity-10"
-					>
-						<Calendar class="h-32 w-32" />
-					</div>
-					<div class="relative">
-						<span class="text-[10px] font-bold tracking-widest text-text-subtle uppercase"
-							>{m.period()}</span
-						>
-						<div class="mt-2 text-xl font-bold tracking-tight text-text sm:text-2xl">
-							{formatDate(contract.startDate)} — {formatDate(contract.endDate)}
-						</div>
-						<p class="mt-2 text-xs font-medium text-text-muted">{m.effective_dates()}</p>
-					</div>
-				</div>
-
-				<div
-					class="group relative overflow-hidden rounded-3xl border border-border bg-surface p-5 shadow-sm transition-colors hover:border-cyan-500/30"
-				>
-					<div
-						class="absolute -right-4 -bottom-4 text-cyan-500 opacity-[0.03] transition-opacity group-hover:opacity-10"
-					>
-						<Wallet class="h-32 w-32" />
-					</div>
-					<div class="relative">
-						<span class="text-[10px] font-bold tracking-widest text-text-subtle uppercase"
-							>{m.financing()}</span
-						>
-						<div class="mt-2 text-2xl font-bold tracking-tight text-text sm:text-3xl">
-							{contract.financingAct}
-						</div>
-						<p class="mt-2 text-xs font-medium text-text-muted">
-							{m.via_option({ option: contract.financingOption })}
-						</p>
-					</div>
-				</div>
-
-				<div
-					class="group relative overflow-hidden rounded-3xl border border-border bg-surface p-5 shadow-sm transition-colors hover:border-amber-500/30"
-				>
-					<div
-						class="absolute -right-4 -bottom-4 text-amber-500 opacity-[0.03] transition-opacity group-hover:opacity-10"
-					>
-						<Info class="h-32 w-32" />
-					</div>
-					<div class="relative">
-						<span class="text-[10px] font-bold tracking-widest text-text-subtle uppercase"
-							>{m.reminders_vat()}</span
-						>
-						<div class="mt-2 flex items-baseline gap-2">
-							<span class="text-2xl font-bold tracking-tight text-text sm:text-3xl">
-								{contract.reminderPeriod ?? '—'}
-							</span>
-							<span class="text-sm font-semibold text-text-muted">({contract.vat}%)</span>
-						</div>
-						<p class="mt-2 text-xs font-medium text-text-muted">{m.notice_period_vat()}</p>
-					</div>
-				</div>
-			</section>
-
-			<div class="grid gap-6 lg:grid-cols-[1.8fr_1fr]">
-				<!-- Main Column -->
+			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
 				<div class="space-y-6">
-					<!-- Contract Terms -->
-					<section class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-						<div class="mb-6 flex items-center gap-3">
+					<Card padding="none" as="section">
+						<div class="px-5 py-4">
+							<div class="mb-1.5 flex flex-wrap justify-between gap-x-4 text-sm">
+								<span class="text-text"
+									>{formatDate(contract.startDate)} – {formatDate(contract.endDate)}</span
+								>
+								<span
+									class="font-medium {inReminder
+										? 'text-warning-strong'
+										: period.phase === 'running'
+											? 'text-text'
+											: 'text-text-muted'}"
+								>
+									{#if period.phase === 'upcoming'}
+										{m.contract_starts_in_days({ count: period.days })}
+									{:else if period.phase === 'ended'}
+										{m.contract_ended_days_ago({ count: period.days })}
+									{:else if period.days === 1}
+										{m.contract_day_left()}
+									{:else}
+										{m.contract_days_left_count({ count: period.days })}
+									{/if}
+								</span>
+							</div>
 							<div
-								class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand"
+								class="h-1.5 overflow-hidden rounded-full bg-border/70"
+								role="progressbar"
+								aria-label={m.contract_period_elapsed()}
+								aria-valuemin="0"
+								aria-valuemax="100"
+								aria-valuenow={period.percent}
 							>
-								<FileText class="h-5 w-5" />
+								<div
+									class="h-full rounded-full {inReminder
+										? 'bg-warning'
+										: period.phase === 'ended'
+											? 'bg-neutral'
+											: 'bg-brand'}"
+									style="width: {period.percent}%"
+								></div>
+							</div>
+							{#if inReminder}
+								<p class="mt-1.5 flex items-center gap-1.5 text-xs text-warning-strong">
+									<TriangleAlert class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+									{m.contract_in_reminder_period({ days: contract.reminderPeriod })}
+								</p>
+							{:else if period.phase !== 'ended'}
+								<p class="mt-1.5 text-xs text-text-muted">
+									{m.contract_reminder_on({
+										days: contract.reminderPeriod,
+										date: formatDate(reminderDate(contract))
+									})}
+								</p>
+							{/if}
+						</div>
+
+						<dl
+							class="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border/60 px-5 py-4 text-sm sm:grid-cols-3"
+						>
+							<div>
+								<dt class="text-xs text-text-muted">{m.price()}</dt>
+								<dd class="text-text">{formatPrice(contract)}</dd>
 							</div>
 							<div>
-								<h2 class="text-lg font-bold text-text">{m.contract_terms()}</h2>
-								<p class="text-xs text-text-subtle">{m.contract_terms_description()}</p>
+								<dt class="text-xs text-text-muted">{m.vat()}</dt>
+								<dd class="text-text">
+									{contract.vat === null ? m.not_available_short() : `${contract.vat}%`}
+								</dd>
 							</div>
-						</div>
-
-						<div class="grid gap-8 md:grid-cols-2">
-							<div class="space-y-4">
-								<div class="flex justify-between border-b border-border/50 pb-2">
-									<span class="text-sm text-text-muted">{m.contract_type()}</span>
-									<span class="text-sm font-semibold text-text">{contract.typeName ?? '—'}</span>
-								</div>
-								<div class="flex justify-between border-b border-border/50 pb-2">
-									<span class="text-sm text-text-muted">{m.price_unit()}</span>
-									<span class="text-sm font-semibold text-text capitalize"
-										>{contract.priceTimeUnit}</span
-									>
-								</div>
-								<div class="flex justify-between border-b border-border/50 pb-2">
-									<span class="text-sm text-text-muted">{m.hours()}</span>
-									<span class="text-sm font-semibold text-text">
-										{contract.hours ? `${contract.hours} ${m.hrs()}` : '—'}
-										{#if contract.hoursType}
-											<span class="text-xs font-medium text-text-subtle"
-												>({contract.hoursType})</span
-											>
-										{/if}
-									</span>
-								</div>
-							</div>
-
-							<div class="space-y-4">
-								<div class="flex justify-between border-b border-border/50 pb-2">
-									<span class="text-sm text-text-muted">{m.start_date()}</span>
-									<span class="text-sm font-semibold text-text"
-										>{formatDate(contract.startDate)}</span
-									>
-								</div>
-								<div class="flex justify-between border-b border-border/50 pb-2">
-									<span class="text-sm text-text-muted">{m.end_date()}</span>
-									<span class="text-sm font-semibold text-text">{formatDate(contract.endDate)}</span
-									>
-								</div>
-								<div class="flex justify-between border-b border-border/50 pb-2">
-									<span class="text-sm text-text-muted">{m.updated()}</span>
-									<span class="text-sm font-semibold text-text"
-										>{formatDateTime(contract.updatedAt)}</span
-									>
-								</div>
-							</div>
-						</div>
-
-						{#if contract.departureReason || contract.departureReport}
-							<div class="mt-8 space-y-4">
-								<h3 class="text-sm font-bold tracking-wider text-text-subtle uppercase">
-									{m.departure_information()}
-								</h3>
-								<div class="rounded-2xl bg-bg p-4">
-									<p class="text-sm font-semibold text-text">
-										{m.reason()}:
-										<span class="font-normal text-text-muted"
-											>{contract.departureReason || '—'}</span
-										>
-									</p>
-									{#if contract.departureReport}
-										<div class="mt-3">
-											<p class="text-xs font-bold text-text-subtle uppercase">{m.report()}</p>
-											<p class="mt-1 text-sm text-text-muted italic">
-												"{contract.departureReport}"
-											</p>
-										</div>
-									{/if}
-								</div>
-							</div>
-						{/if}
-					</section>
-
-					<!-- Attachments -->
-					<section class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-						<div class="mb-6 flex items-center justify-between">
-							<div class="flex items-center gap-3">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand"
-								>
-									<FileText class="h-5 w-5" />
-								</div>
-								<div>
-									<h2 class="text-lg font-bold text-text">{m.attachments()}</h2>
-									<p class="text-xs text-text-subtle">{m.attachments_description()}</p>
-								</div>
-							</div>
-							<span class="text-xs font-semibold text-text-subtle"
-								>{contract.attachments.length} {m.files()}</span
-							>
-						</div>
-
-						<div class="grid gap-3 sm:grid-cols-2">
-							{#each contract.attachments as file (file.id)}
-								<div
-									class="group flex items-center gap-4 rounded-2xl border border-border/50 bg-bg/50 p-4 transition-all hover:border-brand/30 hover:bg-surface hover:shadow-md"
-								>
-									<div
-										class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface text-brand shadow-sm ring-1 ring-black/5 dark:ring-white/10"
-									>
-										<FileText class="h-6 w-6" />
-									</div>
-									<div class="min-w-0 flex-1">
-										<p class="truncate text-sm font-bold text-text group-hover:text-brand">
-											{file.name}
-										</p>
-										<p class="text-xs font-medium text-text-subtle">
-											{formatFileSize(file.size)}
-										</p>
-									</div>
-									<a
-										href={file.downloadUrl}
-										target="_blank"
-										rel="noopener noreferrer"
-										class="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-text-subtle shadow-sm ring-1 ring-border transition-all hover:bg-brand hover:text-white hover:ring-brand"
-										title={m.download_file()}
-									>
-										<Download class="h-4 w-4" />
-									</a>
-								</div>
-							{:else}
-								<div
-									class="col-span-full flex flex-col items-center justify-center rounded-[2.5rem] border border-dashed border-border bg-bg/30 py-16 px-6 text-center"
-								>
-									<div class="relative mb-6">
-										<div
-											class="absolute -inset-6 rounded-full bg-brand/5 blur-3xl dark:bg-brand/10"
-										></div>
-										<div
-											class="relative flex h-20 w-20 items-center justify-center rounded-[2rem] bg-surface shadow-sm ring-1 ring-border"
-										>
-											<FileText class="h-10 w-10 text-brand/30" />
-											<div
-												class="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-brand/10 text-brand ring-4 ring-surface"
-											>
-												<Info class="h-4 w-4" />
-											</div>
-										</div>
-									</div>
-									<div class="max-w-sm">
-										<h2 class="text-lg font-bold tracking-tight text-text">
-											{m.no_documents_attached()}
-										</h2>
-										<p class="mt-2 text-sm leading-relaxed text-text-muted">
-											{m.no_documents_attached_description()}
-										</p>
-										<div class="mt-8 flex flex-col items-center gap-2">
-											<div
-												class="h-px w-12 bg-gradient-to-r from-transparent via-border to-transparent"
-											></div>
-											<p class="text-[10px] font-bold tracking-[0.2em] text-text-subtle uppercase">
-												{m.waiting_for_uploads()}
-											</p>
-											<p class="text-[11px] font-medium text-text-subtle/60">
-												{m.documents_will_appear()}
-											</p>
-										</div>
-									</div>
-								</div>
-							{/each}
-						</div>
-					</section>
-				</div>
-
-				<!-- Sidebar Column -->
-				<aside class="space-y-6">
-					<!-- Client Profile -->
-					<section class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-						<div class="mb-5 flex items-center justify-between">
-							<h3 class="flex items-center gap-2 text-lg font-bold text-text">
-								<User class="h-5 w-5 text-text-subtle" />
-								{m.client_profile()}
-							</h3>
-						</div>
-
-						<div class="space-y-6">
-							<div
-								class="flex flex-col items-center rounded-2xl bg-gradient-to-br from-bg to-bg/50 p-6 text-center"
-							>
-								<div
-									class="flex h-20 w-20 items-center justify-center rounded-3xl bg-surface text-3xl font-bold text-brand shadow-xl ring-4 ring-brand/5"
-								>
-									{contract.client.firstName[0]}{contract.client.lastName[0]}
-								</div>
-								<h4 class="mt-4 text-lg font-bold text-text">
-									{contract.client.firstName}
-									{contract.client.lastName}
-								</h4>
-								<p class="text-xs font-bold tracking-widest text-text-subtle uppercase">
-									{m.file_number()}: {contract.client.fileNumber}
-								</p>
-
-								<a
-									href="/clients/{contract.client.id}"
-									class="mt-6 inline-flex h-9 items-center justify-center rounded-xl bg-surface px-4 text-xs font-bold text-text shadow-sm ring-1 ring-border transition-all hover:bg-border/50"
-								>
-									{m.view_full_profile()}
-								</a>
-							</div>
-
-							<div class="space-y-3 rounded-2xl bg-bg p-4">
-								<div class="flex justify-between text-sm">
-									<span class="text-text-muted">{m.bsn()}</span>
-									<span class="font-mono font-bold text-text">{contract.client.bsn ?? '—'}</span>
-								</div>
-							</div>
-						</div>
-					</section>
-
-					<!-- Sender Profile -->
-					<section class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-						<h3 class="mb-4 flex items-center gap-2 text-base font-bold text-text">
-							<Building2 class="h-4 w-4 text-text-subtle" />
-							{m.sender_information()}
-						</h3>
-
-						<div class="space-y-6">
-							<div class="flex items-center gap-3">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 font-bold text-brand"
-								>
-									<Building2 class="h-5 w-5" />
-								</div>
-								<div>
-									<div class="font-bold text-text">{contract.sender.name}</div>
-									<div class="text-xs font-medium text-text-muted capitalize">
-										{contract.sender.type.replace(/_/g, ' ')}
-									</div>
-								</div>
-							</div>
-
-							<div class="space-y-4 border-t border-border/50 pt-4">
-								<div class="flex items-start gap-3 text-sm">
-									<MapPin class="mt-0.5 h-4 w-4 shrink-0 text-text-subtle" />
-									<div class="font-medium text-text">
-										<p>
-											{formatOptional(contract.sender.street)}
-											{formatOptional(contract.sender.houseNumber) === '—'
-												? ''
-												: ` ${formatOptional(contract.sender.houseNumber)}`}{contract.sender
-												.houseNumberAddition || ''}
-										</p>
-										<p class="text-text-muted">
-											{formatOptional(contract.sender.postalCode)}
-											{formatOptional(contract.sender.city)}
-										</p>
-										<p class="text-xs text-text-subtle">{formatOptional(contract.sender.land)}</p>
-									</div>
-								</div>
-
-								<div class="space-y-2 border-t border-border/50 pt-3">
-									{#if contract.sender.phoneNumber}
-										<a
-											href="tel:{contract.sender.phoneNumber}"
-											class="flex items-center gap-3 text-sm text-text-muted transition-colors hover:text-brand"
-										>
-											<Phone class="h-4 w-4 text-text-subtle" />
-											{contract.sender.phoneNumber}
-										</a>
-									{/if}
-									{#if contract.sender.emailAddress}
-										<a
-											href="mailto:{contract.sender.emailAddress}"
-											class="flex items-center gap-3 text-sm text-text-muted transition-colors hover:text-brand"
-										>
-											<Mail class="h-4 w-4 text-text-subtle" />
-											{contract.sender.emailAddress}
-										</a>
-									{/if}
-								</div>
-
-								<div class="grid grid-cols-2 gap-4 border-t border-border/50 pt-4">
-									<div>
-										<p class="text-[10px] font-bold tracking-wider text-text-subtle uppercase">
-											KVK
-										</p>
-										<p class="mt-0.5 text-xs font-semibold text-text">
-											{contract.sender.kvkNumber || '—'}
-										</p>
-									</div>
-									<div>
-										<p class="text-[10px] font-bold tracking-wider text-text-subtle uppercase">
-											BTW
-										</p>
-										<p class="mt-0.5 text-xs font-semibold text-text">
-											{contract.sender.btwNumber || '—'}
-										</p>
-									</div>
-								</div>
-
-								{#if contract.sender.clientNumber}
-									<div class="border-t border-border/50 pt-4">
-										<p class="text-[10px] font-bold tracking-wider text-text-subtle uppercase">
-											{m.sender_client_number()}
-										</p>
-										<p class="mt-0.5 text-xs font-semibold text-text">
-											{contract.sender.clientNumber}
-										</p>
-									</div>
+							<div>
+								<dt class="text-xs text-text-muted">{m.hours()}</dt>
+								{#if hours}
+									<dd class="text-text">{hours}</dd>
+								{:else}
+									<dd class="text-text-subtle">{m.hours_not_for_accommodation()}</dd>
 								{/if}
 							</div>
+							<div>
+								<dt class="text-xs text-text-muted">{m.financing()}</dt>
+								<dd class="text-text">{contract.financingAct} · {contract.financingOption}</dd>
+							</div>
+							<div>
+								<dt class="text-xs text-text-muted">{m.contract_type()}</dt>
+								<dd class={contract.typeName ? 'text-text' : 'text-text-subtle'}>
+									{contract.typeName ?? m.none()}
+								</dd>
+							</div>
+							<div>
+								<dt class="text-xs text-text-muted">{m.contract_approved_on()}</dt>
+								<dd class={contract.approvedAt ? 'text-text' : 'text-text-subtle'}>
+									{contract.approvedAt ? formatDate(contract.approvedAt) : m.not_approved_yet()}
+								</dd>
+							</div>
+						</dl>
+
+						{#if contract.departureReason || contract.departureReport}
+							<div class="border-t border-border/60 px-5 py-4 text-sm">
+								<h2 class="mb-2 font-semibold text-text">{m.departure()}</h2>
+								<dl class="space-y-2">
+									<div>
+										<dt class="text-xs text-text-muted">{m.reason()}</dt>
+										<dd class="text-text">{contract.departureReason || m.not_available_short()}</dd>
+									</div>
+									{#if contract.departureReport}
+										<div>
+											<dt class="text-xs text-text-muted">{m.report()}</dt>
+											<dd class="whitespace-pre-line text-text">{contract.departureReport}</dd>
+										</div>
+									{/if}
+								</dl>
+							</div>
+						{/if}
+					</Card>
+
+					<Card
+						title={m.attachments()}
+						count={contract.attachments.length}
+						padding="none"
+						as="section"
+					>
+						{#if contract.attachments.length > 0}
+							<ul class="divide-y divide-border/60">
+								{#each contract.attachments as file (file.id)}
+									<li class="flex items-center gap-3 px-5 py-2.5">
+										<FileText class="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+										<span class="min-w-0 flex-1 truncate text-sm text-text">{file.name}</span>
+										<span class="shrink-0 text-xs text-text-muted">{formatFileSize(file.size)}</span
+										>
+										<!-- External download URL from the API, not an app route. -->
+										<!-- eslint-disable svelte/no-navigation-without-resolve -->
+										<a
+											href={file.downloadUrl}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-text-subtle transition-colors hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+											title={m.download_file()}
+											aria-label="{m.download_file()}: {file.name}"
+										>
+											<Download class="h-4 w-4" aria-hidden="true" />
+										</a>
+										<!-- eslint-enable svelte/no-navigation-without-resolve -->
+									</li>
+								{/each}
+							</ul>
+						{:else}
+							<p class="px-5 py-4 text-sm text-text-muted">{m.contract_no_attachments()}</p>
+						{/if}
+					</Card>
+
+					<p class="text-xs text-text-subtle">
+						{m.contract_created_changed({
+							created: formatDate(contract.createdAt),
+							updated: formatDateTime(contract.updatedAt)
+						})}
+					</p>
+				</div>
+
+				<Card title={m.sender()} as="section">
+					{@const address = senderAddress(contract)}
+					<p class="text-sm font-medium text-text">{contract.sender.name}</p>
+					<p class="text-xs text-text-muted">
+						{[
+							senderTypeLabel(contract.sender.type),
+							contract.sender.clientNumber
+								? m.sender_client_number_value({ number: contract.sender.clientNumber })
+								: ''
+						]
+							.filter(Boolean)
+							.join(' · ')}
+					</p>
+					{#if address || contract.sender.phoneNumber || contract.sender.emailAddress}
+						<div class="mt-3 space-y-1.5 text-sm text-text-muted">
+							{#if address}
+								<p class="flex gap-2">
+									<MapPin class="mt-0.5 h-4 w-4 shrink-0 text-text-subtle" aria-hidden="true" />
+									<span>{address}</span>
+								</p>
+							{/if}
+							{#if contract.sender.phoneNumber}
+								<a
+									href="tel:{contract.sender.phoneNumber}"
+									class="flex gap-2 hover:text-brand focus-visible:text-brand focus-visible:outline-none"
+								>
+									<Phone class="h-4 w-4 shrink-0 text-text-subtle" aria-hidden="true" />
+									{contract.sender.phoneNumber}
+								</a>
+							{/if}
+							{#if contract.sender.emailAddress}
+								<a
+									href="mailto:{contract.sender.emailAddress}"
+									class="flex min-w-0 gap-2 hover:text-brand focus-visible:text-brand focus-visible:outline-none"
+								>
+									<Mail class="h-4 w-4 shrink-0 text-text-subtle" aria-hidden="true" />
+									<span class="truncate">{contract.sender.emailAddress}</span>
+								</a>
+							{/if}
 						</div>
-					</section>
-				</aside>
+					{/if}
+					{#if contract.sender.kvkNumber || contract.sender.btwNumber}
+						<p class="mt-3 text-xs text-text-muted">
+							{[
+								contract.sender.kvkNumber
+									? m.sender_kvk_value({ number: contract.sender.kvkNumber })
+									: '',
+								contract.sender.btwNumber
+									? m.sender_vat_number_value({ number: contract.sender.btwNumber })
+									: ''
+							]
+								.filter(Boolean)
+								.join(' · ')}
+						</p>
+					{/if}
+				</Card>
 			</div>
-		{:else}
-			<div
-				class="rounded-3xl border border-border bg-surface p-12 text-center text-sm text-text-muted shadow-sm"
-			>
-				<Info class="mx-auto h-8 w-8 text-text-subtle opacity-50" />
-				<p class="mt-4">{m.contract_not_available()}</p>
-				<Button variant="ghost" class="mt-6 ring-1 ring-border" onclick={() => invalidateAll()}
-					>{m.retry()}</Button
-				>
-			</div>
+		{:else if !loadError}
+			<Card>
+				<div class="py-6 text-center">
+					<p class="text-sm text-text-muted">{m.contract_not_available()}</p>
+					<Button variant="secondary" size="sm" class="mt-4" onclick={() => invalidateAll()}
+						>{m.retry()}</Button
+					>
+				</div>
+			</Card>
 		{/if}
 	{/await}
 </div>

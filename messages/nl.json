@@ -2559,5 +2559,17 @@
 	"coordinator_assigned": "{name} is nu de coördinator.",
 	"coordinator_unassigned": "{name} is geen coördinator meer.",
 	"edit_involved_employee_named": "{name} bewerken",
-	"remove_involved_employee_named": "{name} verwijderen"
+	"remove_involved_employee_named": "{name} verwijderen",
+	"change_status": "Status wijzigen",
+	"edit_contract": "Contract bewerken",
+	"contract_created_changed": "Aangemaakt {created} · laatst gewijzigd {updated}",
+	"sender_client_number_value": "cliëntnr. {number}",
+	"sender_kvk_value": "KvK {number}",
+	"sender_vat_number_value": "BTW-nr. {number}",
+	"hours_not_for_accommodation": "Niet bij verblijf",
+	"contract_starts_in_days": "Begint over {count} dagen",
+	"contract_ended_days_ago": "{count} dagen geleden afgelopen",
+	"contract_no_attachments": "Geen bestanden toegevoegd. Voeg ze toe als je het contract bewerkt.",
+	"departure": "Vertrek",
+	"not_approved_yet": "Nog niet goedgekeurd"
 }
