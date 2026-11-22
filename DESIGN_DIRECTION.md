@@ -70,9 +70,58 @@ Rule: **a card holds content.** A page has one or a few cards for its actual dat
 - Client detail pages and forms at laptop size. Not reviewed yet; they need the backend running.
 - The admin dashboard is out of scope; it has its own plan in `DASHBOARD.md`.
 
-## How to build it (when we start)
+## Implementation plan
 
-1. **Shell first:** `Sidebar.svelte`, `AppHeader.svelte`, `(app)/+layout.svelte`. Dock them, resize them, move Support. One change, checked on every page.
-2. **Shared pieces:** tokens in `src/routes/layout.css` (status colours), `Button` (secondary variant), `StatCard` (size), `DataTable` (row height, header style, tabular numbers), `InlineErrorBanner`. Add a shared **page header** component (icon, title, description, actions), because each page builds its own today. Check everything on `/dev/ui` in light and dark mode.
-3. **Pages:** swap each page's title card for the page header component, `rounded-3xl` → `rounded-2xl`, uppercase and bold cleanup, raw status colours to tokens, one error banner. This can run in parallel by page group.
-4. **Check at laptop size** (1366 × 768) in light and dark mode, then update STANDARDS.md §8.
+Two stages. **Stage 1** changes the shared parts, so every page gets most of the new look at once. **Stage 2** goes page by page, because some pages need only small fixes and others need a real rework.
+
+### Before we start
+
+- **Run the backend locally with sample data** (`maicare_go`: `make db-local`, which migrates and runs `seed-local`). Detail pages, forms and the calendar cannot be judged without real records. Never use production.
+- Take a **"before" screenshot** of every page at 1366 × 768, so each change can be compared.
+
+### Stage 1: shared parts (in this order, one commit each)
+
+1. **Tokens** (`src/routes/layout.css`): calmer red and yellow, card radius, the text sizes above. Update STANDARDS.md §8 in the same commit, so later work follows the new rules.
+2. **Shell:** `Sidebar.svelte`, `AppHeader.svelte`, `(app)/+layout.svelte`. Dock them, resize them, move Support to the account menu.
+3. **New layout components**, because every page builds these by hand today:
+   - `PageHeader`: icon, title, description, actions on the right, no card.
+   - `Card` (with an optional header: title, count, actions), so card titles stop using uppercase labels.
+   - `PageLayout` (optional): the two page widths, full and narrow. Decide this before Stage 2.
+4. **Existing components:**
+   - `Button`: secondary becomes white with a border.
+   - `StatCard`: 82 px, tabular numbers.
+   - `DataTable`: 44 px rows, sentence-case headings, tabular numbers, right-aligned numeric columns.
+   - `InlineErrorBanner`: one per page (decide where it sits: under the page header).
+   - Form fields (`Input`, `Textarea`, the Select family, the date pickers): sentence-case labels, 36 px height, 10 px corners.
+   - `SegmentedControl`, `Modal`, `Sheet`, `EmptyState`: sizes only.
+5. **Showcase** (`/dev/ui`): add PageHeader and Card, and check everything in light and dark mode at laptop and phone width.
+
+After Stage 1 every page already has the docked shell, the new sizes and the new components, even before it is touched.
+
+### Stage 2: page by page
+
+Each page goes through the same steps:
+
+1. Screenshot it at 1366 × 768 (light mode) with sample data.
+2. Decide: **tweak** (swap in PageHeader and Card, sizes, uppercase and bold, status colours, one error banner) or **rework** (the layout itself needs to change).
+3. For a rework, show a mock or a before/after first and agree on it before building.
+4. Build it, check light and dark at laptop and phone width, commit that page on its own.
+
+Page groups, in order. The first page of group A is the pilot: it sets the pattern for the rest.
+
+| Group                     | Pages                                                                                                                                                       | Expected                                                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **A. List pages**         | clients (pilot), employees, in care, waiting list, registrations, intakes, contracts, organization, senders, incidents, evaluations, appointments, invoices | Tweak. They share one pattern (title, stats, filters, table). After the pilot, they can run in parallel in batches.       |
+| **B. Client file**        | client detail shell and its tabs: overview sections, contracts, documents, goals, involved employees, medical, reports                                      | Likely rework. Many cards inside cards (up to 12 large-radius cards per tab). One tab at a time, starting with the shell. |
+| **C. Other detail pages** | contract, employee, invoice, incident, intake, registration, organization detail                                                                            | Likely rework, one at a time. They have the most nested cards (9–17 each).                                                |
+| **D. Planning**           | calendar, schedules (1,200 lines), appointments calendar view                                                                                               | Review first; possibly rework. Density matters most here.                                                                 |
+| **E. Forms and wizards**  | the 35 form and modal components, create-intake wizard, new invoice page                                                                                    | Mostly inherit Stage 1. Sweep for labels, uppercase and spacing; rework the new invoice page if needed.                   |
+| **F. Settings**           | user settings (1,160 lines), system settings, voice agent                                                                                                   | Tweak or rework; many cards and uppercase labels today.                                                                   |
+| **G. Outside the app**    | login, 2FA, register, registration preview                                                                                                                  | Tweak, so they match.                                                                                                     |
+| **Not in scope**          | admin dashboard                                                                                                                                             | Has its own plan in `DASHBOARD.md`.                                                                                       |
+
+### Order and parallel work
+
+- Stage 1 runs **one step at a time**: each step touches every page, so parallel work would collide.
+- Stage 2 group A runs in **parallel batches after the pilot** is agreed.
+- Groups B to F run **one page at a time**, with a before/after review, because those are where design decisions come up.
