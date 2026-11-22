@@ -1,10 +1,14 @@
+<!--
+	Involved employees tab. The care team grouped by role on the left, the coordinator in its own
+	card on the right (the coordinator starts evaluations, so it is managed separately).
+-->
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages';
-	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { getAuthState } from '$lib/state/auth.svelte';
+	import { getToastState } from '$lib/state/toast.svelte';
 	import { PERMISSIONS } from '$lib/config/permissions';
 	import { defaults, superForm } from 'sveltekit-superforms';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
@@ -14,7 +18,7 @@
 	} from '$lib/schemas/involved-employee';
 	import { formatFormError } from '$lib/utils/form-errors';
 	import { createClientCoordinatorSchema } from '$lib/schemas/client-coordinator';
-	import { BriefcaseBusiness, CalendarDays, Pencil, Plus, Trash2, UserRound } from 'lucide-svelte';
+	import { Pencil, Plus, Trash2, UserRoundCog } from 'lucide-svelte';
 	import {
 		createClientInvolvedEmployee,
 		deleteClientCoordinator,
@@ -24,18 +28,21 @@
 	} from '$lib/api/clients';
 	import { listEmployees, type EmployeeListItem } from '$lib/api/employees';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 	import DatePicker from '$lib/components/ui/DatePicker.svelte';
-	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
-	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import type {
 		ClientCoordinatorAssignment,
 		ClientInvolvedEmployee,
-		ClientInvolvedEmployeeRole
+		ClientInvolvedEmployeeRole,
+		ClientInvolvedRole
 	} from '$lib/types/api';
+	import { formatOverviewDate } from '../_components/overview-date';
+	import { useClientBreadcrumbs } from '../_components/client-breadcrumbs.svelte';
+	import type { ClientDetailLoadResult } from '../+layout';
 	import type {
 		CoordinatorLoadResult,
 		InvolvedEmployeeRolesLoadResult,
@@ -47,41 +54,140 @@
 			involvedEmployeesData: Promise<InvolvedEmployeesLoadResult>;
 			rolesData: Promise<InvolvedEmployeeRolesLoadResult>;
 			coordinatorData: Promise<CoordinatorLoadResult>;
-			clientName?: string;
+			clientData?: Promise<ClientDetailLoadResult>;
 		};
 	}>();
 	const auth = getAuthState();
-	const breadcrumbs = getBreadcrumbsState();
+	const toast = getToastState();
 	const dataPromise = $derived(data.involvedEmployeesData);
 	const rolesPromise = $derived(data.rolesData);
 	const coordinatorPromise = $derived(data.coordinatorData);
 	const clientId = $derived(page.params.id ?? '');
 
+	useClientBreadcrumbs(
+		() => clientId,
+		() => data.clientData,
+		m.involved_employees
+	);
+
+	const canCreate = $derived(auth.hasPermission(PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_CREATE));
+	const canUpdate = $derived(auth.hasPermission(PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_UPDATE));
+	const canDelete = $derived(auth.hasPermission(PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_DELETE));
+	const canManageCoordinator = $derived(canCreate && canUpdate);
+
 	let modalOpen = $state(false);
 	let editing = $state<ClientInvolvedEmployee | null>(null);
+	let memberEmployeeName = $state('');
 	let saving = $state(false);
 	let submissionRequested = $state(false);
-	let deletingId = $state<string | null>(null);
 	let formError = $state<string | null>(null);
+	let actionError = $state<string | null>(null);
 	let coordinatorError = $state<string | null>(null);
 	let coordinatorModalOpen = $state(false);
 	let coordinatorEmployeeName = $state('');
+	let coordinatorHasAssignment = $state(false);
 	let coordinatorSaving = $state(false);
-	let coordinatorDeleting = $state(false);
 	let coordinatorSubmissionRequested = $state(false);
 	let coordinatorInitial = $state({ employeeId: '', startDate: '' });
 	let roleCatalog = $state.raw<ClientInvolvedEmployeeRole[]>([]);
 	let rolesLoading = $state(true);
-	const canManageCoordinator = $derived(
-		auth.hasPermission(PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_CREATE) &&
-			auth.hasPermission(PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_UPDATE)
-	);
 	const rolesAvailable = $derived(!rolesLoading && roleCatalog.length > 0);
-	const isCoordinatorRole = (value: string) => value === 'coordinator';
-	const roleLabel = (role: string | undefined) =>
-		roleCatalog.find((item) => item.role === role)?.label ?? role ?? m.not_available();
-	const roleDescription = (role: string | undefined) =>
-		role ? roleCatalog.find((item) => item.role === role)?.description : undefined;
+
+	type PendingRemoval =
+		| { kind: 'member'; item: ClientInvolvedEmployee }
+		| { kind: 'coordinator'; assignment: ClientCoordinatorAssignment };
+	let pendingRemoval = $state<PendingRemoval | null>(null);
+	let removing = $state(false);
+
+	// Role names live in the app's messages; the backend catalog is Dutch only and is the fallback.
+	const roleText: Record<ClientInvolvedRole, { label: () => string; description: () => string }> = {
+		coordinator: {
+			label: m.involved_role_coordinator,
+			description: m.involved_role_coordinator_desc
+		},
+		primary_counselor: {
+			label: m.involved_role_primary_counselor,
+			description: m.involved_role_primary_counselor_desc
+		},
+		secondary_counselor: {
+			label: m.involved_role_secondary_counselor,
+			description: m.involved_role_secondary_counselor_desc
+		},
+		behavioral_scientist: {
+			label: m.involved_role_behavioral_scientist,
+			description: m.involved_role_behavioral_scientist_desc
+		},
+		case_manager: {
+			label: m.involved_role_case_manager,
+			description: m.involved_role_case_manager_desc
+		},
+		specialist: {
+			label: m.involved_role_specialist,
+			description: m.involved_role_specialist_desc
+		},
+		other: { label: m.involved_role_other, description: m.involved_role_other_desc }
+	};
+	const isKnownRole = (role: string): role is ClientInvolvedRole => role in roleText;
+	const roleLabel = (role: string | undefined) => {
+		if (role && isKnownRole(role)) return roleText[role].label();
+		return roleCatalog.find((item) => item.role === role)?.label ?? role ?? m.not_available();
+	};
+	const roleDescription = (role: string | undefined) => {
+		if (!role) return undefined;
+		if (isKnownRole(role)) return roleText[role].description();
+		return roleCatalog.find((item) => item.role === role)?.description;
+	};
+
+	// Groups in display order; roles inside a group keep this order too.
+	const roleGroups: { label: () => string; roles: ClientInvolvedRole[] }[] = [
+		{ label: m.involved_group_counseling, roles: ['primary_counselor', 'secondary_counselor'] },
+		{ label: m.involved_group_specialists, roles: ['behavioral_scientist', 'specialist'] },
+		{ label: m.involved_group_case_management, roles: ['case_manager'] },
+		{ label: m.involved_group_other, roles: ['other'] }
+	];
+
+	const groupTeam = (employees: ClientInvolvedEmployee[]) => {
+		const team = employees.filter((item) => item.role !== 'coordinator');
+		const known = new Set<string>(roleGroups.flatMap((group) => group.roles));
+		return roleGroups
+			.map((group) => ({
+				label: group.label(),
+				members: team
+					.filter(
+						(item) =>
+							group.roles.includes(item.role) ||
+							(group.roles.includes('other') && !known.has(item.role))
+					)
+					.sort(
+						(a, b) =>
+							group.roles.indexOf(a.role) - group.roles.indexOf(b.role) ||
+							a.start_date.localeCompare(b.start_date)
+					)
+			}))
+			.filter((group) => group.members.length > 0);
+	};
+
+	const formatDate = (value: string | null | undefined) =>
+		formatOverviewDate(value ?? undefined, getLocale(), m.not_available_short());
+
+	const initials = (name: string) =>
+		name
+			.split(' ')
+			.filter(Boolean)
+			.map((part) => part[0])
+			.join('')
+			.slice(0, 2)
+			.toUpperCase();
+
+	const refreshTeam = () =>
+		Promise.all([
+			invalidate(`app:client:${clientId}:involved-employees`),
+			invalidate(`app:client:${clientId}:detail`)
+		]);
+
+	const refreshCoordinator = () =>
+		Promise.all([invalidate(`app:client:${clientId}:coordinator`), refreshTeam()]);
+
 	const schema = createInvolvedEmployeeSchema({
 		employeeRequired: m.involved_employee_required(),
 		startDateRequired: m.involved_employee_required(),
@@ -116,6 +222,8 @@
 				}
 				saving = true;
 				formError = null;
+				const wasEditing = editing !== null;
+				const name = memberEmployeeName || editing?.employee_name || '';
 				try {
 					const payload = {
 						...result.data,
@@ -126,10 +234,10 @@
 					else await createClientInvolvedEmployee(clientId, payload);
 					resetForm();
 					modalOpen = false;
-					await Promise.all([
-						invalidate(`app:client:${clientId}:involved-employees`),
-						invalidate(`app:client:${clientId}:detail`)
-					]);
+					await refreshTeam();
+					toast.success(
+						wasEditing ? m.involved_employee_updated({ name }) : m.involved_employee_added({ name })
+					);
 				} catch (error) {
 					formError = error instanceof Error ? error.message : m.involved_employee_save_failed();
 				} finally {
@@ -173,19 +281,6 @@
 			$coordinatorForm.start_date === coordinatorInitial.startDate
 	);
 
-	$effect(() => {
-		breadcrumbs.items = [
-			{ label: m.breadcrumb_home(), href: resolve('/(app)/dashboard') },
-			{ label: m.clients(), href: resolve('/(app)/clients') },
-			{
-				label: data.clientName ?? m.breadcrumb_client_detail(),
-				href: resolve('/(app)/clients/[id]', { id: clientId })
-			},
-			{ label: m.involved_employees() }
-		];
-		return () => (breadcrumbs.items = []);
-	});
-
 	const employeeLabel = (employee: EmployeeListItem) =>
 		`${employee.first_name} ${employee.last_name}`.trim();
 	const loadEmployeeOptions = async (query: string) =>
@@ -198,14 +293,11 @@
 				outOfService: false
 			})
 		).data.results;
-	const formatDate = (value: string) =>
-		new Intl.DateTimeFormat('nl-NL', { day: '2-digit', month: 'short', year: 'numeric' }).format(
-			new Date(value)
-		);
 
 	const openCoordinatorEditor = (assignment: ClientCoordinatorAssignment | null) => {
 		if (!canManageCoordinator) return;
 		coordinatorEmployeeName = assignment?.employee_name ?? '';
+		coordinatorHasAssignment = assignment !== null;
 		const startDate = assignment?.start_date?.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
 		resetCoordinator({
 			data: { employee_id: assignment?.employee_id ?? '', start_date: startDate }
@@ -227,6 +319,7 @@
 		if (!canManageCoordinator || coordinatorSaving || coordinatorUnchanged) return;
 		coordinatorSaving = true;
 		coordinatorError = null;
+		const name = coordinatorEmployeeName;
 		try {
 			await updateClientCoordinator(clientId, {
 				employee_id: $coordinatorForm.employee_id,
@@ -234,11 +327,8 @@
 			});
 			coordinatorModalOpen = false;
 			resetCoordinator();
-			await Promise.all([
-				invalidate(`app:client:${clientId}:coordinator`),
-				invalidate(`app:client:${clientId}:involved-employees`),
-				invalidate(`app:client:${clientId}:detail`)
-			]);
+			await refreshCoordinator();
+			toast.success(m.coordinator_assigned({ name }));
 		} catch (error) {
 			coordinatorError = error instanceof Error ? error.message : m.coordinator_save_failed();
 		} finally {
@@ -261,8 +351,9 @@
 	});
 
 	function openCreate() {
-		if (!rolesAvailable || !auth.hasPermission(PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_CREATE)) return;
+		if (!rolesAvailable || !canCreate) return;
 		editing = null;
+		memberEmployeeName = '';
 		reset({
 			data: { employee_id: '', start_date: new Date().toISOString().slice(0, 10), role: '' }
 		});
@@ -271,9 +362,9 @@
 	}
 
 	function openEdit(item: ClientInvolvedEmployee) {
-		if (!rolesAvailable || isCoordinatorRole(item.role)) return;
-		if (!auth.hasPermission(PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_UPDATE)) return;
+		if (!rolesAvailable || item.role === 'coordinator' || !canUpdate) return;
 		editing = item;
+		memberEmployeeName = item.employee_name;
 		reset({
 			data: {
 				employee_id: item.employee_id,
@@ -291,240 +382,192 @@
 		editing = null;
 	}
 
-	async function unassignCoordinator(assignment: ClientCoordinatorAssignment | null) {
-		if (
-			!assignment ||
-			coordinatorDeleting ||
-			!auth.hasPermission(PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_DELETE) ||
-			!confirm(m.coordinator_unassign_confirm({ name: assignment.employee_name }))
-		)
-			return;
-		coordinatorDeleting = true;
-		formError = null;
+	async function confirmRemoval() {
+		if (!pendingRemoval || removing || !canDelete) return;
+		removing = true;
+		actionError = null;
+		const removal = pendingRemoval;
 		try {
-			await deleteClientCoordinator(clientId);
-			await Promise.all([
-				invalidate(`app:client:${clientId}:coordinator`),
-				invalidate(`app:client:${clientId}:involved-employees`),
-				invalidate(`app:client:${clientId}:detail`)
-			]);
+			if (removal.kind === 'member') {
+				await deleteClientInvolvedEmployee(clientId, removal.item.id);
+				await refreshTeam();
+				toast.success(m.involved_employee_removed({ name: removal.item.employee_name }));
+			} else {
+				await deleteClientCoordinator(clientId);
+				await refreshCoordinator();
+				toast.success(m.coordinator_unassigned({ name: removal.assignment.employee_name }));
+			}
+			pendingRemoval = null;
 		} catch (error) {
-			formError = error instanceof Error ? error.message : m.coordinator_unassign_failed();
+			const fallback =
+				removal.kind === 'member'
+					? m.involved_employee_delete_failed()
+					: m.coordinator_unassign_failed();
+			actionError = error instanceof Error ? error.message : fallback;
+			pendingRemoval = null;
 		} finally {
-			coordinatorDeleting = false;
+			removing = false;
 		}
 	}
 
-	async function remove(item: ClientInvolvedEmployee) {
-		if (
-			deletingId ||
-			isCoordinatorRole(item.role) ||
-			!auth.hasPermission(PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_DELETE) ||
-			!confirm(m.involved_employee_delete_confirm({ name: item.employee_name }))
-		)
-			return;
-		deletingId = item.id;
-		try {
-			await deleteClientInvolvedEmployee(clientId, item.id);
-			await invalidate(`app:client:${clientId}:involved-employees`);
-			await invalidate(`app:client:${clientId}:detail`);
-		} catch (error) {
-			formError = error instanceof Error ? error.message : m.involved_employee_delete_failed();
-		} finally {
-			deletingId = null;
-		}
-	}
+	const iconButton =
+		'flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-text-subtle transition-colors hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40';
 </script>
 
 <svelte:head><title>{m.involved_employees()} | MaiCare</title></svelte:head>
 
-<section class="space-y-6 pb-12">
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<div class="min-w-0">
-			<h2 class="text-base font-semibold text-text">{m.involved_employees()}</h2>
-			<p class="text-sm text-text-muted">{m.involved_employees_description()}</p>
-		</div>
-		<PermissionGuard permission={PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_CREATE}>
-			<Button size="sm" onclick={openCreate} disabled={!rolesAvailable}>
-				<Plus class="h-4 w-4" />
-				{m.add_involved_employee()}
-			</Button>
-		</PermissionGuard>
-	</div>
+{#snippet avatar(name: string, strong = false)}
+	<span
+		class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold {strong
+			? 'bg-brand text-white'
+			: 'bg-brand/10 text-brand'}"
+		aria-hidden="true">{initials(name)}</span
+	>
+{/snippet}
 
-	<section class="rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-6">
-		<div class="flex flex-wrap items-start justify-between gap-4">
-			<div class="flex items-start gap-3">
-				<div
-					class="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary/10 text-secondary"
-				>
-					<UserRound class="h-5 w-5" />
-				</div>
-				<div>
-					<h2 class="text-lg font-semibold tracking-tight text-text">{m.main_coordinator()}</h2>
-					<p class="mt-1 text-sm text-text-muted">{m.coordinator_summary_description()}</p>
-				</div>
-			</div>
-			{#await coordinatorPromise then result}
-				{#if !result.loadError}
-					<div class="flex flex-wrap gap-2">
-						<PermissionGuard permission={PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_CREATE}
-							><PermissionGuard permission={PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_UPDATE}
-								><Button
-									variant="secondary"
-									onclick={() => openCoordinatorEditor(result.coordinator)}
-									><Pencil class="h-4 w-4" />{result.coordinator
-										? m.edit()
-										: m.assign_coordinator()}</Button
-								></PermissionGuard
-							></PermissionGuard
-						>{#if result.coordinator}
-							<PermissionGuard permission={PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_DELETE}
-								><Button
-									variant="destructive"
-									isLoading={coordinatorDeleting}
-									disabled={coordinatorDeleting}
-									onclick={() => unassignCoordinator(result.coordinator)}
-									><Trash2 class="h-4 w-4" />{m.unassign_coordinator()}</Button
-								></PermissionGuard
-							>
-						{/if}
-					</div>
-				{/if}
-			{/await}
-		</div>
-		{#await coordinatorPromise}
-			<div
-				class="mt-5 grid animate-pulse gap-4 rounded-2xl border border-border bg-bg p-4 sm:grid-cols-3"
-				aria-label={m.loading()}
-			>
-				<div class="h-12 rounded-xl bg-border/70"></div>
-				<div class="h-12 rounded-xl bg-border/70"></div>
-				<div class="h-12 rounded-xl bg-border/70"></div>
-			</div>
-		{:then coordinatorResult}
-			{@const coordinator = coordinatorResult.coordinator}
-			{#if coordinatorResult.loadError}<InlineErrorBanner
-					message={coordinatorResult.loadError}
-					onRetry={() => invalidate(`app:client:${clientId}:coordinator`)}
-				/>
-			{:else if coordinator}<div
-					class="mt-5 grid gap-3 rounded-2xl border border-border bg-bg p-4 sm:grid-cols-3"
-				>
-					<div>
-						<p class="text-xs font-semibold tracking-wide text-text-muted uppercase">
-							{m.employee()}
-						</p>
-						<p class="mt-1 text-sm font-semibold text-text">{coordinator.employee_name}</p>
-					</div>
-					<div>
-						<p class="text-xs font-semibold tracking-wide text-text-muted uppercase">
-							{m.start_date()}
-						</p>
-						<p class="mt-1 text-sm font-semibold text-text">{formatDate(coordinator.start_date)}</p>
-					</div>
-					<div>
-						<p class="text-xs font-semibold tracking-wide text-text-muted uppercase">{m.role()}</p>
-						<p class="mt-1 text-sm font-semibold text-text">{roleLabel(coordinator.role)}</p>
-					</div>
-				</div>
-			{:else}<p
-					class="mt-5 rounded-2xl border border-dashed border-border bg-bg px-4 py-3 text-sm text-text-muted"
-				>
-					{m.no_coordinator_assigned()}
-				</p>{/if}
-		{/await}
-	</section>
-	{#await rolesPromise then rolesResult}{#if rolesResult.loadError}<InlineErrorBanner
+<section class="space-y-6 pb-12">
+	{#await rolesPromise then rolesResult}
+		{#if rolesResult.loadError}
+			<InlineErrorBanner
 				message={rolesResult.loadError}
 				onRetry={() => invalidate('app:involved-employee-roles')}
-			/>{/if}{/await}
-
-	{#await dataPromise}
-		<div class="grid gap-3 sm:grid-cols-2">
-			<div class="h-32 animate-pulse rounded-2xl bg-border/70"></div>
-			<div class="h-32 animate-pulse rounded-2xl bg-border/70"></div>
-		</div>
-	{:then result}
-		{#if result.loadError}<InlineErrorBanner
-				message={result.loadError}
-				onRetry={() => invalidate(`app:client:${clientId}:involved-employees`)}
-			/>{/if}
-		{#if formError}<InlineErrorBanner message={formError} />{/if}
-		{#if result.employees.length === 0 && !result.loadError}
-			<EmptyState
-				icon={BriefcaseBusiness}
-				title={m.no_involved_employees()}
-				description={m.no_involved_employees_description()}
-				variant="dashed"
 			/>
-		{:else}
-			<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-				{#each result.employees as item (item.id)}
-					<article
-						class="group rounded-2xl border border-border bg-surface p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-					>
-						<div class="flex flex-wrap items-start justify-between gap-3">
-							<div class="flex min-w-0 items-center gap-3">
-								<div
-									class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 font-bold text-brand"
-								>
-									{item.employee_name
-										.split(' ')
-										.map((part: string) => part[0])
-										.join('')
-										.slice(0, 2)
-										.toUpperCase()}
-								</div>
-								<div class="min-w-0">
-									<h2 class="truncate font-bold text-text">{item.employee_name}</h2>
-								</div>
-							</div>
-							<span
-								class="rounded-full border border-brand/20 bg-brand/10 px-2.5 py-1 text-xs font-bold text-brand"
-								>{roleLabel(item.role)}</span
-							>
-						</div>
-						{#if roleDescription(item.role)}<p class="mt-2 text-xs text-text-muted">
-								{roleDescription(item.role)}
-							</p>{/if}
-						<div class="mt-5 flex items-center gap-2 text-sm text-text-muted">
-							<CalendarDays class="h-4 w-4 text-brand" />{m.starts_on()}
-							{formatDate(item.start_date)}
-						</div>
-						{#if !isCoordinatorRole(item.role)}
-							<div class="mt-4 flex justify-end gap-2 border-t border-border pt-3">
-								<PermissionGuard permission={PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_UPDATE}
-									><Button
-										variant="ghost"
-										class="px-3 py-2"
-										aria-label={m.edit()}
-										disabled={!rolesAvailable}
-										onclick={() => openEdit(item)}><Pencil class="h-4 w-4" /></Button
-									></PermissionGuard
-								><PermissionGuard permission={PERMISSIONS.CLIENT.INVOLVED_EMPLOYEE_DELETE}
-									><Button
-										variant="destructive"
-										class="px-3 py-2"
-										aria-label={m.delete()}
-										isLoading={deletingId === item.id}
-										disabled={deletingId !== null}
-										onclick={() => remove(item)}><Trash2 class="h-4 w-4" /></Button
-									></PermissionGuard
-								>
-							</div>
-						{:else}
-							<p
-								class="mt-4 border-t border-border pt-3 text-right text-xs font-medium text-text-subtle"
-							>
-								{m.involved_employee_coordinator_hint()}
-							</p>
-						{/if}
-					</article>
-				{/each}
-			</div>
 		{/if}
 	{/await}
+	{#if actionError}
+		<InlineErrorBanner message={actionError} />
+	{/if}
+
+	<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+		{#await dataPromise}
+			<div class="h-64 animate-pulse rounded-card border border-border bg-surface"></div>
+		{:then result}
+			{@const groups = groupTeam(result.employees)}
+			{@const teamCount = groups.reduce((total, group) => total + group.members.length, 0)}
+			<Card title={m.care_team()} count={teamCount} padding="none" as="section">
+				{#snippet actions()}
+					{#if canCreate}
+						<Button size="sm" onclick={openCreate} disabled={!rolesAvailable}>
+							<Plus class="h-4 w-4" aria-hidden="true" />
+							{m.add_involved_employee()}
+						</Button>
+					{/if}
+				{/snippet}
+				{#if result.loadError}
+					<div class="p-5">
+						<InlineErrorBanner
+							message={result.loadError}
+							onRetry={() => invalidate(`app:client:${clientId}:involved-employees`)}
+						/>
+					</div>
+				{:else if groups.length === 0}
+					<div class="px-5 py-8 text-center">
+						<p class="text-sm font-medium text-text">{m.no_involved_employees()}</p>
+						<p class="mt-1 text-sm text-text-muted">{m.no_involved_employees_description()}</p>
+					</div>
+				{:else}
+					{#each groups as group (group.label)}
+						<h3
+							class="border-b border-border/60 bg-bg/60 px-5 py-1.5 text-xs font-medium text-text-muted"
+						>
+							{group.label}
+						</h3>
+						<ul class="divide-y divide-border/60 border-b border-border/60 last:border-b-0">
+							{#each group.members as item (item.id)}
+								<li class="flex items-center gap-3 px-5 py-3">
+									{@render avatar(item.employee_name)}
+									<div class="min-w-0 flex-1">
+										<p class="truncate text-sm font-medium text-text">{item.employee_name}</p>
+										<p class="text-xs text-text-muted" title={roleDescription(item.role)}>
+											{m.role_since_date({
+												role: roleLabel(item.role),
+												date: formatDate(item.start_date)
+											})}
+										</p>
+									</div>
+									{#if canUpdate}
+										<button
+											type="button"
+											class={iconButton}
+											disabled={!rolesAvailable}
+											onclick={() => openEdit(item)}
+											aria-label={m.edit_involved_employee_named({ name: item.employee_name })}
+											title={m.edit()}
+										>
+											<Pencil class="h-3.5 w-3.5" aria-hidden="true" />
+										</button>
+									{/if}
+									{#if canDelete}
+										<button
+											type="button"
+											class="{iconButton} hover:text-error-strong"
+											onclick={() => (pendingRemoval = { kind: 'member', item })}
+											aria-label={m.remove_involved_employee_named({ name: item.employee_name })}
+											title={m.remove()}
+										>
+											<Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
+										</button>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					{/each}
+				{/if}
+			</Card>
+		{/await}
+
+		<Card title={m.coordinator()} as="section">
+			{#await coordinatorPromise}
+				<div class="h-24 animate-pulse rounded-control bg-border/60"></div>
+			{:then coordinatorResult}
+				{@const coordinator = coordinatorResult.coordinator}
+				{#if coordinatorResult.loadError}
+					<InlineErrorBanner
+						message={coordinatorResult.loadError}
+						onRetry={() => invalidate(`app:client:${clientId}:coordinator`)}
+					/>
+				{:else}
+					{#if coordinator}
+						<div class="flex items-center gap-3">
+							{@render avatar(coordinator.employee_name, true)}
+							<div class="min-w-0">
+								<p class="truncate text-sm font-medium text-text">{coordinator.employee_name}</p>
+								<p class="text-xs text-text-muted">
+									{m.since_date({ date: formatDate(coordinator.start_date) })}
+								</p>
+							</div>
+						</div>
+					{:else}
+						<p class="text-sm font-medium text-warning-strong">{m.no_coordinator_assigned()}</p>
+					{/if}
+					<p class="mt-3 text-xs text-text-muted">{m.coordinator_card_hint()}</p>
+					{#if canManageCoordinator || (coordinator && canDelete)}
+						<div class="mt-4 flex flex-wrap gap-2">
+							{#if canManageCoordinator}
+								<Button
+									variant={coordinator ? 'secondary' : 'primary'}
+									size="sm"
+									onclick={() => openCoordinatorEditor(coordinator)}
+								>
+									<UserRoundCog class="h-4 w-4" aria-hidden="true" />
+									{coordinator ? m.change_coordinator() : m.assign_coordinator()}
+								</Button>
+							{/if}
+							{#if coordinator && canDelete}
+								<Button
+									variant="ghost"
+									size="sm"
+									onclick={() =>
+										(pendingRemoval = { kind: 'coordinator', assignment: coordinator })}
+									>{m.unassign()}</Button
+								>
+							{/if}
+						</div>
+					{/if}
+				{/if}
+			{/await}
+		</Card>
+	</div>
 </section>
 
 <Modal
@@ -539,7 +582,7 @@
 		<Combobox
 			label={m.employee()}
 			value={$form.employee_id}
-			displayValue={editing?.employee_name ?? ''}
+			bind:displayValue={memberEmployeeName}
 			placeholder={m.select_employee_placeholder()}
 			searchPlaceholder={m.search_employee_placeholder()}
 			loadOptions={loadEmployeeOptions}
@@ -559,13 +602,13 @@
 			bind:value={$form.role}
 			options={roleCatalog
 				.filter((item) => item.role !== 'coordinator')
-				.map((item) => ({ value: item.role, label: item.label }))}
+				.map((item) => ({ value: item.role, label: roleLabel(item.role) }))}
 			placeholder={m.select_role_placeholder()}
 			error={formatFormError($errors.role)}
 		/>
-		{#if roleDescription($form.role)}<p class="rounded-xl bg-bg px-3 py-2 text-xs text-text-muted">
-				{roleDescription($form.role)}
-			</p>{/if}
+		{#if roleDescription($form.role)}
+			<p class="text-xs text-text-muted">{roleDescription($form.role)}</p>
+		{/if}
 		<div class="flex justify-end gap-2 pt-2">
 			<Button
 				variant="ghost"
@@ -586,7 +629,7 @@
 	bind:open={coordinatorModalOpen}
 	dismissible={!coordinatorSaving}
 	onClose={closeCoordinator}
-	title={m.assign_coordinator()}
+	title={coordinatorHasAssignment ? m.change_coordinator() : m.assign_coordinator()}
 	description={m.coordinator_editor_description()}
 >
 	<form method="POST" use:enhanceCoordinator class="space-y-4" novalidate>
@@ -607,11 +650,7 @@
 			bind:value={$coordinatorForm.start_date}
 			error={formatFormError($coordinatorErrors.start_date)}
 		/>
-		{#if coordinatorError}<div
-				class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
-			>
-				{coordinatorError}
-			</div>{/if}
+		{#if coordinatorError}<InlineErrorBanner message={coordinatorError} />{/if}
 		<div class="flex justify-end gap-2 pt-2">
 			<Button variant="ghost" type="button" disabled={coordinatorSaving} onclick={closeCoordinator}
 				>{m.cancel()}</Button
@@ -622,4 +661,31 @@
 			>
 		</div>
 	</form>
+</Modal>
+
+<Modal
+	open={pendingRemoval !== null}
+	size="sm"
+	dismissible={!removing}
+	onClose={() => (pendingRemoval = null)}
+	title={pendingRemoval?.kind === 'coordinator'
+		? m.unassign_coordinator_title()
+		: m.remove_involved_employee_title()}
+	description={pendingRemoval?.kind === 'coordinator'
+		? m.unassign_coordinator_description({ name: pendingRemoval.assignment.employee_name })
+		: pendingRemoval
+			? m.remove_involved_employee_description({
+					name: pendingRemoval.item.employee_name,
+					role: roleLabel(pendingRemoval.item.role).toLowerCase()
+				})
+			: ''}
+>
+	{#snippet footer()}
+		<Button variant="ghost" disabled={removing} onclick={() => (pendingRemoval = null)}
+			>{m.cancel()}</Button
+		>
+		<Button variant="destructive" isLoading={removing} onclick={confirmRemoval}>
+			{pendingRemoval?.kind === 'coordinator' ? m.unassign() : m.remove()}
+		</Button>
+	{/snippet}
 </Modal>

@@ -25,7 +25,6 @@
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getAuthState } from '$lib/state/auth.svelte';
-	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
 	import { getToastState } from '$lib/state/toast.svelte';
 	import type {
 		CreateGoalRequest,
@@ -34,12 +33,15 @@
 	} from '$lib/types/api';
 	import { formatDateOnly } from '$lib/utils/date';
 	import type { GoalsOverviewLoadResult } from './+page';
+	import { useClientBreadcrumbs } from '../_components/client-breadcrumbs.svelte';
+	import type { ClientDetailLoadResult } from '../+layout';
 
 	let { data } = $props<{
 		data: {
 			initial: { page: number; pageSize: number };
 			goalsData: Promise<GoalsOverviewLoadResult>;
 			clientName?: string;
+			clientData?: Promise<ClientDetailLoadResult>;
 		};
 	}>();
 
@@ -52,21 +54,11 @@
 	const initial = $derived(data.initial);
 	const goalsDataPromise = $derived(data.goalsData);
 
-	const breadcrumbs = getBreadcrumbsState();
-	$effect(() => {
-		breadcrumbs.items = [
-			{ label: m.breadcrumb_home(), href: '/dashboard' },
-			{ label: m.clients(), href: '/clients' },
-			{
-				label: data.clientName ?? m.breadcrumb_client_detail(),
-				href: `/clients/${page.params.id}`
-			},
-			{ label: m.goals() }
-		];
-		return () => {
-			breadcrumbs.items = [];
-		};
-	});
+	useClientBreadcrumbs(
+		() => page.params.id ?? '',
+		() => data.clientData,
+		m.goals
+	);
 
 	let progressModalOpen = $state(false);
 	let createGoalModalOpen = $state(false);

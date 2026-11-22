@@ -19,11 +19,12 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { PERMISSIONS } from '$lib/config/permissions';
 	import { getAuthState } from '$lib/state/auth.svelte';
-	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
 	import { getToastState } from '$lib/state/toast.svelte';
 	import type { AppointmentCardSections } from '$lib/types/api';
 	import { formatOverviewDate } from '../_components/overview-date';
 	import type { AppointmentCardDocument, AppointmentCardLoadResult } from './+page';
+	import { useClientBreadcrumbs } from '../_components/client-breadcrumbs.svelte';
+	import type { ClientDetailLoadResult } from '../+layout';
 
 	type SectionKey = keyof AppointmentCardSections;
 
@@ -31,6 +32,7 @@
 		data: {
 			appointmentCardData: Promise<AppointmentCardLoadResult>;
 			clientName?: string;
+			clientData?: Promise<ClientDetailLoadResult>;
 		};
 	}>();
 
@@ -41,21 +43,11 @@
 	const canEdit = $derived(auth.hasPermission(PERMISSIONS.APPOINTMENT_CARD.UPDATE));
 	const canDownload = $derived(auth.hasPermission(PERMISSIONS.APPOINTMENT_CARD.GENERATE_DOCUMENT));
 
-	const breadcrumbs = getBreadcrumbsState();
-	$effect(() => {
-		breadcrumbs.items = [
-			{ label: m.breadcrumb_home(), href: '/dashboard' },
-			{ label: m.clients(), href: '/clients' },
-			{
-				label: data.clientName ?? m.breadcrumb_client_detail(),
-				href: `/clients/${page.params.id}`
-			},
-			{ label: m.appointment_card() }
-		];
-		return () => {
-			breadcrumbs.items = [];
-		};
-	});
+	useClientBreadcrumbs(
+		() => page.params.id ?? '',
+		() => data.clientData,
+		m.appointment_card
+	);
 
 	// Same order as the generated PDF.
 	const sections: { key: SectionKey; title: () => string; hint: () => string }[] = [

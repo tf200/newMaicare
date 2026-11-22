@@ -21,7 +21,6 @@
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
 	import { getToastState } from '$lib/state/toast.svelte';
 	import type {
 		EmotionalState,
@@ -31,6 +30,8 @@
 		UpdateProgressReportRequest
 	} from '$lib/types/api/clients';
 	import type { ClientReportsLoadResult } from './+page';
+	import { useClientBreadcrumbs } from '../_components/client-breadcrumbs.svelte';
+	import type { ClientDetailLoadResult } from '../+layout';
 
 	let { data } = $props<{
 		data: {
@@ -38,6 +39,7 @@
 			reportsData: Promise<ClientReportsLoadResult>;
 			clientId: string;
 			clientName?: string;
+			clientData?: Promise<ClientDetailLoadResult>;
 		};
 	}>();
 
@@ -45,18 +47,11 @@
 	const clientId = $derived(data.clientId);
 	const activeType = $derived(data.initial.type);
 
-	const breadcrumbs = getBreadcrumbsState();
-	$effect(() => {
-		breadcrumbs.items = [
-			{ label: m.breadcrumb_home(), href: '/dashboard' },
-			{ label: m.clients(), href: '/clients' },
-			{ label: data.clientName ?? m.breadcrumb_client_detail(), href: `/clients/${data.clientId}` },
-			{ label: m.progress_reports() }
-		];
-		return () => {
-			breadcrumbs.items = [];
-		};
-	});
+	useClientBreadcrumbs(
+		() => data.clientId,
+		() => data.clientData,
+		m.progress_reports
+	);
 
 	const typeLabels: Record<ProgressReportType, () => string> = {
 		morning_report: m.morning_report,

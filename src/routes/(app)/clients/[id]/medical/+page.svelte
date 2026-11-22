@@ -16,7 +16,6 @@
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
 	import { formatOverviewDate } from '../_components/overview-date';
 	import type {
 		ClientDiagnosisResponse,
@@ -26,32 +25,25 @@
 		MedicationAdminMode
 	} from '$lib/types/api';
 	import type { ClientMedicalOverviewLoadResult } from './+page';
+	import { useClientBreadcrumbs } from '../_components/client-breadcrumbs.svelte';
+	import type { ClientDetailLoadResult } from '../+layout';
 
 	let { data } = $props<{
 		data: {
 			medicalOverviewData: Promise<ClientMedicalOverviewLoadResult>;
 			clientName?: string;
+			clientData?: Promise<ClientDetailLoadResult>;
 		};
 	}>();
 
 	const clientId = $derived(page.params.id ?? '');
 	const medicalOverviewDataPromise = $derived(data.medicalOverviewData);
 
-	const breadcrumbs = getBreadcrumbsState();
-	$effect(() => {
-		breadcrumbs.items = [
-			{ label: m.breadcrumb_home(), href: '/dashboard' },
-			{ label: m.clients(), href: '/clients' },
-			{
-				label: data.clientName ?? m.breadcrumb_client_detail(),
-				href: `/clients/${page.params.id}`
-			},
-			{ label: m.breadcrumb_medical() }
-		];
-		return () => {
-			breadcrumbs.items = [];
-		};
-	});
+	useClientBreadcrumbs(
+		() => page.params.id ?? '',
+		() => data.clientData,
+		m.breadcrumb_medical
+	);
 
 	let showCreateDiagnosisModal = $state(false);
 	let showCreateMedicationModal = $state(false);

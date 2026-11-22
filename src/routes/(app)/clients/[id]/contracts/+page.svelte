@@ -16,11 +16,11 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { PERMISSIONS } from '$lib/config/permissions';
 	import { getAuthState } from '$lib/state/auth.svelte';
-	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
 	import type { ContractStatus, ListClientContractsResponse } from '$lib/types/api';
 	import type { ClientDetailLoadResult } from '../+layout';
 	import { formatOverviewDate } from '../_components/overview-date';
 	import type { ClientContractsLoadResult } from './+page';
+	import { useClientBreadcrumbs } from '../_components/client-breadcrumbs.svelte';
 
 	type Contract = ListClientContractsResponse;
 
@@ -59,21 +59,11 @@
 			invalidate(`app:client:${clientId}:detail`)
 		]);
 
-	const breadcrumbs = getBreadcrumbsState();
-	$effect(() => {
-		breadcrumbs.items = [
-			{ label: m.breadcrumb_home(), href: '/dashboard' },
-			{ label: m.clients(), href: '/clients' },
-			{
-				label: clientDisplayName || m.breadcrumb_client_detail(),
-				href: `/clients/${page.params.id}`
-			},
-			{ label: m.contracts() }
-		];
-		return () => {
-			breadcrumbs.items = [];
-		};
-	});
+	useClientBreadcrumbs(
+		() => page.params.id ?? '',
+		() => data.clientData,
+		m.contracts
+	);
 
 	const DAY_MS = 24 * 60 * 60 * 1000;
 	const formatDate = (date: string | Date | null) =>
