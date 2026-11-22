@@ -22,13 +22,13 @@
 
 	const columns: DataTableColumn[] = [
 		{ key: 'name', label: m.sender() },
-		{ key: 'type', label: m.type(), width: '170px' },
+		{ key: 'type', label: m.type() },
 		{ key: 'address', label: m.address() },
 		{ key: 'city', label: m.city() },
-		{ key: 'phone', label: m.phone(), width: '140px' },
-		{ key: 'kvkNumber', label: m.kvk_label(), width: '110px' },
-		{ key: 'btwNumber', label: m.btw_label(), width: '150px' },
-		{ key: 'clientsCount', label: m.clients(), width: '90px', numeric: true },
+		{ key: 'phone', label: m.phone() },
+		{ key: 'kvkNumber', label: m.kvk_label() },
+		{ key: 'btwNumber', label: m.btw_label() },
+		{ key: 'clientsCount', label: m.clients(), numeric: true },
 		{ key: 'actions', label: '', align: 'right', width: '52px' }
 	];
 
@@ -126,23 +126,39 @@
 {/snippet}
 
 {#snippet nameCell(row: SenderRow)}
-	<span class="font-medium whitespace-nowrap text-text">{row.name}</span>
+	<span
+		class="block max-w-[170px] truncate font-medium whitespace-nowrap text-text"
+		title={row.name}>{row.name}</span
+	>
 {/snippet}
 
 {#snippet typeCell(row: SenderRow)}
-	<span class="whitespace-nowrap text-text">{getTypeLabel(row.types)}</span>
+	<span
+		class="block max-w-[140px] truncate whitespace-nowrap text-text"
+		title={getTypeLabel(row.types)}
+	>
+		{getTypeLabel(row.types)}
+	</span>
 {/snippet}
 
 {#snippet addressCell(row: SenderRow)}
 	{@const address = formatAddress(row)}
-	<span class="whitespace-nowrap {address ? 'text-text' : 'text-text-subtle'}">
+	<span
+		class="block max-w-[130px] truncate whitespace-nowrap {address
+			? 'text-text'
+			: 'text-text-subtle'}"
+		title={address || undefined}
+	>
 		{formatOptional(address)}
 	</span>
 {/snippet}
 
 {#snippet cityCell(row: SenderRow)}
 	{@const city = formatCity(row)}
-	<span class="whitespace-nowrap {city ? 'text-text' : 'text-text-subtle'}">
+	<span
+		class="block max-w-[120px] truncate whitespace-nowrap {city ? 'text-text' : 'text-text-subtle'}"
+		title={city || undefined}
+	>
 		{formatOptional(city)}
 	</span>
 {/snippet}

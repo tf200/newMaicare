@@ -125,13 +125,12 @@
 
 	const columns: DataTableColumn[] = [
 		{ key: 'client', label: m.client(), headerClass: 'pl-[52px]' },
-		{ key: 'fileNumber', label: m.file_number_label(), width: '110px' },
 		{ key: 'care', label: m.care() },
 		{ key: 'careType', label: m.care_type(), width: '130px' },
-		{ key: 'sender', label: m.sender(), width: '180px' },
+		{ key: 'sender', label: m.sender() },
 		{ key: 'financing', label: m.financing(), width: '110px' },
-		{ key: 'period', label: m.period(), width: '230px' },
-		{ key: 'status', label: m.status(), width: '130px' },
+		{ key: 'period', label: m.period() },
+		{ key: 'status', label: m.status() },
 		{ key: 'actions', label: '', align: 'right', width: '52px' }
 	];
 
@@ -330,12 +329,10 @@
 	</div>
 {/snippet}
 
-{#snippet fileNumberCell(row: ContractsRow)}
-	<span class="whitespace-nowrap text-text tabular-nums">{row.clientFileNumber || '—'}</span>
-{/snippet}
-
 {#snippet careCell(row: ContractsRow)}
-	<span class="whitespace-nowrap text-text">{row.careName}</span>
+	<span class="block max-w-[120px] truncate whitespace-nowrap text-text" title={row.careName}
+		>{row.careName}</span
+	>
 {/snippet}
 
 {#snippet careTypeCell(row: ContractsRow)}
@@ -343,7 +340,7 @@
 {/snippet}
 
 {#snippet senderCell(row: ContractsRow)}
-	<span class="block max-w-[180px] truncate whitespace-nowrap text-text" title={row.senderName}>
+	<span class="block max-w-[120px] truncate whitespace-nowrap text-text" title={row.senderName}>
 		{row.senderName || '—'}
 	</span>
 {/snippet}
@@ -436,7 +433,6 @@
 			toolbar={tableToolbar}
 			cells={{
 				client: clientCell,
-				fileNumber: fileNumberCell,
 				care: careCell,
 				careType: careTypeCell,
 				sender: senderCell,
@@ -497,7 +493,6 @@
 			onRowClick={openContract}
 			cells={{
 				client: clientCell,
-				fileNumber: fileNumberCell,
 				care: careCell,
 				careType: careTypeCell,
 				sender: senderCell,

@@ -149,7 +149,6 @@
 	const columns: DataTableColumn[] = [
 		{ key: 'invoice_number', label: m.invoice_col(), sortable: true, width: '150px' },
 		{ key: 'client', label: m.client(), headerClass: 'pl-[52px]' },
-		{ key: 'file_number', label: m.file_number_label(), width: '110px' },
 		{ key: 'sender', label: m.sender() },
 		{ key: 'status', label: m.status(), width: '140px' },
 		{ key: 'issue_date', label: m.issue_date(), width: '120px' },
@@ -384,12 +383,13 @@
 	</div>
 {/snippet}
 
-{#snippet fileNumberCell(row: ListInvoicesResponse)}
-	<span class="whitespace-nowrap text-text tabular-nums">{row.client_filenumber || '—'}</span>
-{/snippet}
-
 {#snippet senderCell(row: ListInvoicesResponse)}
-	<span class="whitespace-nowrap text-text">{row.sender_name || '—'}</span>
+	<span
+		class="block max-w-[180px] truncate whitespace-nowrap text-text"
+		title={row.sender_name || undefined}
+	>
+		{row.sender_name || '—'}
+	</span>
 {/snippet}
 
 {#snippet statusCell(row: ListInvoicesResponse)}
@@ -536,7 +536,6 @@
 			cells={{
 				invoice_number: invoiceCell,
 				client: clientCell,
-				file_number: fileNumberCell,
 				sender: senderCell,
 				status: statusCell,
 				issue_date: issueDateCell,
@@ -573,7 +572,6 @@
 			cells={{
 				invoice_number: invoiceCell,
 				client: clientCell,
-				file_number: fileNumberCell,
 				sender: senderCell,
 				status: statusCell,
 				issue_date: issueDateCell,

@@ -6,7 +6,8 @@
 		ClipboardCheck,
 		CheckCircle,
 		Clock,
-		Trash2
+		Trash2,
+		UserCheck
 	} from 'lucide-svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -104,12 +105,12 @@
 
 	const columns: DataTableColumn[] = [
 		{ key: 'client', label: m.client(), headerClass: 'pl-[52px]' },
-		{ key: 'bsn', label: m.bsn(), width: '120px' },
-		{ key: 'intakeDate', label: m.intake_date(), width: '130px' },
-		{ key: 'intakeStatus', label: m.intake_status(), width: '200px' },
-		{ key: 'goalAssessment', label: m.goal_assessment(), width: '150px' },
-		{ key: 'care', label: m.care_type(), width: '200px' },
-		{ key: 'location', label: m.location(), width: '140px' },
+		{ key: 'bsn', label: m.bsn() },
+		{ key: 'intakeDate', label: m.intake_date() },
+		{ key: 'intakeStatus', label: m.intake_status() },
+		{ key: 'goalAssessment', label: m.goal_assessment() },
+		{ key: 'care', label: m.care_type() },
+		{ key: 'location', label: m.location() },
 		{ key: 'actions', label: '', align: 'right', width: '84px' }
 	];
 
@@ -232,9 +233,17 @@
 		>
 			{initials(row)}
 		</span>
-		<span class="truncate font-medium whitespace-nowrap text-text">{formatClientName(row)}</span>
+		<span
+			class="block max-w-[140px] truncate font-medium whitespace-nowrap text-text"
+			title={formatClientName(row)}
+		>
+			{formatClientName(row)}
+		</span>
 		{#if row.hasClient}
-			<Badge tone="success">{m.converted()}</Badge>
+			<span class="shrink-0 text-success-strong" title={m.converted()}>
+				<UserCheck class="h-3.5 w-3.5" aria-hidden="true" />
+				<span class="sr-only">{m.converted()}</span>
+			</span>
 		{/if}
 	</div>
 {/snippet}
@@ -271,15 +280,15 @@
 	{#if tags.length === 0}
 		<span class="text-text-subtle">—</span>
 	{:else}
-		<span class="whitespace-nowrap text-text">
-			{tags.map((tag) => tag.label).join(', ')}
-		</span>
+		{@const text = tags.map((tag) => tag.label).join(', ')}
+		<span class="block max-w-[120px] truncate whitespace-nowrap text-text" title={text}>{text}</span
+		>
 	{/if}
 {/snippet}
 
 {#snippet locationCell(row: IntakeRow)}
 	<span
-		class="whitespace-nowrap text-text"
+		class="block max-w-[100px] truncate whitespace-nowrap text-text"
 		title={row.assignedLocationAddress !== '—' ? row.assignedLocationAddress : undefined}
 	>
 		{row.assignedLocationCity}

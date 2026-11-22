@@ -167,7 +167,10 @@
 {/snippet}
 
 {#snippet nameCell(row: OrganizationRow)}
-	<span class="font-medium whitespace-nowrap text-text">{row.name}</span>
+	<span
+		class="block max-w-[220px] truncate font-medium whitespace-nowrap text-text"
+		title={row.name}>{row.name}</span
+	>
 {/snippet}
 
 {#snippet addressCell(row: OrganizationRow)}
@@ -179,7 +182,12 @@
 {/snippet}
 
 {#snippet emailCell(row: OrganizationRow)}
-	<span class="whitespace-nowrap {row.email ? 'text-text' : 'text-text-subtle'}">
+	<span
+		class="block max-w-[200px] truncate whitespace-nowrap {row.email
+			? 'text-text'
+			: 'text-text-subtle'}"
+		title={row.email || undefined}
+	>
 		{formatOptional(row.email)}
 	</span>
 {/snippet}

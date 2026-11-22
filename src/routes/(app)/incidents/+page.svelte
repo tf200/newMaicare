@@ -84,7 +84,7 @@
 		{ key: 'severity', label: m.severity(), width: '150px' },
 		{ key: 'location', label: m.location() },
 		{ key: 'employee', label: m.employee() },
-		{ key: 'date', label: m.occurred_at(), width: '170px' },
+		{ key: 'date', label: m.occurred_at() },
 		{ key: 'status', label: m.status(), width: '130px' },
 		{ key: 'actions', label: '', align: 'right', width: '52px' }
 	];
@@ -176,7 +176,12 @@
 {/snippet}
 
 {#snippet typeCell(row: Incident)}
-	<span class="whitespace-nowrap text-text">{typeLabels[row.incidentType]}</span>
+	<span
+		class="block max-w-[140px] truncate whitespace-nowrap text-text"
+		title={typeLabels[row.incidentType]}
+	>
+		{typeLabels[row.incidentType]}
+	</span>
 {/snippet}
 
 {#snippet severityCell(row: Incident)}
