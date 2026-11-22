@@ -575,7 +575,7 @@
 	"blocked": "Blocked",
 	"client_health_overview": "Client Health Overview",
 	"medical_dossier": "Medical dossier",
-	"medical_dossier_description": "Current active medication orders and diagnosis context in one place.",
+	"medical_dossier_description": "Medication and diagnoses for this client.",
 	"active_orders": "Active orders",
 	"current_prescriptions": "Current prescriptions",
 	"prn_orders": "PRN orders",
@@ -2461,5 +2461,16 @@
 	"not_employed": "Not employed",
 	"since_date": "Since {date}",
 	"hide_list": "Hide list",
-	"show_list": "Show all {count}"
+	"show_list": "Show all {count}",
+	"medication_given_by_staff": "Given by staff",
+	"medication_takes_it_themselves": "Takes it themselves",
+	"medication_shared_with_staff": "Shared with staff",
+	"medication_when": "when: {indication}",
+	"medication_for_diagnosis": "for {diagnosis}",
+	"medication_max_per_24h": "max {count} per 24 h",
+	"medication_period": "{start} – {end}",
+	"diagnosis_resolved_date": "resolved {date}",
+	"show_past_diagnoses": "Show past diagnoses ({count})",
+	"hide_past_diagnoses": "Hide past diagnoses",
+	"no_current_diagnoses": "No current diagnoses."
 }

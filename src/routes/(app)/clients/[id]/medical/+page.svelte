@@ -1,26 +1,23 @@
+<!--
+	Medical dossier tab. Critical medication is called out on top, then the medication list
+	next to a narrow diagnoses column. Past diagnoses (resolved, ruled out) are folded away.
+-->
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
-	import { m } from '$lib/paraglide/messages';
 	import { page } from '$app/state';
-	import {
-		ClipboardList,
-		HeartPulse,
-		Plus,
-		Eye,
-		Pencil,
-		Pill,
-		AlertTriangle,
-		FileText,
-		Clock
-	} from 'lucide-svelte';
-	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
+	import { AlertTriangle, Pencil, Plus } from 'lucide-svelte';
 	import CreateDiagnosisModal from '$lib/components/forms/CreateDiagnosisModal.svelte';
 	import CreateMedicationOrderModal from '$lib/components/forms/CreateMedicationOrderModal.svelte';
 	import EditDiagnosisModal from '$lib/components/forms/EditDiagnosisModal.svelte';
 	import EditMedicationOrderModal from '$lib/components/forms/EditMedicationOrderModal.svelte';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
+	import { formatOverviewDate } from '../_components/overview-date';
 	import type {
 		ClientDiagnosisResponse,
 		ClientMedicationOrderResponse,
@@ -37,6 +34,7 @@
 		};
 	}>();
 
+	const clientId = $derived(page.params.id ?? '');
 	const medicalOverviewDataPromise = $derived(data.medicalOverviewData);
 
 	const breadcrumbs = getBreadcrumbsState();
@@ -61,35 +59,13 @@
 	let showEditDiagnosisModal = $state(false);
 	let selectedMedicationOrderId = $state<string | null>(null);
 	let selectedDiagnosisId = $state<string | null>(null);
+	let showPastDiagnoses = $state(false);
 
-	interface MedicationRow {
-		id: string;
-		medication_name: string;
-		dosage_text: string;
-		admin_mode: MedicationAdminMode;
-		responsible_name: string | null;
-		is_prn: boolean;
-		prn_indication: string | null;
-		is_critical: boolean;
-		frequency_text: string | null;
-		schedule: Array<{ time: string }>;
-		start_date: string;
-		end_date: string | null;
-		diagnosis_title: string | null;
-		diagnosis_code_system: string | null;
-		diagnosis_code: string | null;
-		notes: string | null;
-	}
-
-	const medicationColumns: DataTableColumn[] = [
-		{ key: 'medication', label: m.medication(), width: '220px' },
-		{ key: 'dosage', label: m.dosage(), width: '200px' },
-		{ key: 'administration', label: m.administration(), width: '180px' },
-		{ key: 'schedule', label: m.schedule(), width: '200px' },
-		{ key: 'timeline', label: m.timeline(), width: '160px' },
-		{ key: 'diagnosis', label: m.diagnosis_link(), width: '220px' },
-		{ key: 'actions', label: '', align: 'right', width: '100px' }
-	];
+	const adminModeLabels: Record<MedicationAdminMode, () => string> = {
+		staff: m.medication_given_by_staff,
+		self: m.medication_takes_it_themselves,
+		shared: m.medication_shared_with_staff
+	};
 
 	const diagnosisStatusWeight: Record<DiagnosisStatus, number> = {
 		confirmed: 0,
@@ -97,71 +73,38 @@
 		resolved: 2,
 		ruled_out: 3
 	};
-
-	const adminModeBadge: Record<MedicationAdminMode, string> = {
-		self: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
-		staff: 'bg-sky-500/10 text-sky-700 border-sky-500/20',
-		shared: 'bg-amber-500/10 text-amber-700 border-amber-500/20'
+	const diagnosisStatusLabels: Record<DiagnosisStatus, () => string> = {
+		confirmed: m.confirmed,
+		suspected: m.suspected,
+		resolved: m.resolved,
+		ruled_out: m.ruled_out
+	};
+	const diagnosisStatusTones: Record<DiagnosisStatus, BadgeTone> = {
+		confirmed: 'info',
+		suspected: 'warning',
+		resolved: 'neutral',
+		ruled_out: 'neutral'
+	};
+	const severityLabels: Record<Exclude<DiagnosisSeverity, 'unknown'>, () => string> = {
+		mild: m.mild,
+		moderate: m.moderate,
+		severe: m.severe
 	};
 
-	const diagnosisStatusBadge: Record<DiagnosisStatus, string> = {
-		confirmed: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
-		suspected: 'bg-amber-500/10 text-amber-700 border-amber-500/20',
-		resolved: 'bg-neutral/10 text-text border-neutral/20',
-		ruled_out: 'bg-rose-500/10 text-rose-700 border-rose-500/20'
-	};
+	const formatDate = (value: string | null) =>
+		formatOverviewDate(value ?? undefined, getLocale(), m.ongoing().toLowerCase());
 
-	const severityBadge: Record<DiagnosisSeverity, string> = {
-		mild: 'bg-sky-500/10 text-sky-700 border-sky-500/20',
-		moderate: 'bg-amber-500/10 text-amber-700 border-amber-500/20',
-		severe: 'bg-rose-500/10 text-rose-700 border-rose-500/20',
-		unknown: 'bg-neutral/10 text-text border-neutral/20'
-	};
-
-	const formatDate = (value: string | null) => {
-		if (!value) return m.ongoing();
-		return new Intl.DateTimeFormat('nl-NL', {
-			day: '2-digit',
-			month: 'short',
-			year: 'numeric'
-		}).format(new Date(value));
-	};
-
-	const formatCodeLine = (codeSystem: string, code: string) => `${codeSystem} ${code}`;
-
-	const toMedicationRows = (medicationOrders: ClientMedicationOrderResponse[]): MedicationRow[] =>
-		medicationOrders
+	const sortMedication = (orders: ClientMedicationOrderResponse[]) =>
+		orders
 			.slice()
 			.sort(
 				(left, right) =>
 					Number(right.is_critical) - Number(left.is_critical) ||
+					Number(left.is_prn) - Number(right.is_prn) ||
 					left.medication_name.localeCompare(right.medication_name)
-			)
-			.map((order) => ({
-				id: order.id,
-				medication_name: order.medication_name,
-				dosage_text: order.dosage_text,
-				admin_mode: order.admin_mode,
-				responsible_name:
-					order.admin_mode === 'self'
-						? null
-						: [order.responsible_employee_first_name, order.responsible_employee_last_name]
-								.filter(Boolean)
-								.join(' ') || null,
-				is_prn: order.is_prn,
-				prn_indication: order.prn_indication,
-				is_critical: order.is_critical,
-				frequency_text: order.frequency_text,
-				schedule: order.schedule,
-				start_date: order.start_date,
-				end_date: order.end_date,
-				diagnosis_title: order.diagnosis_title,
-				diagnosis_code_system: order.diagnosis_code_system,
-				diagnosis_code: order.diagnosis_code,
-				notes: order.notes
-			}));
+			);
 
-	const sortDiagnoses = (diagnoses: ClientDiagnosisResponse[]): ClientDiagnosisResponse[] =>
+	const sortDiagnoses = (diagnoses: ClientDiagnosisResponse[]) =>
 		diagnoses
 			.slice()
 			.sort(
@@ -170,32 +113,66 @@
 					new Date(right.diagnosed_on ?? 0).getTime() - new Date(left.diagnosed_on ?? 0).getTime()
 			);
 
-	const formatStatusLabel = (value: string) => value.replace('_', ' ');
+	const isPastDiagnosis = (diagnosis: ClientDiagnosisResponse) =>
+		diagnosis.status === 'resolved' || diagnosis.status === 'ruled_out';
 
-	const handleDiagnosisCreated = async () => {
-		await invalidate(`app:client:${page.params.id}:medical`);
-	};
+	const responsibleName = (order: ClientMedicationOrderResponse) =>
+		[order.responsible_employee_first_name, order.responsible_employee_last_name]
+			.filter(Boolean)
+			.join(' ');
+
+	// "10 mg tablet · Twice a day · when: headache", built from what the order has.
+	const doseLine = (order: ClientMedicationOrderResponse) =>
+		[
+			order.dosage_text,
+			order.route,
+			order.frequency_text ?? (order.is_prn ? m.as_needed() : null),
+			order.is_prn && order.max_doses_per_24h
+				? m.medication_max_per_24h({ count: order.max_doses_per_24h })
+				: null,
+			order.is_prn && order.prn_indication
+				? m.medication_when({ indication: order.prn_indication })
+				: null
+		]
+			.filter((part): part is string => Boolean(part))
+			// Seed and imported orders often repeat "as needed" in the dosage text; show it once.
+			.filter((part, index, parts) => {
+				const earlier = parts.slice(0, index).join(' ').toLowerCase();
+				return !earlier.includes(part.toLowerCase());
+			})
+			.join(' · ');
+
+	// "Given by staff · Sanne de Vries · for ADHD · 12 Jan 2026 – ongoing".
+	const careLine = (order: ClientMedicationOrderResponse) =>
+		[
+			adminModeLabels[order.admin_mode](),
+			order.admin_mode === 'self' ? null : responsibleName(order) || m.unassigned(),
+			order.diagnosis_title
+				? m.medication_for_diagnosis({ diagnosis: order.diagnosis_title })
+				: null,
+			m.medication_period({ start: formatDate(order.start_date), end: formatDate(order.end_date) })
+		]
+			.filter(Boolean)
+			.join(' · ');
+
+	const reload = () => invalidate(`app:client:${clientId}:medical`);
 
 	const handleDiagnosisUpdated = async () => {
 		selectedDiagnosisId = null;
-		await invalidate(`app:client:${page.params.id}:medical`);
-	};
-
-	const handleMedicationCreated = async () => {
-		await invalidate(`app:client:${page.params.id}:medical`);
+		await reload();
 	};
 
 	const handleMedicationUpdated = async () => {
 		selectedMedicationOrderId = null;
-		await invalidate(`app:client:${page.params.id}:medical`);
+		await reload();
 	};
 
-	const handleMedicationEdit = (orderId: string) => {
+	const editMedication = (orderId: string) => {
 		selectedMedicationOrderId = orderId;
 		showEditMedicationModal = true;
 	};
 
-	const handleDiagnosisEdit = (diagnosisId: string) => {
+	const editDiagnosis = (diagnosisId: string) => {
 		selectedDiagnosisId = diagnosisId;
 		showEditDiagnosisModal = true;
 	};
@@ -205,429 +182,213 @@
 	<title>{m.medical_dossier()} | MaiCare</title>
 </svelte:head>
 
-{#snippet medicationCell(row: MedicationRow)}
-	<div class="relative pl-4">
-		<!-- Priority Indicator -->
-		<div
-			class="absolute top-0 bottom-0 left-0 w-1 rounded-full {row.is_critical
-				? 'bg-rose-500'
-				: row.is_prn
-					? 'bg-amber-500'
-					: 'bg-border'}"
-		></div>
+{#snippet editButton(label: string, onclick: () => void)}
+	<button
+		type="button"
+		{onclick}
+		class="flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-text-subtle transition-colors hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+		aria-label={label}
+		title={label}
+	>
+		<Pencil class="h-3.5 w-3.5" aria-hidden="true" />
+	</button>
+{/snippet}
 
-		<div class="space-y-1">
-			<div class="flex items-center gap-2">
-				<p class="text-sm font-bold text-text">{row.medication_name}</p>
-				{#if row.is_critical}
-					<span
-						class="rounded-full border border-rose-500/20 bg-rose-500/10 px-2 py-0.5 text-[9px] font-bold tracking-wider text-rose-700 uppercase"
+{#snippet diagnosisRow(diagnosis: ClientDiagnosisResponse)}
+	<li class="flex items-start gap-3 px-5 py-3">
+		<div class="min-w-0 flex-1">
+			<p class="text-sm">
+				<span class="font-semibold text-text">{diagnosis.title ?? m.untitled_diagnosis()}</span>
+				<span class="ml-1 text-xs whitespace-nowrap text-text-muted"
+					>{diagnosis.code_system} {diagnosis.code}</span
+				>
+			</p>
+			<div class="mt-1 flex flex-wrap items-center gap-1.5">
+				<Badge tone={diagnosisStatusTones[diagnosis.status]} dot
+					>{diagnosisStatusLabels[diagnosis.status]()}</Badge
+				>
+				{#if diagnosis.severity !== 'unknown'}
+					<Badge tone={diagnosis.severity === 'severe' ? 'error' : 'neutral'}
+						>{severityLabels[diagnosis.severity]()}</Badge
 					>
-						{m.critical()}
-					</span>
-				{/if}
-				{#if row.is_prn}
-					<span
-						class="rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-[9px] font-bold tracking-wider text-amber-700 uppercase"
-					>
-						PRN
-					</span>
-				{/if}
-			</div>
-		</div>
-	</div>
-{/snippet}
-
-{#snippet dosageCell(row: MedicationRow)}
-	<div class="space-y-1">
-		<p class="text-xs font-semibold text-text">{row.dosage_text}</p>
-		{#if row.notes}
-			<p
-				class="max-w-[180px] truncate text-[10px] leading-relaxed text-text-subtle italic"
-				title={row.notes}
-			>
-				{row.notes}
-			</p>
-		{/if}
-	</div>
-{/snippet}
-
-{#snippet administrationCell(row: MedicationRow)}
-	<div class="space-y-1.5">
-		<span
-			class="inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase {adminModeBadge[
-				row.admin_mode
-			]}"
-		>
-			{row.admin_mode}
-		</span>
-		{#if row.admin_mode !== 'self'}
-			<p
-				class="truncate text-[11px] font-medium text-text-muted"
-				title={row.responsible_name ?? m.unassigned()}
-			>
-				{row.responsible_name ?? m.unassigned()}
-			</p>
-		{/if}
-	</div>
-{/snippet}
-
-{#snippet scheduleCell(row: MedicationRow)}
-	<div class="space-y-2">
-		<p class="text-xs font-semibold text-text">{row.frequency_text ?? m.as_needed()}</p>
-		{#if row.schedule.length > 0}
-			<div class="flex flex-wrap gap-1">
-				{#each row.schedule as item, index (`${row.id}-schedule-${index}`)}
-					<span
-						class="rounded-lg border border-border bg-bg px-2 py-1 text-[10px] font-bold text-text-muted tabular-nums"
-					>
-						{item.time}
-					</span>
-				{/each}
-			</div>
-		{/if}
-		{#if row.is_prn && row.prn_indication}
-			<p
-				class="truncate text-[10px] leading-tight text-amber-800 italic"
-				title={row.prn_indication}
-			>
-				{m.indication()}: {row.prn_indication}
-			</p>
-		{/if}
-	</div>
-{/snippet}
-
-{#snippet timelineCell(row: MedicationRow)}
-	<div class="space-y-1.5">
-		<div class="flex items-center gap-2">
-			<div class="h-1.5 w-1.5 rounded-full bg-emerald-500"></div>
-			<p class="text-[11px] font-bold text-text tabular-nums">
-				{formatDate(row.start_date)}
-			</p>
-		</div>
-		<div class="flex items-center gap-2">
-			<div class="h-1.5 w-1.5 rounded-full {row.end_date ? 'bg-rose-400' : 'bg-border'}"></div>
-			<p
-				class="text-[11px] font-bold tabular-nums {row.end_date ? 'text-text' : 'text-text-subtle'}"
-			>
-				{formatDate(row.end_date)}
-			</p>
-		</div>
-	</div>
-{/snippet}
-
-{#snippet diagnosisCell(row: MedicationRow)}
-	{#if row.diagnosis_title}
-		<div
-			class="flex max-w-[210px] items-start gap-2 rounded-xl border border-border/30 bg-bg/50 p-2"
-		>
-			<div class="mt-0.5 shrink-0 rounded-full bg-brand/10 p-1">
-				<HeartPulse class="h-3 w-3 text-brand" />
-			</div>
-			<div class="space-y-0.5 overflow-hidden">
-				<p class="truncate text-[10px] leading-none font-bold text-text">
-					{row.diagnosis_title}
-				</p>
-				{#if row.diagnosis_code}
-					<p class="truncate text-[9px] font-medium text-text-subtle">
-						{formatCodeLine(row.diagnosis_code_system ?? '', row.diagnosis_code)}
-					</p>
 				{/if}
 			</div>
+			<p class="mt-1.5 text-xs text-text-muted">
+				{[
+					diagnosis.diagnosed_on
+						? m.since_date({ date: formatDate(diagnosis.diagnosed_on) })
+						: null,
+					diagnosis.resolved_on
+						? m.diagnosis_resolved_date({ date: formatDate(diagnosis.resolved_on) })
+						: null,
+					diagnosis.diagnosing_clinician
+				]
+					.filter(Boolean)
+					.join(' · ')}
+			</p>
+			{#if diagnosis.description}
+				<p class="mt-1 text-sm text-text-muted">{diagnosis.description}</p>
+			{/if}
+			{#if diagnosis.notes}
+				<p class="mt-1 text-sm text-text-muted">{diagnosis.notes}</p>
+			{/if}
 		</div>
-	{:else}
-		<span class="text-[10px] font-medium text-text-subtle italic">{m.no_linked_diagnosis()}</span>
-	{/if}
+		{@render editButton(m.edit_diagnosis(), () => editDiagnosis(diagnosis.id))}
+	</li>
 {/snippet}
 
-{#snippet actionsCell(row: MedicationRow)}
-	<div class="flex justify-end gap-1">
-		<button
-			class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition hover:bg-border/50 hover:text-text"
-			title={m.view_details()}
-		>
-			<Eye class="h-4 w-4" />
-		</button>
-		<button
-			class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition hover:bg-border/50 hover:text-text"
-			title={m.edit_order()}
-			onclick={() => handleMedicationEdit(row.id)}
-		>
-			<Pencil class="h-4 w-4" />
-		</button>
+<section class="space-y-6 pb-12">
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<div class="min-w-0">
+			<h2 class="text-base font-semibold text-text">{m.medical_dossier()}</h2>
+			<p class="text-sm text-text-muted">{m.medical_dossier_description()}</p>
+		</div>
+		<div class="flex flex-wrap gap-2">
+			<Button variant="secondary" size="sm" onclick={() => (showCreateDiagnosisModal = true)}>
+				<Plus class="h-4 w-4" aria-hidden="true" />
+				{m.add_diagnosis()}
+			</Button>
+			<Button size="sm" onclick={() => (showCreateMedicationModal = true)}>
+				<Plus class="h-4 w-4" aria-hidden="true" />
+				{m.add_medication()}
+			</Button>
+		</div>
 	</div>
-{/snippet}
 
-{#snippet medicationActions()}
-	<Button class="gap-2" onclick={() => (showCreateMedicationModal = true)}>
-		<Plus class="h-4 w-4" />
-		{m.add_medication()}
-	</Button>
-{/snippet}
-
-{#await medicalOverviewDataPromise}
-	<div class="space-y-4">
-		<div class="h-8 w-56 animate-pulse rounded bg-border/70"></div>
-		<div class="h-[420px] animate-pulse rounded-3xl border border-border bg-surface"></div>
-	</div>
-{:then medicalOverviewData}
-	{@const overview = medicalOverviewData.overview}
-	{@const medicationRows = toMedicationRows(overview.medication_orders)}
-	{@const diagnoses = sortDiagnoses(overview.diagnoses)}
-	{@const prnCount = medicationRows.filter((row) => row.is_prn).length}
-	{@const criticalCount = medicationRows.filter((row) => row.is_critical).length}
-
-	<section class="space-y-6 pb-12">
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<div class="min-w-0">
-				<h2 class="text-base font-semibold text-text">{m.medical_dossier()}</h2>
-				<p class="text-sm text-text-muted">{m.medical_dossier_description()}</p>
-			</div>
+	{#await medicalOverviewDataPromise}
+		<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+			<div class="h-80 animate-pulse rounded-card border border-border bg-surface"></div>
+			<div class="h-80 animate-pulse rounded-card border border-border bg-surface"></div>
 		</div>
-
-		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-			<div
-				class="group relative overflow-hidden rounded-3xl border border-border bg-surface p-5 shadow-sm transition-colors hover:border-brand/30"
-			>
-				<div
-					class="absolute -right-4 -bottom-4 text-brand opacity-[0.03] transition-opacity group-hover:opacity-10"
-				>
-					<Pill class="h-32 w-32" />
-				</div>
-				<div class="relative">
-					<div class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-						{m.active_orders()}
-					</div>
-					<div class="mt-2 text-3xl font-bold tracking-tight text-text">
-						{medicationRows.length}
-					</div>
-					<p class="mt-1 text-xs font-medium text-text-muted">{m.current_prescriptions()}</p>
-				</div>
-			</div>
-
-			<div
-				class="group relative overflow-hidden rounded-3xl border border-border bg-surface p-5 shadow-sm transition-colors hover:border-amber-500/30"
-			>
-				<div
-					class="absolute -right-4 -bottom-4 text-amber-500 opacity-[0.03] transition-opacity group-hover:opacity-10"
-				>
-					<Clock class="h-32 w-32" />
-				</div>
-				<div class="relative">
-					<div class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-						{m.prn_orders()}
-					</div>
-					<div class="mt-2 text-3xl font-bold tracking-tight text-text">{prnCount}</div>
-					<p class="mt-1 text-xs font-medium text-text-muted">{m.as_needed_medications()}</p>
-				</div>
-			</div>
-
-			<div
-				class="group relative overflow-hidden rounded-3xl border border-rose-200 bg-rose-50/70 p-5 shadow-sm transition-colors hover:border-rose-400/50 dark:border-rose-500/30 dark:bg-rose-950/20"
-			>
-				<div
-					class="absolute -right-4 -bottom-4 text-rose-500 opacity-[0.05] transition-opacity group-hover:opacity-15"
-				>
-					<AlertTriangle class="h-32 w-32" />
-				</div>
-				<div class="relative">
-					<div
-						class="text-[10px] font-bold tracking-widest text-rose-700 uppercase dark:text-rose-400"
-					>
-						{m.critical_medication()}
-					</div>
-					<div class="mt-2 text-3xl font-bold tracking-tight text-rose-700 dark:text-rose-400">
-						{criticalCount}
-					</div>
-					<p class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-500">
-						{m.high_priority_meds()}
-					</p>
-				</div>
-			</div>
-
-			<div
-				class="group relative overflow-hidden rounded-3xl border border-border bg-surface p-5 shadow-sm transition-colors hover:border-neutral/30"
-			>
-				<div
-					class="absolute -right-4 -bottom-4 text-text-muted opacity-[0.03] transition-opacity group-hover:opacity-10"
-				>
-					<FileText class="h-32 w-32" />
-				</div>
-				<div class="relative">
-					<div class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-						{m.diagnoses()}
-					</div>
-					<div class="mt-2 text-3xl font-bold tracking-tight text-text">
-						{diagnoses.length}
-					</div>
-					<p class="mt-1 text-xs font-medium text-text-muted">{m.recorded_conditions()}</p>
-				</div>
-			</div>
-		</div>
+	{:then medicalOverviewData}
+		{@const overview = medicalOverviewData.overview}
+		{@const orders = sortMedication(overview.medication_orders)}
+		{@const criticalOrders = orders.filter((order) => order.is_critical)}
+		{@const diagnoses = sortDiagnoses(overview.diagnoses)}
+		{@const currentDiagnoses = diagnoses.filter((diagnosis) => !isPastDiagnosis(diagnosis))}
+		{@const pastDiagnoses = diagnoses.filter(isPastDiagnosis)}
 
 		{#if medicalOverviewData.loadError}
-			<InlineErrorBanner
-				message={medicalOverviewData.loadError}
-				onRetry={() => invalidate(`app:client:${page.params.id}:medical`)}
-			/>
+			<InlineErrorBanner message={medicalOverviewData.loadError} onRetry={reload} />
 		{/if}
 
-		<DataTable
-			columns={medicationColumns}
-			rows={medicationRows}
-			pagination={false}
-			title={m.active_medication_orders()}
-			description={m.active_medication_orders_description()}
-			emptyTitle={m.no_active_medication_orders()}
-			emptyDescription={m.medication_orders_empty()}
-			actions={medicationActions}
-			cells={{
-				medication: medicationCell,
-				dosage: dosageCell,
-				administration: administrationCell,
-				schedule: scheduleCell,
-				timeline: timelineCell,
-				diagnosis: diagnosisCell,
-				actions: actionsCell
-			}}
-		/>
-
-		<section class="rounded-3xl border border-border bg-surface shadow-sm">
-			<header
-				class="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-6 py-5"
+		{#each criticalOrders as order (order.id)}
+			<div
+				class="flex items-start gap-3 rounded-card border border-error/30 bg-error/5 px-4 py-3 text-sm"
+				role="note"
 			>
-				<div class="space-y-1">
-					<div class="flex items-center gap-2 text-sm font-semibold text-brand">
-						<ClipboardList class="h-4 w-4" />
-						<span>{m.clinical_context()}</span>
-					</div>
-					<h2 class="text-2xl font-bold tracking-tighter text-text">{m.diagnoses()}</h2>
-					<p class="text-sm font-medium text-text-muted">
-						{m.diagnoses_sorted_description()}
-					</p>
-				</div>
-				<Button class="gap-2" onclick={() => (showCreateDiagnosisModal = true)}>
-					<Plus class="h-4 w-4" />
-					{m.add_diagnosis()}
-				</Button>
-			</header>
+				<AlertTriangle class="mt-0.5 h-4 w-4 shrink-0 text-error-strong" aria-hidden="true" />
+				<p class="min-w-0 text-text">
+					<span class="font-semibold text-error-strong">{m.critical_medication()}:</span>
+					{order.medication_name} · {doseLine(order)}
+				</p>
+			</div>
+		{/each}
 
-			<div class="grid gap-4 p-4 sm:p-6 lg:grid-cols-2">
+		<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+			<Card title={m.medication()} count={orders.length} padding="none">
+				{#if orders.length === 0}
+					<div class="px-5 py-10 text-center">
+						<p class="text-sm font-medium text-text">{m.no_active_medication_orders()}</p>
+						<p class="mt-1 text-sm text-text-muted">{m.medication_orders_empty()}</p>
+					</div>
+				{:else}
+					<ul class="divide-y divide-border/60">
+						{#each orders as order (order.id)}
+							<li class="flex items-start gap-3 px-5 py-3">
+								<div class="min-w-0 flex-1">
+									<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+										<p class="text-sm font-semibold text-text">{order.medication_name}</p>
+										{#if order.is_critical}<Badge tone="error">{m.critical()}</Badge>{/if}
+										{#if order.is_prn}<Badge tone="warning">{m.as_needed()}</Badge>{/if}
+									</div>
+									<p class="mt-0.5 text-sm text-text-muted">{doseLine(order)}</p>
+									<p class="mt-1 text-xs text-text-muted">{careLine(order)}</p>
+									{#if order.notes}
+										<p class="mt-1 text-xs text-text-subtle">{order.notes}</p>
+									{/if}
+								</div>
+								{#if order.schedule.length > 0}
+									<div class="flex max-w-36 shrink-0 flex-wrap justify-end gap-1 pt-0.5">
+										{#each order.schedule as item, index (`${order.id}-${index}`)}
+											<span
+												class="rounded-control bg-bg px-1.5 py-0.5 text-xs text-text tabular-nums ring-1 ring-border"
+												>{item.time}</span
+											>
+										{/each}
+									</div>
+								{/if}
+								{@render editButton(m.edit_order(), () => editMedication(order.id))}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</Card>
+
+			<Card title={m.diagnoses()} count={currentDiagnoses.length} padding="none">
 				{#if diagnoses.length === 0}
-					<div
-						class="rounded-2xl border border-dashed border-border px-5 py-10 text-center lg:col-span-2"
-					>
-						<p class="text-base font-semibold text-text">{m.no_diagnoses_on_record()}</p>
+					<div class="px-5 py-8 text-center">
+						<p class="text-sm font-medium text-text">{m.no_diagnoses_on_record()}</p>
 						<p class="mt-1 text-sm text-text-muted">{m.diagnoses_will_appear()}</p>
 					</div>
 				{:else}
-					{#each diagnoses as diagnosis (diagnosis.id)}
-						<article class="group relative rounded-2xl border border-border bg-bg p-5">
-							<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-								<div class="min-w-[160px] flex-1 space-y-1">
-									<h3 class="text-base font-bold text-text">
-										{diagnosis.title ?? m.untitled_diagnosis()}
-									</h3>
-									<p class="text-xs font-medium text-text-muted">
-										{formatCodeLine(diagnosis.code_system, diagnosis.code)}
-									</p>
-								</div>
-								<div class="flex items-start gap-3">
-									<div class="flex flex-wrap justify-end gap-1.5">
-										<span
-											class="rounded-full border px-3 py-1 text-[10px] font-bold tracking-wider uppercase {diagnosisStatusBadge[
-												diagnosis.status
-											]}"
-										>
-											{formatStatusLabel(diagnosis.status)}
-										</span>
-										<span
-											class="rounded-full border px-3 py-1 text-[10px] font-bold tracking-wider uppercase {severityBadge[
-												diagnosis.severity
-											]}"
-										>
-											{diagnosis.severity}
-										</span>
-									</div>
-									<button
-										type="button"
-										onclick={() => handleDiagnosisEdit(diagnosis.id)}
-										class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-subtle opacity-100 transition-all duration-200 hover:bg-border/50 hover:text-text sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
-										aria-label={m.edit()}
-										title={m.edit()}
-									>
-										<Pencil class="h-4 w-4" />
-									</button>
-								</div>
-							</div>
-
-							<div class="mt-4 grid gap-2 text-xs font-medium text-text-muted sm:grid-cols-2">
-								<p>
-									{m.diagnosed_on()}
-									<span class="font-semibold text-text"> {formatDate(diagnosis.diagnosed_on)}</span>
-								</p>
-								<p>
-									{m.resolved_on()}
-									<span class="font-semibold text-text"> {formatDate(diagnosis.resolved_on)}</span>
-								</p>
-							</div>
-
-							{#if diagnosis.description}
-								<p class="mt-3 text-sm text-text-muted">{diagnosis.description}</p>
-							{/if}
-
-							{#if diagnosis.diagnosing_clinician || diagnosis.notes}
-								<div class="mt-4 space-y-1 text-xs text-text-muted">
-									{#if diagnosis.diagnosing_clinician}
-										<p>
-											<span class="font-semibold text-text">{m.clinician()}</span>
-											{diagnosis.diagnosing_clinician}
-										</p>
-									{/if}
-									{#if diagnosis.notes}
-										<p>
-											<span class="font-semibold text-text">{m.notes()}</span>
-											{diagnosis.notes}
-										</p>
-									{/if}
-								</div>
-							{/if}
-						</article>
-					{/each}
+					<ul class="divide-y divide-border/60">
+						{#if currentDiagnoses.length === 0}
+							<li class="px-5 py-3 text-sm text-text-muted">{m.no_current_diagnoses()}</li>
+						{/if}
+						{#each currentDiagnoses as diagnosis (diagnosis.id)}
+							{@render diagnosisRow(diagnosis)}
+						{/each}
+						{#if showPastDiagnoses}
+							{#each pastDiagnoses as diagnosis (diagnosis.id)}
+								{@render diagnosisRow(diagnosis)}
+							{/each}
+						{/if}
+					</ul>
+					{#if pastDiagnoses.length > 0}
+						<div class="border-t border-border/60 px-5 py-2.5">
+							<button
+								type="button"
+								class="text-sm font-medium text-brand hover:underline focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+								aria-expanded={showPastDiagnoses}
+								onclick={() => (showPastDiagnoses = !showPastDiagnoses)}
+							>
+								{showPastDiagnoses
+									? m.hide_past_diagnoses()
+									: m.show_past_diagnoses({ count: pastDiagnoses.length })}
+							</button>
+						</div>
+					{/if}
 				{/if}
-			</div>
-		</section>
-
-		<CreateDiagnosisModal
-			clientId={page.params.id ?? ''}
-			bind:open={showCreateDiagnosisModal}
-			onCreated={handleDiagnosisCreated}
-		/>
+			</Card>
+		</div>
 
 		<CreateMedicationOrderModal
-			clientId={page.params.id ?? ''}
+			{clientId}
 			diagnoses={overview.diagnoses}
 			bind:open={showCreateMedicationModal}
-			onCreated={handleMedicationCreated}
+			onCreated={reload}
 		/>
 
 		{#if showEditMedicationModal && selectedMedicationOrderId}
 			<EditMedicationOrderModal
-				clientId={page.params.id ?? ''}
+				{clientId}
 				orderId={selectedMedicationOrderId}
 				diagnoses={overview.diagnoses}
 				bind:open={showEditMedicationModal}
 				onUpdated={handleMedicationUpdated}
 			/>
 		{/if}
+	{/await}
 
-		{#if showEditDiagnosisModal && selectedDiagnosisId}
-			<EditDiagnosisModal
-				clientId={page.params.id ?? ''}
-				diagnosisId={selectedDiagnosisId}
-				bind:open={showEditDiagnosisModal}
-				onUpdated={handleDiagnosisUpdated}
-			/>
-		{/if}
-	</section>
-{/await}
+	<CreateDiagnosisModal {clientId} bind:open={showCreateDiagnosisModal} onCreated={reload} />
+
+	{#if showEditDiagnosisModal && selectedDiagnosisId}
+		<EditDiagnosisModal
+			{clientId}
+			diagnosisId={selectedDiagnosisId}
+			bind:open={showEditDiagnosisModal}
+			onUpdated={handleDiagnosisUpdated}
+		/>
+	{/if}
+</section>
