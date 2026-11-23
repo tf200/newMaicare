@@ -2,7 +2,7 @@
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
-	import { Upload, X, FileText, Image, AlertCircle, Loader2 } from 'lucide-svelte';
+	import { Upload, X, FileText, Image, AlertCircle } from 'lucide-svelte';
 	import { AttachmentService } from '$lib/api/attachments';
 	import { addClientDocuments } from '$lib/api/clients';
 	import { m } from '$lib/paraglide/messages';
@@ -37,18 +37,18 @@
 	let isConfirming = $state(false);
 	let uploadError = $state<string | null>(null);
 
-	const fileTypeOptions = [
-		{ label: 'Registration Form', value: 'registration_form' },
-		{ label: 'Intake Form', value: 'intake_form' },
-		{ label: 'Consent Form', value: 'consent_form' },
-		{ label: 'Risk Assessment', value: 'risk_assessment' },
-		{ label: 'Self-Reliance Matrix', value: 'self_reliance_matrix' },
-		{ label: 'Force Inventory', value: 'force_inventory' },
-		{ label: 'Care Plan', value: 'care_plan' },
-		{ label: 'Signaling Plan', value: 'signaling_plan' },
-		{ label: 'Cooperation Agreement', value: 'cooperation_agreement' },
-		{ label: 'Other', value: 'other' }
-	];
+	const fileTypeOptions = $derived([
+		{ label: m.overview_document_registration_form(), value: 'registration_form' },
+		{ label: m.overview_document_intake_form(), value: 'intake_form' },
+		{ label: m.overview_document_consent_form(), value: 'consent_form' },
+		{ label: m.risk_assessment(), value: 'risk_assessment' },
+		{ label: m.overview_document_self_reliance_matrix(), value: 'self_reliance_matrix' },
+		{ label: m.overview_document_force_inventory(), value: 'force_inventory' },
+		{ label: m.overview_document_care_plan(), value: 'care_plan' },
+		{ label: m.overview_document_signaling_plan(), value: 'signaling_plan' },
+		{ label: m.overview_document_cooperation_agreement(), value: 'cooperation_agreement' },
+		{ label: m.other(), value: 'other' }
+	]);
 
 	function formatFileSize(bytes: number): string {
 		if (bytes < 1024) return bytes + ' B';
@@ -93,7 +93,7 @@
 			updateFile(item.id, (file) => ({
 				...file,
 				status: 'error',
-				error: err instanceof Error ? err.message : 'Upload failed'
+				error: err instanceof Error ? err.message : m.upload_failed()
 			}));
 		}
 	}
@@ -105,7 +105,7 @@
 			name: f.name,
 			size: f.size,
 			type: 'other',
-			typeLabel: 'Other',
+			typeLabel: m.other(),
 			progress: 0,
 			status: 'uploading',
 			attachmentId: null,
@@ -124,7 +124,11 @@
 	function updateFileType(id: string, type: string) {
 		files = files.map((f) =>
 			f.id === id
-				? { ...f, type, typeLabel: fileTypeOptions.find((o) => o.value === type)?.label || 'Other' }
+				? {
+						...f,
+						type,
+						typeLabel: fileTypeOptions.find((o) => o.value === type)?.label || m.other()
+					}
 				: f
 		);
 	}
@@ -160,7 +164,7 @@
 			resetModalState();
 			open = false;
 		} catch (err) {
-			uploadError = err instanceof Error ? err.message : 'Upload failed';
+			uploadError = err instanceof Error ? err.message : m.upload_failed();
 		} finally {
 			isConfirming = false;
 		}
@@ -181,21 +185,24 @@
 
 <Modal
 	bind:open
-	title="Upload Client Files"
-	description="Add files for this client"
+	title={m.upload_client_files()}
+	description={m.upload_client_files_description()}
 	size="lg"
 	dismissible={!isConfirming && uploadingCount === 0}
 	onClose={resetModalState}
 >
-	<div class="space-y-6">
+	<div class="space-y-4">
 		{#if uploadError}
-			<div class="rounded-xl border border-error/30 bg-error/10 px-4 py-3">
-				<p class="text-sm font-medium text-error">{uploadError}</p>
+			<div
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+				role="alert"
+			>
+				{uploadError}
 			</div>
 		{/if}
 
 		<div
-			class="relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border bg-bg/50 p-8 transition-all
+			class="relative flex flex-col items-center justify-center rounded-card border-2 border-dashed border-border bg-bg/50 p-6 transition-colors
 			{dragOver ? 'border-brand bg-brand/5' : 'hover:border-brand/50'}"
 			ondragover={(e) => {
 				e.preventDefault();
@@ -215,33 +222,33 @@
 				disabled={isConfirming}
 			/>
 			<div
-				class="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-brand transition-transform {dragOver
+				class="flex h-10 w-10 items-center justify-center rounded-control bg-brand/10 text-brand transition-transform {dragOver
 					? 'scale-110'
 					: ''}"
 			>
-				<Upload class="h-7 w-7" />
+				<Upload class="h-5 w-5" aria-hidden="true" />
 			</div>
-			<div class="mt-4 text-center">
+			<div class="mt-3 text-center">
 				<p class="text-sm font-semibold text-text">
-					{dragOver ? 'Drop files here' : 'Drag & drop files here'}
+					{dragOver ? m.upload_drop_files_here() : m.upload_drag_files_here()}
 				</p>
-				<p class="mt-1 text-xs text-text-muted">or click to browse</p>
+				<p class="mt-1 text-xs text-text-muted">{m.upload_or_click_to_browse()}</p>
 			</div>
-			<p class="mt-3 text-xs text-text-subtle">PDF, Word, Excel, Images up to 10MB each</p>
+			<p class="mt-2 text-xs text-text-muted">{m.upload_allowed_types_hint()}</p>
 		</div>
 
 		{#if files.length > 0}
 			<div class="space-y-3">
-				<p class="text-xs font-semibold tracking-wider text-text-muted uppercase">
-					{files.length} file{files.length > 1 ? 's' : ''} selected
+				<p class="text-sm font-medium text-text">
+					{m.upload_files_selected({ count: files.length })}
 				</p>
 				<div class="max-h-[240px] space-y-2 overflow-y-auto">
 					{#each files as file (file.id)}
 						<div
-							class="flex items-center gap-3 rounded-xl border border-border bg-surface p-3 transition-all hover:border-brand/30"
+							class="flex flex-wrap items-center gap-3 rounded-control border border-border bg-surface p-3 sm:flex-nowrap"
 						>
 							<div
-								class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-border/50 text-text-muted"
+								class="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-bg text-text-muted"
 							>
 								{#if file.name.match(/\.(jpg|jpeg|png|gif|webp|svg)$/i)}
 									<Image class="h-5 w-5" />
@@ -254,8 +261,8 @@
 								<div class="space-y-1">
 									<p class="text-xs text-text-muted">{formatFileSize(file.size)}</p>
 									{#if file.status === 'uploading'}
-										<p class="text-xs font-medium text-brand">
-											Uploading to bucket... {file.progress}%
+										<p class="text-xs font-medium text-brand tabular-nums">
+											{m.upload_uploading_progress({ progress: file.progress })}
 										</p>
 										<div class="h-1.5 w-full overflow-hidden rounded-full bg-border">
 											<div
@@ -264,13 +271,15 @@
 											></div>
 										</div>
 									{:else if file.status === 'uploaded'}
-										<p class="text-xs font-medium text-emerald-600">Uploaded. Ready to confirm.</p>
+										<p class="text-xs font-medium text-success-strong">
+											{m.upload_ready_to_confirm()}
+										</p>
 									{:else if file.error}
 										<p class="text-xs font-medium text-error">{file.error}</p>
 									{/if}
 								</div>
 							</div>
-							<div class="w-40">
+							<div class="w-full sm:w-44">
 								<Select
 									value={file.type}
 									options={fileTypeOptions}
@@ -281,8 +290,8 @@
 							<button
 								type="button"
 								onclick={() => removeFile(file.id)}
-								class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-subtle transition-colors hover:bg-error/10 hover:text-error"
-								aria-label="Remove file"
+								class="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-text-subtle transition-colors hover:bg-error/10 hover:text-error focus-visible:ring-2 focus-visible:ring-error/50 focus-visible:outline-none"
+								aria-label="{m.remove_file()}: {file.name}"
 								disabled={isConfirming}
 							>
 								<X class="h-4 w-4" />
@@ -298,38 +307,36 @@
 				<div class="flex h-12 w-12 items-center justify-center rounded-full bg-border/50">
 					<AlertCircle class="h-6 w-6 text-text-subtle" />
 				</div>
-				<p class="mt-3 text-sm font-medium text-text-muted">No files added yet</p>
-				<p class="text-xs text-text-subtle">Upload files using the drop zone above</p>
+				<p class="mt-3 text-sm font-medium text-text-muted">{m.upload_no_files_yet()}</p>
+				<p class="text-xs text-text-muted">{m.upload_use_drop_zone()}</p>
 			</div>
 		{/if}
 	</div>
 
 	{#snippet footer()}
-		<div class="flex items-center justify-between">
+		<div class="flex flex-wrap items-center justify-between gap-3">
 			<p class="text-xs text-text-muted">
 				{#if files.length === 0}
-					No files selected
+					{m.upload_no_files_selected()}
 				{:else if uploadingCount > 0}
-					{uploadingCount} file{uploadingCount > 1 ? 's are' : ' is'} still uploading
+					{m.upload_still_uploading({ count: uploadingCount })}
 				{:else if failedCount > 0 && uploadedCount === 0}
-					No uploaded files ready to confirm
+					{m.upload_none_ready()}
 				{:else}
-					{uploadedCount} file{uploadedCount > 1 ? 's' : ''} ready to confirm
+					{m.upload_files_ready({ count: uploadedCount })}
 				{/if}
 			</p>
 			<div class="flex gap-3">
 				<Button variant="ghost" onclick={handleClose} disabled={isConfirming || uploadingCount > 0}
-					>Cancel</Button
+					>{m.cancel()}</Button
 				>
 				<Button disabled={!canConfirm} isLoading={isConfirming} onclick={handleConfirm}>
-					{#if isConfirming}
-						<Loader2 class="h-4 w-4 animate-spin" />
-					{:else}
-						<Upload class="h-4 w-4" />
-					{/if}
+					{#if !isConfirming}<Upload class="h-4 w-4" aria-hidden="true" />{/if}
 					{isConfirming
-						? 'Confirming...'
-						: `Confirm Upload${uploadedCount > 0 ? ` (${uploadedCount})` : ''}`}
+						? m.upload_confirming()
+						: uploadedCount > 0
+							? m.upload_confirm_count({ count: uploadedCount })
+							: m.upload_confirm()}
 				</Button>
 			</div>
 		</div>

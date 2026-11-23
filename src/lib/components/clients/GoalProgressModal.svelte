@@ -32,7 +32,6 @@
 
 	const DEFAULT_PAGE_SIZE = 20;
 	let historyItems = $state<GoalEvaluationHistoryEntry[]>([]);
-	let currentPage = $state(0);
 	let totalCount = $state(0);
 	let nextPage = $state<number | null>(null);
 	let loading = $state(false);
@@ -45,7 +44,7 @@
 
 	const progressConfig: Record<
 		string,
-		{ label: string; bg: string; text: string; border: string; icon: any }
+		{ label: string; bg: string; text: string; border: string; icon: typeof Minus }
 	> = {
 		no_progress: {
 			label: m.progress_no_progress(),
@@ -56,23 +55,23 @@
 		},
 		regression: {
 			label: m.progress_regression(),
-			bg: 'bg-rose-500/10 dark:bg-rose-500/20',
-			text: 'text-rose-700 dark:text-rose-400',
-			border: 'border-rose-500/20 dark:border-rose-500/30',
+			bg: 'bg-error/10',
+			text: 'text-error-strong',
+			border: 'border-error/25',
 			icon: TrendingDown
 		},
 		limited_progress: {
 			label: m.progress_limited(),
-			bg: 'bg-amber-500/10 dark:bg-amber-500/20',
-			text: 'text-amber-700 dark:text-amber-400',
-			border: 'border-amber-500/20 dark:border-amber-500/30',
+			bg: 'bg-warning/10',
+			text: 'text-warning-strong',
+			border: 'border-warning/25',
 			icon: CircleDot
 		},
 		good_progress: {
 			label: m.progress_good(),
-			bg: 'bg-emerald-500/10 dark:bg-emerald-500/20',
-			text: 'text-emerald-700 dark:text-emerald-400',
-			border: 'border-emerald-500/20 dark:border-emerald-500/30',
+			bg: 'bg-success/10',
+			text: 'text-success-strong',
+			border: 'border-success/25',
 			icon: TrendingUp
 		},
 		achieved: {
@@ -84,9 +83,9 @@
 		},
 		blocked: {
 			label: m.progress_blocked(),
-			bg: 'bg-rose-500/10 dark:bg-rose-500/20',
-			text: 'text-rose-700 dark:text-rose-400',
-			border: 'border-rose-500/20 dark:border-rose-500/30',
+			bg: 'bg-error/10',
+			text: 'text-error-strong',
+			border: 'border-error/25',
 			icon: AlertCircle
 		}
 	};
@@ -123,7 +122,6 @@
 
 			historyItems = page === 1 ? results : [...historyItems, ...results];
 			totalCount = response.data.count;
-			currentPage = page;
 			nextPage = parseNextPage(response.data.next);
 		} catch (error) {
 			loadError = error instanceof Error ? error.message : m.failed_load_goal_progress_history();
@@ -161,7 +159,6 @@
 
 		historyItems = [];
 		totalCount = 0;
-		currentPage = 0;
 		nextPage = 1;
 		loadError = null;
 		lastLoadKey = nextKey;
@@ -197,19 +194,19 @@
 	title={m.goal_progress_history_title()}
 	description={m.goal_progress_history_description()}
 >
-	<div class="space-y-6">
-		<div class="mb-8 border-b border-border pb-4">
-			<h3 class="text-sm font-semibold text-text-muted">{m.goal()}</h3>
-			<p class="mt-1 text-lg font-bold text-text">{goalTitle}</p>
+	<div class="space-y-4">
+		<div class="border-b border-border pb-3">
+			<h3 class="text-xs text-text-muted">{m.goal()}</h3>
+			<p class="mt-0.5 text-base font-semibold text-text">{goalTitle}</p>
 		</div>
 
 		<div use:bindTimelineScroller class="max-h-[62vh] overflow-y-auto pr-1">
 			<div class="relative pl-4 sm:pl-6">
 				<div class="absolute top-4 bottom-4 left-4 w-px bg-border sm:left-6"></div>
 
-				<div class="space-y-8">
+				<div class="space-y-5">
 					{#if isInitialLoading}
-						{#each Array.from({ length: 3 }) as _, index (`goal-history-skeleton-${index}`)}
+						{#each [0, 1, 2] as index (`goal-history-skeleton-${index}`)}
 							<div class="relative flex items-start gap-4 sm:gap-6">
 								<div class="relative z-10 mt-1.5 -ml-[11px] sm:-ml-[15px]">
 									<div
@@ -217,13 +214,13 @@
 									></div>
 								</div>
 								<div
-									class="h-28 flex-1 animate-pulse rounded-2xl border border-border bg-bg/60"
+									class="h-24 flex-1 animate-pulse rounded-control border border-border bg-bg/60"
 								></div>
 							</div>
 						{/each}
 					{:else if historyItems.length === 0}
 						<div
-							class="rounded-2xl border border-border bg-bg p-6 text-sm font-medium text-text-muted"
+							class="rounded-control border border-dashed border-border px-4 py-6 text-center text-sm text-text-muted"
 						>
 							{m.no_completed_goal_evaluations()}
 						</div>
@@ -245,14 +242,12 @@
 									</div>
 								</div>
 
-								<div
-									class="flex-1 rounded-2xl border border-border bg-bg/50 p-5 shadow-sm transition-colors hover:bg-bg"
-								>
+								<div class="min-w-0 flex-1 rounded-control border border-border px-4 py-3">
 									<div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
 										<div class="space-y-1">
 											<div class="flex items-center gap-2">
 												<span
-													class="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-bold {config.bg} {config.text} {config.border}"
+													class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium {config.bg} {config.text} {config.border}"
 												>
 													{config.label}
 												</span>
@@ -278,8 +273,8 @@
 									</div>
 
 									{#if record.notes}
-										<div class="mt-4 rounded-xl border border-border bg-surface p-4">
-											<div class="flex gap-3">
+										<div class="mt-3 border-t border-border pt-3">
+											<div class="flex gap-2">
 												<FileText class="mt-0.5 h-4 w-4 shrink-0 text-text-subtle" />
 												<p class="text-sm leading-relaxed text-text">
 													{record.notes}
@@ -310,7 +305,8 @@
 
 		{#if loadError}
 			<div
-				class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-300"
+				class="rounded-control border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-strong"
+				role="alert"
 			>
 				{loadError}
 			</div>

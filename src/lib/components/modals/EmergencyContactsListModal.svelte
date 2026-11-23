@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { Mail, Phone, Users, Shield, MapPin } from 'lucide-svelte';
+	import { Mail, Phone, Users, MapPin } from 'lucide-svelte';
+	import Input from '$lib/components/ui/Input.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { listClientEmergencyContacts } from '$lib/api/clients';
 	import type { CreateClientEmergencyContactResponse } from '$lib/types/api';
@@ -70,7 +73,7 @@
 	});
 
 	const displayName = (contact: CreateClientEmergencyContactResponse) =>
-		[contact.first_name, contact.last_name].filter(Boolean).join(' ') || 'Unknown';
+		[contact.first_name, contact.last_name].filter(Boolean).join(' ') || m.unknown();
 </script>
 
 <Modal
@@ -80,136 +83,122 @@
 	class="max-w-2xl"
 >
 	<div class="space-y-4">
-		<input
-			type="text"
+		<Input
+			type="search"
 			bind:value={search}
 			oninput={scheduleSearch}
 			placeholder={m.search_placeholder_short()}
-			class="w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-text outline-hidden transition placeholder:text-text-muted focus:ring-2 focus:ring-brand/20"
+			aria-label={m.search_placeholder_short()}
 		/>
 
 		{#if loading}
-			<div class="space-y-3">
-				{#each Array(3) as _, i (i)}
-					<div class="animate-pulse rounded-2xl border border-border/50 bg-surface p-4">
-						<div class="flex items-center gap-3">
-							<div class="h-10 w-10 rounded-full bg-border/70"></div>
-							<div class="space-y-2">
-								<div class="h-4 w-32 rounded bg-border/70"></div>
-								<div class="h-3 w-24 rounded bg-border/70"></div>
-							</div>
+			<div class="divide-y divide-border rounded-control border border-border">
+				{#each [0, 1, 2] as i (i)}
+					<div class="flex animate-pulse items-center gap-3 px-4 py-3">
+						<div class="h-8 w-8 rounded-full bg-border/70"></div>
+						<div class="space-y-2">
+							<div class="h-3.5 w-32 rounded bg-border/70"></div>
+							<div class="h-3 w-24 rounded bg-border/70"></div>
 						</div>
 					</div>
 				{/each}
 			</div>
 		{:else if error}
-			<div class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">
+			<div
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+				role="alert"
+			>
 				{error}
 			</div>
 		{:else if contacts.length === 0}
 			<div
-				class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/50 bg-bg px-6 py-10 text-center"
+				class="flex flex-col items-center justify-center rounded-control border border-dashed border-border px-6 py-8 text-center"
 			>
-				<div class="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-brand/10">
-					<Users class="h-5 w-5 text-brand/60" />
-				</div>
-				<p class="text-sm font-medium text-text-subtle">{m.no_results()}</p>
+				<Users class="mb-2 h-5 w-5 text-text-subtle" aria-hidden="true" />
+				<p class="text-sm text-text-muted">{m.no_results()}</p>
 			</div>
 		{:else}
-			<div class="space-y-3">
+			<ul class="divide-y divide-border rounded-control border border-border">
 				{#each contacts as contact (contact.id)}
-					<div class="overflow-hidden rounded-2xl border border-border/50">
-						<div class="p-4">
-							<div class="flex items-center justify-between gap-2">
-								<div class="flex items-center gap-3">
-									<div
-										class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand"
-									>
-										{contact.first_name?.[0] ?? ''}{contact.last_name?.[0] ?? ''}
-									</div>
-									<div>
-										<p class="text-sm font-bold text-text">{displayName(contact)}</p>
-										{#if contact.relationship}
-											<p class="text-xs text-text-muted">{contact.relationship}</p>
-										{/if}
-									</div>
-								</div>
+					<li class="flex items-start gap-3 px-4 py-3">
+						<div
+							class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand"
+							aria-hidden="true"
+						>
+							{contact.first_name?.[0] ?? ''}{contact.last_name?.[0] ?? ''}
+						</div>
+						<div class="min-w-0 flex-1">
+							<div class="flex flex-wrap items-center gap-2">
+								<p class="text-sm font-semibold text-text">{displayName(contact)}</p>
 								{#if contact.is_verified}
-									<span
-										class="flex items-center gap-1 rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 uppercase"
+									<Badge tone="success" dot>{m.verified()}</Badge>
+								{/if}
+							</div>
+							{#if contact.relationship}
+								<p class="text-xs text-text-muted">{contact.relationship}</p>
+							{/if}
+							<div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+								{#if contact.phone_number}
+									<!-- eslint-disable svelte/no-navigation-without-resolve -->
+									<a
+										href="tel:{contact.phone_number}"
+										class="flex items-center gap-1.5 text-text hover:text-brand"
 									>
-										<Shield class="h-3 w-3" />
-										{m.verified()}
+										<Phone class="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+										{contact.phone_number}
+									</a>
+									<!-- eslint-enable svelte/no-navigation-without-resolve -->
+								{:else}
+									<span class="flex items-center gap-1.5 text-text-muted">
+										<Phone class="h-3.5 w-3.5" aria-hidden="true" />
+										{m.no_phone()}
+									</span>
+								{/if}
+								{#if contact.email}
+									<!-- eslint-disable svelte/no-navigation-without-resolve -->
+									<a
+										href="mailto:{contact.email}"
+										title={contact.email}
+										class="flex min-w-0 items-center gap-1.5 text-text hover:text-brand"
+									>
+										<Mail class="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden="true" />
+										<span class="truncate">{contact.email}</span>
+									</a>
+									<!-- eslint-enable svelte/no-navigation-without-resolve -->
+								{:else}
+									<span class="flex items-center gap-1.5 text-text-muted">
+										<Mail class="h-3.5 w-3.5" aria-hidden="true" />
+										{m.no_email()}
+									</span>
+								{/if}
+								{#if contact.address}
+									<span class="flex items-center gap-1.5 text-text">
+										<MapPin class="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+										{contact.address}
 									</span>
 								{/if}
 							</div>
 						</div>
-						<div
-							class="space-y-1.5 border-t border-border/40 bg-brand/[0.02] px-4 py-3 dark:bg-brand/[0.03]"
-						>
-							{#if contact.phone_number}
-								<a
-									href="tel:{contact.phone_number}"
-									class="flex items-center gap-2 text-xs text-text transition hover:text-brand"
-								>
-									<Phone class="h-3.5 w-3.5 text-text-muted" />
-									<span class="font-medium">{contact.phone_number}</span>
-								</a>
-							{:else}
-								<div class="flex items-center gap-2 text-xs text-text-subtle">
-									<Phone class="h-3.5 w-3.5" />
-									<span class="font-medium">{m.no_phone()}</span>
-								</div>
-							{/if}
-							{#if contact.email}
-								<a
-									href="mailto:{contact.email}"
-									title={contact.email}
-									class="flex items-center gap-2 text-xs text-text transition hover:text-brand"
-								>
-									<Mail class="h-3.5 w-3.5 text-text-muted" />
-									<span class="truncate font-medium">{contact.email}</span>
-								</a>
-							{:else}
-								<div class="flex items-center gap-2 text-xs text-text-subtle">
-									<Mail class="h-3.5 w-3.5" />
-									<span class="font-medium">{m.no_email()}</span>
-								</div>
-							{/if}
-							{#if contact.address}
-								<div class="flex items-center gap-2 text-xs text-text">
-									<MapPin class="h-3.5 w-3.5 text-text-muted" />
-									<span class="font-medium">{contact.address}</span>
-								</div>
-							{/if}
-						</div>
-					</div>
+					</li>
 				{/each}
-			</div>
+			</ul>
 
 			{#if totalCount > pageSize}
-				<div class="flex items-center justify-between pt-2">
-					<p class="text-xs text-text-muted">
-						{Math.min((page - 1) * pageSize + 1, totalCount)}–{Math.min(
-							page * pageSize,
-							totalCount
-						)} of {totalCount}
+				<div class="flex items-center justify-between gap-3">
+					<p class="text-xs text-text-muted tabular-nums">
+						{m.items_range_of({
+							from: Math.min((page - 1) * pageSize + 1, totalCount),
+							to: Math.min(page * pageSize, totalCount),
+							count: totalCount
+						})}
 					</p>
 					<div class="flex gap-2">
-						<button
-							onclick={prevPage}
-							disabled={page <= 1}
-							class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text transition hover:bg-bg disabled:opacity-40"
-						>
+						<Button variant="secondary" size="sm" onclick={prevPage} disabled={page <= 1}>
 							{m.previous()}
-						</button>
-						<button
-							onclick={nextPage}
-							disabled={!hasMore}
-							class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text transition hover:bg-bg disabled:opacity-40"
-						>
+						</Button>
+						<Button variant="secondary" size="sm" onclick={nextPage} disabled={!hasMore}>
 							{m.next()}
-						</button>
+						</Button>
 					</div>
 				</div>
 			{/if}
