@@ -612,14 +612,17 @@
 	onClose={resetWorkflow}
 >
 	{#if !bootstrap && !evaluation}
-		<div class="rounded-2xl border border-error/30 bg-error/10 p-4 text-sm text-error" role="alert">
+		<div
+			class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+			role="alert"
+		>
 			{m.unable_load_evaluation_data()}
 		</div>
 	{:else}
 		<form onsubmit={(event) => event.preventDefault()} class="space-y-5">
 			{#if isHistoricalDraft}
 				<div
-					class="rounded-2xl border border-info/40 bg-info/10 p-4 text-sm text-text"
+					class="rounded-control border border-info/30 bg-info/10 px-4 py-3 text-sm text-text"
 					role="status"
 				>
 					<p class="font-semibold">{m.read_only()}</p>
@@ -637,7 +640,7 @@
 			{/if}
 			{#if conflictEvaluation}
 				<div
-					class="rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm text-text"
+					class="rounded-control border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-text"
 					role="alert"
 				>
 					<p class="font-semibold">{m.evaluation_conflict_title()}</p>
@@ -667,24 +670,20 @@
 				</div>
 			{:else if formError}
 				<div
-					class="rounded-2xl border border-error/30 bg-error/10 p-4 text-sm text-error"
+					class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
 					role="alert"
 				>
 					{formError}
 				</div>
 			{/if}
 
-			<!-- Identity strip: subtle professional color, no heavy card -->
-			<div
-				class="relative overflow-hidden rounded-2xl border border-brand/15 bg-gradient-to-br from-brand/[0.09] via-secondary/[0.06] to-transparent px-5 py-4"
-			>
-				<div
-					class="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-secondary/15 blur-2xl"
-				></div>
-				<div class="relative flex flex-wrap items-center justify-between gap-3">
+			<!-- Identity strip: who this evaluation is for, and when it is due -->
+			<div class="rounded-control bg-bg px-4 py-3">
+				<div class="flex flex-wrap items-center justify-between gap-3">
 					<div class="flex min-w-0 items-center gap-3">
 						<span
-							class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-sm font-bold text-white shadow-sm"
+							class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-semibold text-brand"
+							aria-hidden="true"
 						>
 							{(
 								clientName ??
@@ -695,10 +694,10 @@
 								.toUpperCase()}
 						</span>
 						<div class="min-w-0">
-							<p class="text-[11px] font-bold tracking-widest text-brand-strong uppercase">
+							<p class="text-xs text-text-muted">
 								{m.client()}
 							</p>
-							<h3 class="truncate text-lg font-bold tracking-tight text-text">
+							<h3 class="truncate text-base font-semibold text-text">
 								{clientName ??
 									(bootstrap
 										? `${bootstrap.client_first_name} ${bootstrap.client_last_name}`
@@ -708,7 +707,7 @@
 					</div>
 					{#if bootstrap}
 						<div
-							class="inline-flex items-center gap-2 rounded-full border border-border bg-surface/80 px-3 py-1.5 text-xs font-semibold text-text-muted"
+							class="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-text-muted"
 						>
 							<CalendarClock class="h-3.5 w-3.5 text-brand" />
 							{#if bootstrap.next_evaluation_date}
@@ -721,7 +720,7 @@
 				</div>
 				{#if mode === 'edit_draft' && !isReadOnly && (evaluation || bootstrap?.existing_draft)}
 					<div
-						class="relative mt-3 inline-flex items-center gap-2 rounded-full border border-info/20 bg-info/10 px-3 py-1 text-xs font-semibold text-info-strong"
+						class="mt-2 inline-flex items-center gap-2 rounded-full border border-info/25 bg-info/10 px-2.5 py-0.5 text-xs font-medium text-info-strong"
 					>
 						<FileClock class="h-3.5 w-3.5" />
 						{m.continuing_draft_from({
@@ -737,7 +736,7 @@
 				{#if bootstrap?.last_completed_evaluation}
 					<dl class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[13px]">
 						<div>
-							<dt class="text-[10px] font-bold tracking-wider text-text-subtle uppercase">
+							<dt class="text-xs text-text-muted">
 								{m.evaluation_date()}
 							</dt>
 							<dd class="mt-0.5 font-semibold text-text">
@@ -749,7 +748,7 @@
 							</dd>
 						</div>
 						<div>
-							<dt class="text-[10px] font-bold tracking-wider text-text-subtle uppercase">
+							<dt class="text-xs text-text-muted">
 								{m.created_by()}
 							</dt>
 							<dd class="mt-0.5 font-semibold text-text">
@@ -794,7 +793,7 @@
 					</div>
 				{:else}
 					<div
-						class="mt-4 rounded-xl border border-dashed border-border px-4 py-5 text-sm text-text-muted"
+						class="mt-4 rounded-control border border-dashed border-border px-4 py-5 text-sm text-text-muted"
 					>
 						{m.no_previous_evaluation_found()}
 					</div>
@@ -808,15 +807,15 @@
 						onclick={() => (showContext = true)}
 						aria-haspopup="dialog"
 						aria-expanded={showContext}
-						class="flex w-full items-center gap-3 rounded-2xl bg-bg/60 px-4 py-3 text-left ring-1 ring-border/60 transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
+						class="flex w-full items-center gap-3 rounded-control bg-bg/60 px-4 py-3 text-left ring-1 ring-border transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
 					>
 						<span
-							class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-secondary/10 text-secondary-strong"
+							class="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-brand/10 text-brand"
 						>
 							<History class="h-4 w-4" />
 						</span>
 						<span class="min-w-0 flex-1">
-							<span class="block text-xs font-bold tracking-widest text-text-muted uppercase">
+							<span class="block text-sm font-semibold text-text">
 								{m.last_evaluation()}
 							</span>
 							<span class="mt-0.5 block truncate text-[13px] text-text-subtle">
@@ -824,7 +823,7 @@
 							</span>
 						</span>
 						<span
-							class="inline-flex shrink-0 items-center rounded-full border border-border bg-surface px-2 py-1 text-[11px] font-bold text-text-muted"
+							class="inline-flex shrink-0 items-center rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-medium text-text-muted tabular-nums"
 						>
 							{viewGoals.length}
 						</span>
@@ -841,15 +840,15 @@
 				{#if showLastEvaluation && showContext}
 					<!-- Desktop reference rail: inline sidebar, collapses left-to-right -->
 					<aside
-						class="hidden rounded-2xl bg-bg/60 px-5 py-5 ring-1 ring-border/60 xl:sticky xl:top-0 xl:block"
+						class="hidden rounded-card bg-bg/60 px-5 py-5 ring-1 ring-border xl:sticky xl:top-0 xl:block"
 					>
 						<div class="flex items-center gap-2">
 							<span class="h-5 w-1 rounded-full bg-secondary/70"></span>
-							<p class="text-xs font-bold tracking-widest text-text-muted uppercase">
+							<p class="text-sm font-semibold text-text">
 								{m.last_evaluation()}
 							</p>
 							<span
-								class="ml-auto inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] font-bold text-text-muted"
+								class="ml-auto inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-medium text-text-muted tabular-nums"
 							>
 								{viewGoals.length}
 							</span>
@@ -865,7 +864,7 @@
 				<section class="min-w-0">
 					<div class="flex items-center gap-2">
 						<span class="h-5 w-1 rounded-full bg-brand/70"></span>
-						<h4 class="text-xs font-bold tracking-widest text-text-muted uppercase">
+						<h4 class="text-sm font-semibold text-text">
 							{m.current_evaluation()}
 						</h4>
 						{#if showLastEvaluation}
@@ -873,7 +872,7 @@
 								type="button"
 								onclick={() => (showContext = !showContext)}
 								aria-pressed={showContext}
-								class="ml-auto hidden items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-[11px] font-bold text-text-muted transition-colors hover:text-text xl:inline-flex"
+								class="ml-auto hidden items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-text-muted transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none xl:inline-flex"
 							>
 								<PanelLeftOpen class="h-3.5 w-3.5" />
 								{m.last_evaluation()}
@@ -899,7 +898,7 @@
 								></span>
 								<div class="mb-3 flex flex-wrap items-center gap-2">
 									<span
-										class="flex h-6 w-6 items-center justify-center rounded-lg bg-brand/10 text-[11px] font-bold text-brand-strong"
+										class="flex h-6 w-6 items-center justify-center rounded-control bg-brand/10 text-xs font-semibold text-brand-strong tabular-nums"
 									>
 										{i + 1}
 									</span>
@@ -911,7 +910,7 @@
 									</div>
 									{#if goal.priority}
 										<span
-											class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase {priorityTone(
+											class="rounded-full px-2 py-0.5 text-xs font-medium {priorityTone(
 												goal.priority
 											)}"
 										>
@@ -923,7 +922,7 @@
 								<div class="space-y-4">
 									{#if isReadOnly}
 										<div>
-											<p class="mb-1.5 text-xs font-bold tracking-wide text-text-subtle uppercase">
+											<p class="mb-1.5 text-sm font-medium text-text">
 												{m.progress()}
 											</p>
 											<span
@@ -985,7 +984,7 @@
 						<div class="flex items-center gap-3 border-b border-border px-5 py-4">
 							<span class="h-5 w-1 shrink-0 rounded-full bg-secondary/70"></span>
 							<span class="min-w-0 flex-1">
-								<span class="block text-xs font-bold tracking-widest text-text-muted uppercase">
+								<span class="block text-sm font-semibold text-text">
 									{m.last_evaluation()}
 								</span>
 								<span class="mt-0.5 block truncate text-[13px] text-text-subtle">
@@ -1049,8 +1048,7 @@
 						disabled={isSubmitting}>{m.cancel()}</Button
 					>
 					<Button
-						variant="ghost"
-						class="border border-secondary/40 bg-secondary/10 text-secondary hover:bg-secondary/20"
+						variant="secondary"
 						onclick={() => saveEvaluation(false)}
 						isLoading={isSubmitting && submissionIntent === 'draft'}
 						disabled={isSubmitting}>{m.save_draft()}</Button
