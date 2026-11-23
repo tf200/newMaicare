@@ -11,8 +11,6 @@
 		Calculator,
 		Receipt,
 		CalendarIcon,
-		Banknote,
-		FileText,
 		Pencil,
 		Check
 	} from 'lucide-svelte';
@@ -21,6 +19,10 @@
 	import Select from '$lib/components/ui/Select.svelte';
 	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import DatePicker from '$lib/components/ui/DatePicker.svelte';
+	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
+	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import { superForm, defaults } from 'sveltekit-superforms';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
 	import { CreateInvoiceSchema, type CreateInvoiceInput } from '$lib/schemas/invoice';
@@ -176,6 +178,16 @@
 		}).format(amount);
 	};
 
+	// Line periods are plain YYYY-MM-DD strings; show them as dates in the app language.
+	const formatDay = (dateStr: string) => {
+		const time = dateStr ? Date.parse(`${dateStr}T00:00:00Z`) : Number.NaN;
+		if (Number.isNaN(time)) return dateStr || m.not_available_short();
+		return new Intl.DateTimeFormat(resolveLocale(), {
+			dateStyle: 'medium',
+			timeZone: 'UTC'
+		}).format(time);
+	};
+
 	const toRFC3339 = (dateStr: string) => {
 		if (!dateStr) return '';
 		return `${dateStr}T00:00:00Z`;
@@ -308,481 +320,361 @@
 	</div>
 {/snippet}
 
-<form use:enhance class="space-y-6 pb-20" oninput={() => (hasEdited = true)}>
-	<!-- Header -->
-	<header
-		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
+<form use:enhance class="flex flex-col gap-4" oninput={() => (hasEdited = true)}>
+	<PageHeader
+		title={m.draft_new_invoice()}
+		description={m.manually_construct_invoice()}
+		icon={Receipt}
 	>
-		<div
-			class="pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full bg-brand/10 blur-2xl"
-		></div>
-		<div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-			<div class="flex items-center gap-4">
-				<div class="space-y-4">
-					<div>
-						<h1 class="text-2xl font-bold tracking-tight text-text">{m.draft_new_invoice()}</h1>
-						<p class="text-sm font-medium text-text-muted">{m.manually_construct_invoice()}</p>
-					</div>
-				</div>
-			</div>
-			<div class="flex flex-wrap items-center gap-2">
-				<Button
-					variant="ghost"
-					type="button"
-					onclick={discardDraft}
-					disabled={isSubmitting}
-					class="h-10 gap-2 px-4 ring-1 ring-border hover:bg-error/10 hover:text-error"
-					>{m.discard()}</Button
-				>
-				<Button
-					type="submit"
-					class="h-10 gap-2 px-6 shadow-md shadow-brand/20 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/30 active:translate-y-0 active:scale-95"
-					isLoading={isSubmitting}
-					disabled={isSubmitting}
-				>
-					<Save class="h-4 w-4" />
-					{m.save_draft()}
-				</Button>
-			</div>
-		</div>
-	</header>
+		{#snippet actions()}
+			<Button variant="secondary" type="button" onclick={discardDraft} disabled={isSubmitting}>
+				{m.discard()}
+			</Button>
+		{/snippet}
+	</PageHeader>
 
-	<div class="grid gap-6 lg:grid-cols-[1fr_350px]">
-		<!-- Main Form Column -->
-		<div class="space-y-6">
-			<!-- Meta Info Section -->
-			<section
-				class="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm transition-all hover:shadow-md"
-			>
-				<div class="border-b border-brand/10 bg-linear-to-r from-brand/5 to-transparent px-6 py-4">
-					<h2 class="flex items-center gap-2 text-sm font-bold tracking-wider text-brand uppercase">
-						<Receipt class="h-4 w-4" />
-						{m.invoice_metadata()}
-					</h2>
-				</div>
-				<div class="p-6">
-					{#if contractsLoadError}
-						<div
-							class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-error/30 bg-error/10 p-3 text-sm text-error"
-							role="alert"
-						>
-							<span>{contractsLoadError}</span>
-							<button
-								type="button"
-								class="font-semibold underline focus-visible:outline-2"
-								onclick={() => handleClientChange(clientId, false)}>{m.retry()}</button
-							>
-						</div>
-					{/if}
-					{#if submitError}<p
-							class="mb-4 rounded-xl border border-error/30 bg-error/10 p-3 text-sm text-error"
-							role="alert"
-						>
-							{submitError}
-						</p>{/if}
-					<div class="grid gap-6 sm:grid-cols-2">
-						<Combobox
-							label="{m.client()} *"
-							bind:value={$form.client_id}
-							error={formatFormError($errors.client_id)}
-							ariaRequired={true}
-							loadErrorText={clientsLoadError || m.failed_load_clients()}
-							bind:displayValue={clientDisplayValue}
-							placeholder={m.choose_client()}
-							searchPlaceholder={m.search_clients()}
-							loadOptions={loadClientOptions}
-							onchange={handleClientChange}
-							item={clientItem}
-							labelFn={(client: ListClientsResponse) => `${client.first_name} ${client.last_name}`}
-							valueFn={(client: ListClientsResponse) => client.id}
-						/>
-						<Select
-							label={m.invoice_type()}
-							options={INVOICE_TYPES}
-							bind:value={$form.invoice_type}
-						/>
-						<DatePicker
-							label={m.issue_date()}
-							bind:value={$form.issue_date}
-							error={formatFormError($errors.issue_date)}
-						/>
-						<DatePicker
-							label={m.due_date_label()}
-							bind:value={$form.due_date}
-							error={formatFormError($errors.due_date)}
-						/>
-					</div>
-				</div>
-			</section>
+	{#if submitError}
+		<InlineErrorBanner title={m.failed_create_draft_invoice()} message={submitError} />
+	{/if}
 
-			<!-- Lines Section -->
-			<section
-				class="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm transition-all hover:shadow-md"
-			>
-				<div
-					class="flex flex-wrap items-center justify-between gap-4 border-b border-warning/10 bg-linear-to-r from-warning/5 to-transparent px-6 py-4"
-				>
-					<h2
-						class="flex items-center gap-2 text-lg font-semibold tracking-tight text-warning-strong"
+	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+		<div class="flex min-w-0 flex-col gap-4">
+			<Card title={m.invoice_metadata()}>
+				{#if contractsLoadError}
+					<div
+						class="mb-4 flex flex-wrap items-center gap-3 rounded-control border border-error/30 bg-error/10 px-3 py-2 text-sm text-error-strong"
+						role="alert"
 					>
-						<FileText class="h-4 w-4" />
-						{m.invoice_lines()}
-					</h2>
-					<Button
-						type="button"
-						variant="ghost"
-						class="h-8 gap-2 text-xs font-semibold text-brand transition-all hover:scale-105 hover:bg-brand/10"
-						onclick={addLine}
-					>
-						<Plus class="h-3.5 w-3.5" />
+						<span>{contractsLoadError}</span>
+						<button
+							type="button"
+							class="font-semibold underline focus-visible:outline-2"
+							onclick={() => handleClientChange(clientId, false)}>{m.retry()}</button
+						>
+					</div>
+				{/if}
+				<div class="grid gap-4 sm:grid-cols-2">
+					<Combobox
+						label="{m.client()} *"
+						bind:value={$form.client_id}
+						error={formatFormError($errors.client_id)}
+						ariaRequired={true}
+						loadErrorText={clientsLoadError || m.failed_load_clients()}
+						bind:displayValue={clientDisplayValue}
+						placeholder={m.choose_client()}
+						searchPlaceholder={m.search_clients()}
+						loadOptions={loadClientOptions}
+						onchange={handleClientChange}
+						item={clientItem}
+						labelFn={(client: ListClientsResponse) => `${client.first_name} ${client.last_name}`}
+						valueFn={(client: ListClientsResponse) => client.id}
+					/>
+					<Select
+						label={m.invoice_type()}
+						options={INVOICE_TYPES}
+						bind:value={$form.invoice_type}
+					/>
+					<DatePicker
+						label={m.issue_date()}
+						bind:value={$form.issue_date}
+						error={formatFormError($errors.issue_date)}
+					/>
+					<DatePicker
+						label={m.due_date_label()}
+						bind:value={$form.due_date}
+						error={formatFormError($errors.due_date)}
+					/>
+				</div>
+			</Card>
+
+			<Card title={m.invoice_lines()} count={lines.length} padding="none">
+				{#snippet actions()}
+					<Button type="button" variant="secondary" size="sm" onclick={addLine}>
+						<Plus class="h-4 w-4" aria-hidden="true" />
 						{m.add_line()}
 					</Button>
-				</div>
+				{/snippet}
 
-				<div class="p-6">
-					{#if lines.length === 0 && $errors.lines}
-						<p class="mb-4 text-sm text-error" role="alert">{m.invoice_line_required()}</p>
-					{/if}
-					{#if lines.length === 0}
-						<div
-							class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border py-12 text-center"
-						>
-							<Calculator class="mb-3 h-8 w-8 text-text-subtle opacity-50" />
-							<p class="text-sm font-medium text-text">{m.no_lines_added()}</p>
-							<p class="mt-1 text-xs text-text-muted">{m.add_lines_to_calculate()}</p>
-							<Button
-								type="button"
-								variant="ghost"
-								class="mt-4 h-8 gap-2 text-xs ring-1 ring-border"
-								onclick={addLine}
-							>
-								<Plus class="h-3 w-3" />
-								{m.add_first_line()}
-							</Button>
-						</div>
-					{:else}
-						<div class="space-y-6">
-							{#each lines as line, i (line.id)}
-								<div
-									class={[
-										'group relative rounded-2xl border border-border bg-bg p-5 transition-colors hover:border-brand/30',
-										line.isSaved &&
-											'border-brand/20 bg-linear-to-br from-surface to-brand/5 ring-1 ring-brand/20'
-									]}
-								>
-									<div
-										class="mb-4 flex items-center justify-between border-b border-border/50 pb-4"
-									>
-										<div class="flex items-center gap-3">
-											<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
-												>{m.line_number({ number: i + 1 })}</span
+				{#if lines.length === 0}
+					<div class="flex flex-col items-center justify-center px-5 py-10 text-center">
+						<Calculator class="mb-3 h-8 w-8 text-text-subtle" aria-hidden="true" />
+						<p class="text-sm font-medium text-text">{m.no_lines_added()}</p>
+						<p class="mt-1 text-xs text-text-muted">{m.add_lines_to_calculate()}</p>
+						{#if $errors.lines}
+							<p class="mt-2 text-sm text-error" role="alert">{m.invoice_line_required()}</p>
+						{/if}
+						<Button type="button" variant="secondary" size="sm" class="mt-4" onclick={addLine}>
+							<Plus class="h-4 w-4" aria-hidden="true" />
+							{m.add_first_line()}
+						</Button>
+					</div>
+				{:else}
+					<ol class="divide-y divide-border">
+						{#each lines as line, i (line.id)}
+							<li class="px-5 py-4">
+								<div class="mb-3 flex items-center justify-between gap-3">
+									<div class="flex items-center gap-2">
+										<span class="text-sm font-semibold text-text"
+											>{m.line_number({ number: i + 1 })}</span
+										>
+										{#if line.isSaved}
+											<Badge tone="success" dot>{m.line_ready_label()}</Badge>
+										{/if}
+									</div>
+									<div class="flex items-center gap-1">
+										{#if line.isSaved}
+											<Button
+												type="button"
+												variant="ghost"
+												size="sm"
+												onclick={() => toggleLineSave(line.id)}
 											>
-											{#if line.isSaved}
-												<span
-													class="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success ring-1 ring-success/20 ring-inset"
-													>{m.line_ready_label()}</span
+												<Pencil class="h-4 w-4" aria-hidden="true" />
+												{m.edit()}
+											</Button>
+										{/if}
+										<button
+											type="button"
+											class="rounded-control p-2 text-text-subtle transition-colors hover:bg-error/10 hover:text-error focus-visible:outline-2 focus-visible:outline-brand"
+											onclick={() => removeLine(line.id)}
+											aria-label="{m.remove_line_label()} {i + 1}"
+										>
+											<Trash2 class="h-4 w-4" aria-hidden="true" />
+										</button>
+									</div>
+								</div>
+
+								{#if line.isSaved}
+									<div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+										<div class="min-w-0 space-y-1">
+											<p class="text-sm font-medium text-text">
+												{line.line_type === 'contract'
+													? clientContracts.find((c) => c.id === line.contract_id)?.care_name ||
+														m.selected_contract()
+													: line.description || m.no_description()}
+											</p>
+											<p
+												class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted"
+											>
+												<Badge>{LINE_TYPES.find((t) => t.value === line.line_type)?.label}</Badge>
+												{#if line.line_type !== 'contract'}
+													<span
+														>{m.service_label()}
+														{SERVICE_TYPES.find((t) => t.value === line.service_type)?.label}</span
+													>
+												{/if}
+												<span class="tabular-nums"
+													>{m.qty_label()}
+													{line.quantity}
+													{UNIT_OPTIONS.find((u) => u.value === line.unit)?.label ??
+														line.unit}</span
 												>
+												<span class="tabular-nums"
+													>{m.rate_label()} {formatCurrency(line.unit_price, currency)}</span
+												>
+											</p>
+											{#if line.period_start || line.period_end}
+												<p class="flex items-center gap-1.5 text-xs text-text-muted">
+													<CalendarIcon class="h-3.5 w-3.5" aria-hidden="true" />
+													{formatDay(line.period_start)}
+													{m.to()}
+													{formatDay(line.period_end)}
+												</p>
 											{/if}
 										</div>
-										<div class="flex items-center gap-2">
-											{#if line.isSaved}
-												<Button
-													type="button"
-													variant="ghost"
-													class="h-7 gap-1.5 px-2 text-xs text-text-subtle transition-colors hover:bg-brand/10 hover:text-brand"
-													onclick={() => toggleLineSave(line.id)}
-												>
-													<Pencil class="h-3.5 w-3.5" />
-													{m.edit()}
-												</Button>
-											{/if}
-											<button
-												type="button"
-												class="rounded-lg p-1 text-text-subtle transition-colors hover:bg-error/10 hover:text-error focus-visible:outline-2 focus-visible:outline-brand"
-												onclick={() => removeLine(line.id)}
-												aria-label={m.remove_line_label()}
-											>
-												<Trash2 class="h-4 w-4" />
-											</button>
+										<div class="text-right">
+											<p class="text-sm font-semibold text-text tabular-nums">
+												{formatCurrency(
+													line.quantity * line.unit_price * (1 + line.vat_rate / 100),
+													currency
+												)}
+											</p>
+											<p class="text-xs text-text-muted">
+												{m.gross_total()} ({line.vat_rate}% {m.vat()})
+											</p>
+										</div>
+									</div>
+								{:else}
+									<div class="grid gap-4 sm:grid-cols-12">
+										<div class="sm:col-span-3">
+											<Select
+												label={m.type()}
+												options={LINE_TYPES}
+												bind:value={$form.lines[i].line_type}
+											/>
+										</div>
+										{#if line.line_type === 'contract'}
+											<div class="sm:col-span-9">
+												<Combobox
+													label={m.contract_type_label()}
+													placeholder={clientId
+														? m.select_contract_placeholder()
+														: m.select_client_first_placeholder()}
+													searchPlaceholder={m.search_contracts_placeholder()}
+													disabled={!clientId}
+													loadOptions={loadContractOptions}
+													item={contractItem}
+													labelFn={(contract: ListClientContractsResponse) => contract.care_name}
+													valueFn={(contract: ListClientContractsResponse) => contract.id}
+													bind:value={$form.lines[i].contract_id}
+													error={formatFormError($errors.lines?.[i]?.contract_id)}
+												/>
+												<p class="mt-1 text-xs text-text-muted">
+													{m.service_type_determined_by_contract()}
+												</p>
+											</div>
+										{:else}
+											<div class="sm:col-span-3">
+												<Select
+													label={m.service_type_label()}
+													options={SERVICE_TYPES}
+													bind:value={$form.lines[i].service_type}
+												/>
+											</div>
+											<div class="sm:col-span-6">
+												<Input
+													label={m.description()}
+													bind:value={$form.lines[i].description}
+													placeholder={m.placeholder_service_description()}
+												/>
+											</div>
+										{/if}
+
+										<div class="sm:col-span-3">
+											<Input
+												label={m.qty_col()}
+												type="number"
+												step="0.01"
+												bind:value={$form.lines[i].quantity}
+												error={formatFormError($errors.lines?.[i]?.quantity)}
+											/>
+										</div>
+										<div class="sm:col-span-3">
+											<Select
+												label={m.unit()}
+												options={UNIT_OPTIONS}
+												bind:value={$form.lines[i].unit}
+											/>
+										</div>
+										<div class="sm:col-span-3">
+											<Input
+												label={m.unit_price()}
+												type="number"
+												step="0.01"
+												bind:value={$form.lines[i].unit_price}
+												error={formatFormError($errors.lines?.[i]?.unit_price)}
+											/>
+										</div>
+										<div class="sm:col-span-3">
+											<Input
+												label={m.vat_percent()}
+												type="number"
+												step="0.1"
+												bind:value={$form.lines[i].vat_rate}
+												error={formatFormError($errors.lines?.[i]?.vat_rate)}
+											/>
+										</div>
+
+										<div class="sm:col-span-6">
+											<DatePicker
+												label={m.period_start_optional()}
+												bind:value={$form.lines[i].period_start}
+												error={formatFormError($errors.lines?.[i]?.period_start)}
+											/>
+										</div>
+										<div class="sm:col-span-6">
+											<DatePicker
+												label={m.period_end_optional()}
+												bind:value={$form.lines[i].period_end}
+												error={formatFormError($errors.lines?.[i]?.period_end)}
+											/>
 										</div>
 									</div>
 
-									{#if line.isSaved}
-										<!-- Saved View -->
-										<div class="grid gap-4 sm:grid-cols-12">
-											<div class="space-y-1 sm:col-span-8">
-												<p class="text-sm font-medium text-text">
-													{line.line_type === 'contract'
-														? clientContracts.find((c) => c.id === line.contract_id)?.care_name ||
-															m.selected_contract()
-														: line.description || m.no_description()}
-												</p>
-												<div class="flex flex-wrap items-center gap-3 text-xs text-text-muted">
-													<span class="flex items-center gap-1">
-														<span
-															class="rounded bg-border/50 px-1.5 py-0.5 font-medium text-text-subtle"
-															>{LINE_TYPES.find((t) => t.value === line.line_type)?.label}</span
-														>
-													</span>
-													{#if line.line_type !== 'contract'}
-														<span class="flex items-center gap-1">
-															<span class="text-text-subtle">{m.service_label()}</span>
-															{SERVICE_TYPES.find((t) => t.value === line.service_type)?.label}
-														</span>
-													{/if}
-													<span class="flex items-center gap-1">
-														<span class="text-text-subtle">{m.qty_label()}</span>
-														{line.quantity}
-														{line.unit}
-													</span>
-													<span class="flex items-center gap-1">
-														<span class="text-text-subtle">{m.rate_label()}</span>
-														{formatCurrency(line.unit_price, currency)}
-													</span>
-												</div>
-												{#if line.period_start || line.period_end}
-													<p class="mt-2 flex items-center gap-1.5 text-xs text-text-subtle">
-														<CalendarIcon class="h-3.5 w-3.5" />
-														{line.period_start || m.not_available_short()}
-														{m.to()}
-														{line.period_end || m.not_available_short()}
-													</p>
-												{/if}
+									<div
+										class="mt-4 flex flex-wrap items-end justify-between gap-4 border-t border-border pt-3"
+									>
+										<dl class="flex flex-wrap gap-x-6 gap-y-2 text-sm tabular-nums">
+											<div>
+												<dt class="text-xs text-text-muted">{m.net_amount_label()}</dt>
+												<dd class="text-text">
+													{formatCurrency(line.quantity * line.unit_price, currency)}
+												</dd>
 											</div>
-											<div
-												class="flex flex-col justify-end space-y-1 border-t border-border/50 pt-3 text-right sm:col-span-4 sm:border-t-0 sm:pt-0"
-											>
-												<p class="text-sm font-bold text-text">
+											<div>
+												<dt class="text-xs text-text-muted">{m.vat_amount()}</dt>
+												<dd class="text-text">
+													{formatCurrency(
+														line.quantity * line.unit_price * (line.vat_rate / 100),
+														currency
+													)}
+												</dd>
+											</div>
+											<div>
+												<dt class="text-xs text-text-muted">{m.gross_total()}</dt>
+												<dd class="font-semibold text-text">
 													{formatCurrency(
 														line.quantity * line.unit_price * (1 + line.vat_rate / 100),
 														currency
 													)}
-												</p>
-												<p class="text-[10px] tracking-wider text-text-muted uppercase">
-													{m.gross_total()} ({line.vat_rate}% {m.vat()})
-												</p>
+												</dd>
 											</div>
-										</div>
-									{:else}
-										<!-- Edit View -->
-										<div class="grid gap-4 sm:grid-cols-12">
-											<div class="sm:col-span-3">
-												<Select
-													label={m.type()}
-													options={LINE_TYPES}
-													bind:value={$form.lines[i].line_type}
-												/>
-											</div>
-											{#if line.line_type === 'contract'}
-												<div class="sm:col-span-9">
-													<Combobox
-														label={m.contract_type_label()}
-														placeholder={clientId
-															? m.select_contract_placeholder()
-															: m.select_client_first_placeholder()}
-														searchPlaceholder={m.search_contracts_placeholder()}
-														disabled={!clientId}
-														loadOptions={loadContractOptions}
-														item={contractItem}
-														labelFn={(contract: ListClientContractsResponse) => contract.care_name}
-														valueFn={(contract: ListClientContractsResponse) => contract.id}
-														bind:value={$form.lines[i].contract_id}
-														error={formatFormError($errors.lines?.[i]?.contract_id)}
-													/>
-													<p class="mt-1 text-[10px] text-text-muted">
-														{m.service_type_determined_by_contract()}
-													</p>
-												</div>
-											{:else}
-												<div class="sm:col-span-3">
-													<Select
-														label={m.service_type_label()}
-														options={SERVICE_TYPES}
-														bind:value={$form.lines[i].service_type}
-													/>
-												</div>
-												<div class="sm:col-span-6">
-													<Input
-														label={m.description()}
-														bind:value={$form.lines[i].description}
-														placeholder={m.placeholder_service_description()}
-													/>
-												</div>
-											{/if}
-
-											<div class="sm:col-span-3">
-												<Input
-													label={m.qty_col()}
-													type="number"
-													step="0.01"
-													bind:value={$form.lines[i].quantity}
-													error={formatFormError($errors.lines?.[i]?.quantity)}
-												/>
-											</div>
-											<div class="sm:col-span-3">
-												<Select
-													label={m.unit()}
-													options={UNIT_OPTIONS}
-													bind:value={$form.lines[i].unit}
-												/>
-											</div>
-											<div class="sm:col-span-3">
-												<Input
-													label={m.unit_price()}
-													type="number"
-													step="0.01"
-													bind:value={$form.lines[i].unit_price}
-													error={formatFormError($errors.lines?.[i]?.unit_price)}
-												/>
-											</div>
-											<div class="sm:col-span-3">
-												<Input
-													label={m.vat_percent()}
-													type="number"
-													step="0.1"
-													bind:value={$form.lines[i].vat_rate}
-													error={formatFormError($errors.lines?.[i]?.vat_rate)}
-												/>
-											</div>
-
-											<div class="sm:col-span-6">
-												<DatePicker
-													label={m.period_start_optional()}
-													bind:value={$form.lines[i].period_start}
-													error={formatFormError($errors.lines?.[i]?.period_start)}
-												/>
-											</div>
-											<div class="sm:col-span-6">
-												<DatePicker
-													label={m.period_end_optional()}
-													bind:value={$form.lines[i].period_end}
-													error={formatFormError($errors.lines?.[i]?.period_end)}
-												/>
-											</div>
-										</div>
-
-										<div
-											class="mt-4 flex flex-wrap items-center justify-between gap-6 rounded-xl border border-border bg-surface px-4 py-3 shadow-sm"
+										</dl>
+										<Button
+											type="button"
+											variant="secondary"
+											size="sm"
+											onclick={() => toggleLineSave(line.id)}
 										>
-											<div class="flex items-center gap-6">
-												<div class="text-left">
-													<p
-														class="text-[10px] font-bold tracking-wider text-text-subtle uppercase"
-													>
-														{m.net_amount_label()}
-													</p>
-													<p class="font-medium text-text">
-														{formatCurrency(line.quantity * line.unit_price, currency)}
-													</p>
-												</div>
-												<div class="text-left">
-													<p
-														class="text-[10px] font-bold tracking-wider text-text-subtle uppercase"
-													>
-														{m.vat_amount()}
-													</p>
-													<p class="font-medium text-text">
-														{formatCurrency(
-															line.quantity * line.unit_price * (line.vat_rate / 100),
-															currency
-														)}
-													</p>
-												</div>
-												<div class="text-left">
-													<p class="text-[10px] font-bold tracking-wider text-brand uppercase">
-														{m.gross_total()}
-													</p>
-													<p class="font-bold text-text">
-														{formatCurrency(
-															line.quantity * line.unit_price * (1 + line.vat_rate / 100),
-															currency
-														)}
-													</p>
-												</div>
-											</div>
-											<Button
-												type="button"
-												variant="ghost"
-												class="hover:text-brand-foreground ml-auto h-8 gap-2 bg-brand/10 text-xs font-semibold text-brand ring-1 ring-brand/20 transition-all hover:bg-brand hover:ring-brand"
-												onclick={() => toggleLineSave(line.id)}
-											>
-												<Check class="h-3.5 w-3.5" />
-												{m.review_line()}
-											</Button>
-										</div>
-									{/if}
-								</div>
-							{/each}
-						</div>
-					{/if}
-				</div>
-			</section>
+											<Check class="h-4 w-4" aria-hidden="true" />
+											{m.review_line()}
+										</Button>
+									</div>
+								{/if}
+							</li>
+						{/each}
+					</ol>
+				{/if}
+			</Card>
 		</div>
 
-		<!-- Sidebar Column -->
-		<aside class="space-y-6">
-			<!-- Summary Card -->
-			<section
-				class="sticky top-6 rounded-3xl border border-border bg-surface p-6 shadow-sm transition-all hover:shadow-md"
-			>
-				<h3 class="mb-4 flex items-center gap-2 text-lg font-semibold tracking-tight text-success">
-					<Banknote class="h-4 w-4" />
-					{m.invoice_totals()}
-				</h3>
-
-				<div class="space-y-4">
-					<div class="flex justify-between text-sm">
-						<span class="text-text-muted">{m.subtotal_pre_vat()}</span>
-						<span class="font-medium text-text">{formatCurrency(totals.net, currency)}</span>
+		<aside class="lg:sticky lg:top-6">
+			<Card title={m.invoice_totals()}>
+				<dl class="space-y-2 text-sm tabular-nums">
+					<div class="flex justify-between gap-4">
+						<dt class="text-text-muted">{m.subtotal_pre_vat()}</dt>
+						<dd class="text-text">{formatCurrency(totals.net, currency)}</dd>
 					</div>
-					<div class="flex justify-between text-sm">
-						<span class="text-text-muted">{m.vat_total()}</span>
-						<span class="font-medium text-text">{formatCurrency(totals.vat, currency)}</span>
+					<div class="flex justify-between gap-4">
+						<dt class="text-text-muted">{m.vat_total()}</dt>
+						<dd class="text-text">{formatCurrency(totals.vat, currency)}</dd>
 					</div>
-
-					<div class="my-2 h-px w-full bg-border/50"></div>
-
 					<div
-						class="-mx-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-success/10 p-4 ring-1 ring-success/20 ring-inset"
+						class="flex items-baseline justify-between gap-4 border-t border-border pt-3 text-base"
 					>
-						<span class="text-base font-bold text-text">{m.total_gross()}</span>
-						<span class="text-xl font-bold text-success"
-							>{formatCurrency(totals.gross, currency)}</span
-						>
+						<dt class="font-semibold text-text">{m.total_gross()}</dt>
+						<dd class="text-lg font-semibold text-text">
+							{formatCurrency(totals.gross, currency)}
+						</dd>
 					</div>
-				</div>
+				</dl>
 
-				<div class="mt-6">
-					<Button
-						type="submit"
-						class="w-full shadow-md shadow-brand/20 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/40 active:translate-y-0 active:scale-[0.98]"
-						disabled={isSubmitting}
-						isLoading={isSubmitting}
-					>
-						{m.create_draft_invoice()}
-					</Button>
-					{#if !clientId}
-						<p class="mt-2 text-center text-xs font-medium text-warning-strong">
-							{m.client_is_required()}
-						</p>
-					{/if}
-				</div>
+				<Button type="submit" class="mt-5 w-full" disabled={isSubmitting} isLoading={isSubmitting}>
+					<Save class="h-4 w-4" aria-hidden="true" />
+					{m.create_draft_invoice()}
+				</Button>
+				{#if !clientId}
+					<p class="mt-2 text-center text-xs text-text-muted">{m.client_is_required()}</p>
+				{/if}
 
-				<!-- Workflow Cues -->
-				<div class="mt-6 rounded-xl border border-border/50 bg-bg p-4">
-					<h4
-						class="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wider text-text-subtle uppercase"
-					>
-						<FileText class="h-3.5 w-3.5" />
-						{m.tips()}
-					</h4>
-					<ul class="list-disc space-y-2 pl-4 text-xs text-text-muted">
-						<li>{m.save_each_line_tip()}</li>
-						<li>{m.contract_lines_tip()}</li>
-						<li>{m.eur_tip()}</li>
-					</ul>
-				</div>
-			</section>
+				<ul
+					class="mt-5 list-disc space-y-1.5 border-t border-border pt-4 pl-4 text-xs text-text-muted"
+				>
+					<li>{m.save_each_line_tip()}</li>
+					<li>{m.contract_lines_tip()}</li>
+					<li>{m.eur_tip()}</li>
+				</ul>
+			</Card>
 		</aside>
 	</div>
 </form>
