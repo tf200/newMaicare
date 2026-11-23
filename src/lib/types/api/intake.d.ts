@@ -128,8 +128,10 @@ export interface GetRegistrationFormResponse extends RegistrationRequest {
 	intake_appointment_date?: string | null;
 	intake_options?: string[] | null;
 	created_at?: string;
-	submitted_at: string;
+	submitted_at: string | null;
+	processed_at?: string | null;
 	updated_at: string;
+	rejection_reason?: string | null;
 }
 
 export interface ProcessRegistrationRequest {

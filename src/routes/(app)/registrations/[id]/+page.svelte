@@ -1,24 +1,12 @@
 <script lang="ts">
 	import {
-		User,
-		Building,
-		ShieldAlert,
-		FileText,
-		Calendar,
-		Phone,
-		Mail,
-		Clock,
-		MapPin,
-		Briefcase,
-		HeartPulse,
-		AlertTriangle,
 		CheckCircle2,
-		Check,
-		Download,
 		ClipboardCheck,
-		Target,
+		Download,
+		FileText,
+		PenLine,
 		Plus,
-		Edit3
+		ShieldAlert
 	} from 'lucide-svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -38,9 +26,11 @@
 	import CreateIntakeWizard from '$lib/components/intake/CreateIntakeWizard.svelte';
 	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Badge, { type BadgeTone } from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
-	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
+	import { getAuthState } from '$lib/state/auth.svelte';
 	import { PERMISSIONS } from '$lib/config/permissions';
 	import RegistrationEditForm from './_components/RegistrationEditForm.svelte';
 	import type { PageData } from './$types';
@@ -52,13 +42,27 @@
 	let intakeRegistration = $state.raw<GetRegistrationFormResponse | null>(null);
 	let editFormRef = $state<ReturnType<typeof RegistrationEditForm>>();
 
+	const auth = getAuthState();
+	const canUpdate = $derived(auth.hasPermission(PERMISSIONS.REGISTRATION_FORM.UPDATE));
+	const canViewIntake = $derived(auth.hasPermission(PERMISSIONS.INTAKE_FORM.VIEW));
+	const canCreateIntake = $derived(auth.hasPermission(PERMISSIONS.INTAKE_FORM.CREATE));
+
 	const breadcrumbs = getBreadcrumbsState();
 	$effect(() => {
-		breadcrumbs.items = [
+		const base = [
 			{ label: m.breadcrumb_home(), href: resolve('/(app)/dashboard') },
-			{ label: m.registrations(), href: resolve('/(app)/registrations') },
-			{ label: m.breadcrumb_registration_detail() }
+			{ label: m.registrations(), href: resolve('/(app)/registrations') }
 		];
+		breadcrumbs.items = [...base, { label: m.breadcrumb_registration_detail() }];
+		data.registrationData.then((result) => {
+			const r = result.registration;
+			if (r) {
+				breadcrumbs.items = [
+					...base,
+					{ label: [r.client_first_name, r.client_last_name].filter(Boolean).join(' ') }
+				];
+			}
+		});
 		return () => {
 			breadcrumbs.items = [];
 		};
@@ -115,95 +119,51 @@
 
 	const resolveLocale = () => (getLocale() === 'nl' ? 'nl-NL' : 'en-GB');
 
-	const formatDate = (dateString: string | undefined) => {
-		if (!dateString) return m.not_available_short();
-		return new Date(dateString).toLocaleDateString(resolveLocale(), {
-			day: '2-digit',
-			month: 'short',
-			year: 'numeric',
-			hour: '2-digit',
-			minute: '2-digit'
-		});
-	};
-
-	const formatOnlyDate = (dateString: string | undefined | null) => {
-		if (!dateString) return m.not_available_short();
-		const date = new Date(dateString);
-		if (isNaN(date.getTime())) return m.not_available_short();
-		return date.toLocaleDateString(resolveLocale(), {
-			day: '2-digit',
+	const formatDay = (value: string | null | undefined) => {
+		if (!value) return '';
+		const parsed = Date.parse(value);
+		if (Number.isNaN(parsed)) return '';
+		return new Intl.DateTimeFormat(resolveLocale(), {
+			day: 'numeric',
 			month: 'short',
 			year: 'numeric'
-		});
+		}).format(parsed);
 	};
 
-	const formatDateTime = (dateString: string | undefined | null) => {
-		if (!dateString) return m.not_available_short();
-		return new Date(dateString).toLocaleString(resolveLocale(), {
-			weekday: 'long',
-			day: '2-digit',
+	const formatMoment = (value: string | null | undefined) => {
+		if (!value) return '';
+		const parsed = Date.parse(value);
+		if (Number.isNaN(parsed)) return '';
+		return new Intl.DateTimeFormat(resolveLocale(), {
+			weekday: 'short',
+			day: 'numeric',
 			month: 'short',
 			year: 'numeric',
 			hour: '2-digit',
 			minute: '2-digit'
-		});
+		}).format(parsed);
 	};
 
-	const formatTime = (dateString: string | undefined | null) => {
-		if (!dateString) return m.not_available_short();
-		return new Date(dateString).toLocaleTimeString(resolveLocale(), {
-			hour: '2-digit',
-			minute: '2-digit'
-		});
+	const ageFrom = (dob: string | null | undefined): number | null => {
+		if (!dob) return null;
+		const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dob);
+		if (!match) return null;
+		const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+		const today = new Intl.DateTimeFormat('en-CA').format(Date.now()).split('-').map(Number);
+		let age = today[0] - year;
+		if (today[1] < month || (today[1] === month && today[2] < day)) age--;
+		return age >= 0 ? age : null;
 	};
 
-	const calculateAge = (dob: string | undefined | null) => {
-		if (!dob) return m.not_available_short();
-		const birthDate = new Date(dob);
-		if (isNaN(birthDate.getTime())) return m.not_available_short();
-		const today = new Date();
-		let age = today.getFullYear() - birthDate.getFullYear();
-		const monthDifference = today.getMonth() - birthDate.getMonth();
-		if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < birthDate.getDate())) {
-			age--;
-		}
-		return age;
-	};
+	const capitalize = (value: string | null | undefined) =>
+		value ? value.charAt(0).toUpperCase() + value.slice(1) : '';
 
-	// Derived logic for styling
-	const riskTone = 'bg-secondary/10 text-secondary border-secondary/20';
+	const joinName = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
-	const statusColors: Record<FormStatus, string> = {
-		pending: 'border border-warning/20 bg-warning/10 text-warning shadow-sm',
-		processed: 'border border-success/20 bg-success/10 text-success',
-		rejected: 'border border-error/20 bg-error/10 text-error'
-	};
-
-	const genderColors: Record<ClientGender, string> = {
-		male: 'border-info/20 bg-info/10 text-info',
-		female: 'border-secondary/20 bg-secondary/10 text-secondary',
-		other: 'border-border bg-bg text-text-muted',
-		unknown: 'border-border bg-bg text-text-subtle'
-	};
-
-	const educationColors: Record<EducationLevel, string> = {
-		primary: 'border-border bg-bg text-text-muted',
-		secondary: 'border-info/20 bg-info/10 text-info',
-		higher: 'border-success/20 bg-success/10 text-success',
-		none: 'border-error/20 bg-error/10 text-error'
-	};
-
-	const careStyles: Record<string, string> = {
-		careProtectedLiving: 'border border-success/20 bg-success/10 text-success',
-		careAssistedIndependentLiving: 'border-info/20 bg-info/10 text-info',
-		careRoomTrainingCenter: 'border-brand/20 bg-brand/10 text-brand',
-		careAmbulatoryGuidance: 'border-warning/20 bg-warning/10 text-warning'
-	};
-
-	const statusLabels: Record<FormStatus, () => string> = {
-		pending: m.pending,
-		processed: m.processed,
-		rejected: m.rejected
+	const statusMeta: Record<FormStatus, { label: () => string; tone: BadgeTone }> = {
+		pending: { label: () => m.registration_waiting_review(), tone: 'warning' },
+		processed: { label: () => m.processed(), tone: 'success' },
+		rejected: { label: () => m.rejected(), tone: 'error' }
 	};
 
 	const genderLabels: Record<ClientGender, () => string> = {
@@ -219,82 +179,143 @@
 		higher: m.education_higher,
 		none: m.education_none
 	};
-	const detailSkeletonCards = Array.from({ length: 6 }, (_, index) => index);
 
 	function getRiskFactors(registration: GetRegistrationFormResponse) {
 		return [
+			{ label: m.aggressive_behavior(), value: registration.risk_aggressive_behavior },
+			{ label: m.suicidal_selfharm(), value: registration.risk_suicidal_selfharm },
+			{ label: m.substance_abuse(), value: registration.risk_substance_abuse },
+			{ label: m.psychiatric_issues(), value: registration.risk_psychiatric_issues },
+			{ label: m.criminal_history(), value: registration.risk_criminal_history },
+			{ label: m.flight_behavior(), value: registration.risk_flight_behavior },
+			{ label: m.weapon_possession(), value: registration.risk_weapon_possession },
+			{ label: m.sexual_behavior(), value: registration.risk_sexual_behavior },
+			{ label: m.day_night_rhythm(), value: registration.risk_day_night_rhythm },
 			{
-				label: m.aggressive_behavior(),
-				key: 'risk_aggressive_behavior',
-				value: registration.risk_aggressive_behavior
-			},
-			{
-				label: m.suicidal_selfharm(),
-				key: 'risk_suicidal_selfharm',
-				value: registration.risk_suicidal_selfharm
-			},
-			{
-				label: m.substance_abuse(),
-				key: 'risk_substance_abuse',
-				value: registration.risk_substance_abuse
-			},
-			{
-				label: m.psychiatric_issues(),
-				key: 'risk_psychiatric_issues',
-				value: registration.risk_psychiatric_issues
-			},
-			{
-				label: m.criminal_history(),
-				key: 'risk_criminal_history',
-				value: registration.risk_criminal_history
-			},
-			{
-				label: m.flight_behavior(),
-				key: 'risk_flight_behavior',
-				value: registration.risk_flight_behavior
-			},
-			{
-				label: m.weapon_possession(),
-				key: 'risk_weapon_possession',
-				value: registration.risk_weapon_possession
-			},
-			{
-				label: m.sexual_behavior(),
-				key: 'risk_sexual_behavior',
-				value: registration.risk_sexual_behavior
-			},
-			{
-				label: m.day_night_rhythm(),
-				key: 'risk_day_night_rhythm',
-				value: registration.risk_day_night_rhythm
+				label:
+					registration.risk_other && registration.risk_other_description
+						? `${m.other()}: ${registration.risk_other_description}`
+						: m.other(),
+				value: registration.risk_other
 			}
 		];
 	}
 
 	function getCareOptions(registration: GetRegistrationFormResponse) {
 		return [
-			{
-				label: m.protected_living(),
-				key: 'careProtectedLiving',
-				active: registration.care_protected_living
-			},
+			{ label: m.protected_living(), active: registration.care_protected_living },
 			{
 				label: m.assisted_independent_living(),
-				key: 'careAssistedIndependentLiving',
 				active: registration.care_assisted_independent_living
 			},
+			{ label: m.room_training_center(), active: registration.care_room_training_center },
+			{ label: m.ambulatory_guidance(), active: registration.care_ambulatory_guidance }
+		]
+			.filter((option) => option.active)
+			.map((option) => option.label);
+	}
+
+	const admissionLabel = (type: string | null | undefined) =>
+		type === 'crisis_admission'
+			? m.crisis_admission()
+			: type === 'regular_placement'
+				? m.regular_placement()
+				: '';
+
+	type Fact = { label: string; value: string; href?: string; sub?: string };
+
+	const clientFacts = (r: GetRegistrationFormResponse): Fact[] => {
+		const age = ageFrom(r.client_date_of_birth);
+		const street = joinName(
+			r.client_street,
+			`${r.client_house_number ?? ''}${r.client_house_number_addition ?? ''}`
+		);
+		const city = joinName(r.client_postal_code, r.client_city);
+		return [
 			{
-				label: m.room_training_center(),
-				key: 'careRoomTrainingCenter',
-				active: registration.care_room_training_center
+				label: m.date_of_birth(),
+				value: formatDay(r.client_date_of_birth),
+				sub: age === null ? undefined : m.age_years({ age: String(age) })
+			},
+			{ label: m.gender(), value: genderLabels[r.client_gender]?.() ?? '' },
+			{ label: m.bsn(), value: r.client_bsn_number ?? '' },
+			{ label: m.nationality(), value: r.client_nationality ?? '' },
+			{ label: m.address(), value: [street, city].filter(Boolean).join(', ') },
+			{
+				label: m.phone(),
+				value: r.client_phone_number ?? '',
+				href: r.client_phone_number ? `tel:${r.client_phone_number}` : undefined
 			},
 			{
-				label: m.ambulatory_guidance(),
-				key: 'careAmbulatoryGuidance',
-				active: registration.care_ambulatory_guidance
+				label: m.email(),
+				value: r.client_email ?? '',
+				href: r.client_email ? `mailto:${r.client_email}` : undefined
 			}
 		];
-	}
+	};
+
+	const schoolWorkFacts = (r: GetRegistrationFormResponse): Fact[] => {
+		const education = r.education;
+		const work = r.work;
+		return [
+			{
+				label: m.registration_education(),
+				value: education?.level ? (educationLabels[education.level]?.() ?? '') : '',
+				sub:
+					[education?.institution, education?.currently_enrolled ? m.registration_enrolled() : null]
+						.filter(Boolean)
+						.join(' · ') || undefined
+			},
+			{
+				label: m.registration_work(),
+				value: work?.currently_employed ? m.registration_employed() : m.registration_not_employed(),
+				sub:
+					[work?.current_position, work?.current_employer].filter(Boolean).join(' · ') || undefined
+			}
+		];
+	};
+
+	const referrerFacts = (r: GetRegistrationFormResponse): Fact[] => [
+		{
+			label: m.name(),
+			value: joinName(r.referrer_first_name, r.referrer_last_name),
+			sub: [r.referrer_job_title, r.referrer_organization].filter(Boolean).join(' · ') || undefined
+		},
+		{
+			label: m.phone(),
+			value: r.referrer_phone_number ?? '',
+			href: r.referrer_phone_number ? `tel:${r.referrer_phone_number}` : undefined
+		},
+		{
+			label: m.email(),
+			value: r.referrer_email ?? '',
+			href: r.referrer_email ? `mailto:${r.referrer_email}` : undefined
+		}
+	];
+
+	type Guardian = { name: string; relationship: string; phone: string; email: string };
+	const guardians = (r: GetRegistrationFormResponse): Guardian[] =>
+		[
+			{
+				name: joinName(r.guardian1_first_name, r.guardian1_last_name),
+				relationship: capitalize(r.guardian1_relationship),
+				phone: r.guardian1_phone_number ?? '',
+				email: r.guardian1_email ?? ''
+			},
+			{
+				name: joinName(r.guardian2_first_name, r.guardian2_last_name),
+				relationship: capitalize(r.guardian2_relationship),
+				phone: r.guardian2_phone_number ?? '',
+				email: r.guardian2_email ?? ''
+			}
+		].filter((g) => g.name || g.phone || g.email);
+
+	const intakeFacts = (r: GetRegistrationFormResponse): Fact[] => [
+		{ label: m.registration_intake_on(), value: formatMoment(r.intake_appointment_date) },
+		{ label: m.location(), value: r.intake_appointment_location ?? '' },
+		{ label: m.admission_type(), value: admissionLabel(r.admission_type) },
+		{ label: m.processed_by(), value: r.processed_by_employee_name ?? '' }
+	];
 
 	type RegistrationDocumentValue = RegistrationDocument | string | null | undefined;
 	type DisplayDocument = {
@@ -482,162 +503,141 @@
 	<title>{m.breadcrumb_registration_detail()} | MaiCare</title>
 </svelte:head>
 
-{#await data.registrationData}
-	<div class="space-y-6">
-		<div class="h-10 rounded-2xl bg-surface ring-1 ring-border"></div>
-		<div class="rounded-3xl border border-border bg-surface p-8 shadow-sm">
-			<div class="flex animate-pulse flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-				<div class="flex items-center gap-4">
-					<div class="h-16 w-16 rounded-2xl bg-bg"></div>
-					<div class="space-y-3">
-						<div class="h-7 w-56 rounded-lg bg-bg"></div>
-						<div class="h-4 w-40 rounded-lg bg-bg"></div>
-					</div>
-				</div>
-				<div class="h-10 w-64 rounded-xl bg-bg"></div>
-			</div>
-		</div>
-		<div class="grid gap-6 lg:grid-cols-3">
-			{#each detailSkeletonCards as index (index)}
-				<div class="h-44 animate-pulse rounded-3xl border border-border bg-surface shadow-sm"></div>
-			{/each}
-		</div>
-	</div>
-{:then registrationResult}
-	{#if registrationResult.loadError || !registrationResult.registration}
-		<InlineErrorBanner
-			title={m.failed()}
-			message={registrationResult.loadError ?? m.failed_load_registration()}
-			actionLabel={m.retry()}
-			onRetry={retryRegistrationDetail}
-		/>
-	{:else}
-		{@const registration = registrationResult.registration}
-		<div class="space-y-6">
-			{#if !isEditing}
-				<div class="flex flex-wrap items-center justify-end gap-2">
-					<PermissionGuard permission={PERMISSIONS.REGISTRATION_FORM.UPDATE}>
-						<Button
-							variant="ghost"
-							onclick={() => editFormRef?.startEditing()}
-							class="h-10 bg-surface shadow-sm ring-1 ring-border"
+{#snippet facts(rows: Fact[])}
+	<dl class="divide-y divide-border/60">
+		{#each rows as row (row.label)}
+			<div class="grid gap-0.5 px-5 py-2.5 text-sm sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4">
+				<dt class="text-text-muted">{row.label}</dt>
+				<dd class="min-w-0 break-words">
+					{#if row.value && row.href}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- mailto/tel links -->
+						<a
+							href={row.href}
+							class="text-brand hover:underline focus-visible:underline focus-visible:outline-none"
+							>{row.value}</a
 						>
-							<Edit3 class="h-4 w-4 text-brand" />
-							{m.edit_registration()}
-						</Button>
-					</PermissionGuard>
-
-					{#if registration.form_status === 'pending'}
-						<PermissionGuard permission={PERMISSIONS.REGISTRATION_FORM.UPDATE}>
-							<button
-								onclick={() => (showProcessForm = true)}
-								class="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-md shadow-brand/20 transition-all hover:bg-brand-hover hover:shadow-lg hover:shadow-brand/30"
-							>
-								{m.process_application()}
-							</button>
-						</PermissionGuard>
-					{:else if registration.intake_form_id}
-						<PermissionGuard permission={PERMISSIONS.INTAKE_FORM.VIEW}>
-							<a
-								href={resolve('/(app)/intakes/[id]', { id: registration.intake_form_id })}
-								class="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-md shadow-brand/20 transition-all hover:bg-brand-hover hover:shadow-lg hover:shadow-brand/30"
-							>
-								<ClipboardCheck class="h-4 w-4" />
-								{m.view_intake()}
-							</a>
-						</PermissionGuard>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{:else if row.value}
+						<span class="text-text">{row.value}</span>
 					{:else}
-						<PermissionGuard permission={PERMISSIONS.INTAKE_FORM.CREATE}>
-							<button
-								onclick={() => startIntake(registration)}
-								class="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-md shadow-brand/20 transition-all hover:bg-brand-hover hover:shadow-lg hover:shadow-brand/30"
-							>
-								<ClipboardCheck class="h-4 w-4" />
-								{m.start_intake()}
-							</button>
-						</PermissionGuard>
+						<span class="text-text-subtle">{m.not_set()}</span>
 					{/if}
-				</div>
-			{/if}
+					{#if row.sub}<p class="text-text-muted">{row.sub}</p>{/if}
+				</dd>
+			</div>
+		{/each}
+	</dl>
+{/snippet}
 
-			<!-- Header Section -->
-			<header
-				class="relative overflow-hidden rounded-3xl border border-border bg-surface shadow-sm"
-			>
-				<!-- Background Accents -->
-				<div
-					class="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-gradient-to-br from-brand/10 to-transparent blur-3xl"
-				></div>
-				<div
-					class="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-gradient-to-tr {registration.risk_count >=
-					3
-						? 'from-rose-500/10'
-						: 'from-emerald-500/10'} to-transparent blur-3xl"
-				></div>
+{#snippet prose(label: string, text: string | null | undefined)}
+	<div>
+		<h3 class="text-sm text-text-muted">{label}</h3>
+		{#if text}
+			<p class="mt-1 text-sm leading-relaxed break-words whitespace-pre-line text-text">{text}</p>
+		{:else}
+			<p class="mt-1 text-sm text-text-subtle">{m.not_set()}</p>
+		{/if}
+	</div>
+{/snippet}
 
-				<div class="relative flex flex-col justify-between gap-8 p-8 lg:flex-row lg:items-center">
-					<div class="space-y-4">
-						<div class="flex items-center gap-4">
-							<div
-								class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-bg to-bg text-2xl font-bold text-text shadow-inner ring-1 ring-black/5 dark:ring-white/10"
-							>
-								{registration.client_first_name[0]}{registration.client_last_name[0]}
-							</div>
-							<div>
-								<div class="flex items-center gap-3">
-									<h1 class="text-3xl font-bold tracking-tight text-text">
-										{registration.client_first_name}
-										{registration.client_last_name}
-									</h1>
-									<span
-										class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide uppercase {statusColors[
-											registration.form_status as FormStatus
-										]}"
-									>
-										{statusLabels[registration.form_status as FormStatus]()}
-									</span>
-								</div>
-								<div class="mt-1 flex items-center gap-3">
-									<p class="text-sm font-medium text-text-subtle">
-										{m.bsn()}: {registration.client_bsn_number}
-									</p>
-									<span
-										class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase {genderColors[
-											registration.client_gender as ClientGender
-										]}"
-									>
-										{genderLabels[registration.client_gender as ClientGender]()}
-									</span>
-								</div>
-							</div>
-						</div>
-					</div>
-
-					<div class="flex flex-wrap gap-4 border-t border-border/40 pt-6 lg:border-t-0 lg:pt-0">
-						<div class="flex flex-col">
-							<span class="text-[10px] font-bold tracking-widest text-text-subtle uppercase"
-								>{m.submitted_label()}</span
-							>
-							<span class="text-sm font-bold text-text"
-								>{formatDate(registration.submitted_at)}</span
-							>
-						</div>
-						<div class="h-8 w-px bg-border lg:block"></div>
-						<div class="flex flex-col">
-							<span class="text-[10px] font-bold tracking-widest text-text-subtle uppercase"
-								>{m.last_updated_label()}</span
-							>
-							<span class="text-sm font-bold text-text">{formatDate(registration.updated_at)}</span>
-						</div>
-					</div>
-				</div>
-			</header>
+<section class="space-y-6 pb-12">
+	{#await data.registrationData}
+		<div class="space-y-2" aria-busy="true">
+			<div class="h-7 w-64 max-w-full animate-pulse rounded bg-border/70"></div>
+			<div class="h-4 w-96 max-w-full animate-pulse rounded bg-border/70"></div>
+		</div>
+		<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+			<div class="h-[480px] animate-pulse rounded-card border border-border bg-surface"></div>
+			<div class="h-[360px] animate-pulse rounded-card border border-border bg-surface"></div>
+		</div>
+	{:then registrationResult}
+		{#if registrationResult.loadError || !registrationResult.registration}
+			<InlineErrorBanner
+				title={m.failed()}
+				message={registrationResult.loadError ?? m.failed_load_registration()}
+				actionLabel={m.retry()}
+				onRetry={retryRegistrationDetail}
+			/>
+		{:else}
+			{@const registration = registrationResult.registration}
+			{@const status = statusMeta[registration.form_status] ?? statusMeta.pending}
+			{@const risks = getRiskFactors(registration)}
+			{@const marked = risks.filter((risk) => risk.value)}
+			{@const unmarked = risks.filter((risk) => !risk.value)}
+			{@const careOptions = getCareOptions(registration)}
+			{@const documents = getRegistrationDocuments(registration)}
+			{@const uploadedCount = documents.filter((doc) => doc.legacyId).length}
+			{@const registered = formatDay(registration.submitted_at || registration.created_at)}
+			{@const referrerName = joinName(
+				registration.referrer_first_name,
+				registration.referrer_last_name
+			)}
 
 			<ProcessRegistrationForm
 				bind:open={showProcessForm}
 				registrationId={registration.id}
 				onProcessed={refreshRegistrationResources}
 			/>
+
+			{#if !isEditing}
+				<header class="flex flex-wrap items-start justify-between gap-3">
+					<div class="min-w-0">
+						<div class="flex flex-wrap items-center gap-2">
+							<h1 class="text-xl font-semibold text-text">
+								{joinName(registration.client_first_name, registration.client_last_name)}
+							</h1>
+							<Badge tone={status.tone} dot>{status.label()}</Badge>
+							{#if marked.length > 0}
+								<Badge tone="error">{m.registration_risk_count({ count: marked.length })}</Badge>
+							{/if}
+						</div>
+						<p class="mt-0.5 text-sm text-text-muted">
+							{[
+								registered ? m.registration_registered_on({ date: registered }) : '',
+								referrerName
+									? m.registration_referred_by({
+											name: [referrerName, registration.referrer_organization]
+												.filter(Boolean)
+												.join(', ')
+										})
+									: ''
+							]
+								.filter(Boolean)
+								.join(' · ')}
+						</p>
+					</div>
+					<div class="flex flex-wrap gap-2">
+						{#if canUpdate}
+							<Button variant="secondary" size="sm" onclick={() => editFormRef?.startEditing()}>
+								<PenLine class="h-4 w-4" aria-hidden="true" />
+								{m.edit_registration()}
+							</Button>
+						{/if}
+						{#if registration.form_status === 'pending'}
+							{#if canUpdate}
+								<Button size="sm" onclick={() => (showProcessForm = true)}>
+									{m.process_application()}
+								</Button>
+							{/if}
+						{:else if registration.intake_form_id}
+							{#if canViewIntake}
+								<a
+									href={resolve('/(app)/intakes/[id]', { id: registration.intake_form_id })}
+									class="inline-flex h-8 items-center justify-center gap-2 rounded-control bg-btn-primary-bg px-3 text-xs font-semibold text-btn-primary-text shadow-sm hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none"
+								>
+									<ClipboardCheck class="h-4 w-4" aria-hidden="true" />
+									{m.view_intake()}
+								</a>
+							{/if}
+						{:else if registration.form_status === 'processed' && canCreateIntake}
+							<Button size="sm" onclick={() => startIntake(registration)}>
+								<ClipboardCheck class="h-4 w-4" aria-hidden="true" />
+								{m.start_intake()}
+							</Button>
+						{/if}
+					</div>
+				</header>
+			{/if}
 
 			{#key registration.id}
 				<RegistrationEditForm
@@ -649,716 +649,253 @@
 			{/key}
 
 			{#if !isEditing}
-				<div class="grid gap-6 xl:grid-cols-[1fr_340px]">
-					<!-- Left Column: Details -->
-					<div class="space-y-6">
+				<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+					<div class="min-w-0 space-y-6">
 						{#if registration.form_status === 'processed'}
-							<!-- Intake Process Details -->
-							<section class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-								<div class="mb-6 flex items-center justify-between gap-4">
-									<div class="flex items-center gap-3">
-										<div
-											class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand"
-										>
-											<Calendar class="h-5 w-5" />
-										</div>
-										<div>
-											<h2 class="text-lg font-bold text-text">{m.intake_process_details()}</h2>
-											<p class="text-xs text-text-subtle">
-												{m.admission_type()}:
-												{registration.admission_type === 'crisis_admission'
-													? m.crisis_admission()
-													: registration.admission_type === 'regular_placement'
-														? m.regular_placement()
-														: m.not_available_short()}
-											</p>
-										</div>
-									</div>
-
+							<Card title={m.registration_intake_card()} padding="none">
+								{#snippet actions()}
 									{#if registration.intake_appointment_date}
-										<div
-											class="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 shadow-sm"
-										>
-											<Check class="-mt-0.5 mr-1 inline h-3.5 w-3.5" />
-											{m.intake_scheduled()}
+										<Badge tone="success" dot>{m.intake_scheduled()}</Badge>
+									{:else}
+										<Badge tone="warning" dot>{m.registration_waiting_date()}</Badge>
+									{/if}
+								{/snippet}
+								{#if registration.intake_appointment_date}
+									{@render facts(intakeFacts(registration))}
+								{:else}
+									{@render facts(intakeFacts(registration).slice(1))}
+									{#if registration.intake_options && registration.intake_options.length > 0}
+										<div class="border-t border-border/60 px-5 py-3">
+											<h3 class="text-sm text-text-muted">{m.proposed_dates()}</h3>
+											<ul class="mt-1 space-y-0.5 text-sm text-text">
+												{#each registration.intake_options as option (option)}
+													<li>{formatMoment(option)}</li>
+												{/each}
+											</ul>
+											<p class="mt-2 text-sm text-text-muted">{m.intake_selection_note()}</p>
+										</div>
+									{/if}
+								{/if}
+							</Card>
+						{:else if registration.form_status === 'rejected' && registration.rejection_reason}
+							<Card title={m.rejected()}>
+								{@render prose(m.registration_rejection_reason(), registration.rejection_reason)}
+							</Card>
+						{/if}
+
+						<Card title={m.registration_application()}>
+							<div class="space-y-5">
+								<div>
+									<h3 class="text-sm text-text-muted">{m.registration_care_asked()}</h3>
+									{#if careOptions.length > 0}
+										<div class="mt-1.5 flex flex-wrap gap-1.5">
+											{#each careOptions as option (option)}<Badge>{option}</Badge>{/each}
 										</div>
 									{:else}
-										<div
-											class="rounded-full border border-amber-400/30 bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-700 shadow-sm"
-										>
-											⏳ {m.waiting_for_selection()}
-										</div>
+										<p class="mt-1 text-sm text-text-subtle">{m.not_set()}</p>
+									{/if}
+								</div>
+								{@render prose(m.registration_reason(), registration.application_reason)}
+								<div>
+									<h3 class="text-sm text-text-muted">{m.registration_goals()}</h3>
+									{#if registration.client_goals && registration.client_goals.length > 0}
+										<ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-text">
+											{#each registration.client_goals as goal, i (i)}<li>{goal}</li>{/each}
+										</ul>
+									{:else}
+										<p class="mt-1 text-sm text-text-subtle">{m.not_set()}</p>
 									{/if}
 								</div>
 
-								<div class="grid gap-6 md:grid-cols-2">
-									<div class="space-y-4">
-										{#if registration.intake_appointment_date}
-											<div>
-												<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
-													>{m.confirmed_date()}</span
-												>
-												<div
-													class="mt-2 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 dark:border-emerald-900/20 dark:bg-emerald-900/10"
-												>
-													<div
-														class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-sm"
-													>
-														<Clock class="h-5 w-5" />
-													</div>
-													<div>
-														<p class="text-sm font-bold text-emerald-900 dark:text-emerald-100">
-															{formatDateTime(registration.intake_appointment_date)}
-														</p>
-														<p class="text-xs text-emerald-700/70 dark:text-emerald-300/70">
-															{formatTime(registration.intake_appointment_date)}
-														</p>
-													</div>
-												</div>
-											</div>
-										{:else if registration.intake_options && registration.intake_options.length > 0}
-											<div>
-												<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
-													>{m.proposed_dates()}</span
-												>
-												<div class="mt-3 space-y-2">
-													{#each registration.intake_options as option (option)}
-														<div
-															class="flex items-center justify-between rounded-xl border border-border/50 bg-bg/50 p-3 text-sm font-medium"
-														>
-															<span>{formatDateTime(option)}</span>
-														</div>
-													{/each}
-												</div>
-												<p class="mt-3 flex items-start gap-2 text-xs text-amber-700">
-													<ShieldAlert class="h-3.5 w-3.5 shrink-0" />
-													{m.intake_selection_note()}
-												</p>
-											</div>
-										{/if}
-									</div>
-
-									<div class="space-y-4">
-										<div>
-											<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
-												>{m.location()}</span
-											>
-											<div class="mt-2 flex items-start gap-3 rounded-2xl bg-bg p-4">
-												<MapPin class="mt-0.5 h-5 w-5 shrink-0 text-text-subtle" />
-												<p class="text-sm font-medium text-text">
-													{registration.intake_appointment_location || m.not_available_short()}
-												</p>
-											</div>
-										</div>
-
-										<div>
-											<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
-												>{m.processed_by()}</span
-											>
-											<div class="mt-2 flex items-center gap-3">
-												<div
-													class="flex h-8 w-8 items-center justify-center rounded-full bg-bg text-xs font-bold text-text-muted"
-												>
-													{registration.processed_by_employee_name?.[0] || m.not_available_short()}
-												</div>
-												<p class="text-sm font-semibold text-text">
-													{registration.processed_by_employee_name || m.not_available_short()}
-												</p>
-											</div>
-										</div>
-									</div>
-								</div>
-							</section>
-						{/if}
-
-						<!-- Risk Assessment Panel -->
-						<section
-							class="relative overflow-hidden rounded-3xl border border-border bg-surface p-6 shadow-sm"
-						>
-							{#if registration.risk_count >= 3}
 								<div
-									class="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-rose-500 to-secondary opacity-50"
-								></div>
-							{/if}
-
-							<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-								<div class="flex items-center gap-3">
-									<div
-										class="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary/10 text-secondary"
-									>
-										<ShieldAlert class="h-5 w-5" />
-									</div>
-									<div>
-										<h2 class="text-lg font-bold text-text">{m.risk_assessment()}</h2>
-										<p class="text-xs text-text-subtle">{m.risk_assessment_description()}</p>
-									</div>
-								</div>
-								<div class="rounded-full border px-3 py-1 text-xs font-bold shadow-sm {riskTone}">
-									{registration.risk_count}
-									{m.detected()}
-								</div>
-							</div>
-
-							<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
-								{#each getRiskFactors(registration) as factor (factor.key)}
-									<div
-										class="group flex items-center justify-between rounded-xl border p-3.5 text-sm font-medium transition-all duration-200 {factor.value
-											? 'border-rose-200 bg-rose-50/50 text-rose-900 shadow-sm dark:border-rose-900/30 dark:bg-rose-900/10 dark:text-rose-100'
-											: 'border-border/50 bg-bg/50 text-text-muted hover:bg-surface hover:shadow-sm'}"
-									>
-										<span class="truncate pr-2">{factor.label}</span>
-										{#if factor.value}
-											<AlertTriangle class="h-4 w-4 shrink-0 text-rose-500" />
-										{:else}
-											<CheckCircle2
-												class="h-4 w-4 shrink-0 text-text-subtle transition-colors group-hover:text-emerald-500"
-											/>
-										{/if}
-									</div>
-								{/each}
-							</div>
-						</section>
-
-						<!-- Motivation & Goals -->
-						<section class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-							<div class="mb-6 flex items-center gap-3">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand"
+									class="rounded-lg border p-3 {marked.length > 0
+										? 'border-warning/30 bg-warning/5'
+										: 'border-border bg-bg/40'}"
 								>
-									<Target class="h-5 w-5" />
-								</div>
-								<div>
-									<h2 class="text-lg font-bold text-text">{m.motivation_goals()}</h2>
-									<p class="text-xs text-text-subtle">{m.motivation_goals_description()}</p>
-								</div>
-							</div>
-
-							<div class="grid gap-8 md:grid-cols-2">
-								{#if registration.client_goals && registration.client_goals.length > 0}
-									<div>
-										<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
-											>{m.client_goals()}</span
-										>
-										<ul class="mt-2 list-inside list-disc space-y-1 text-sm text-text-muted">
-											{#each registration.client_goals as goal (goal)}
-												<li>{goal}</li>
-											{/each}
-										</ul>
-									</div>
-								{/if}
-
-								{#if registration.application_reason}
-									<div>
-										<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
-											>{m.reason_for_application()}</span
-										>
-										<p class="mt-2 text-sm leading-relaxed text-text-muted">
-											{registration.application_reason}
-										</p>
-									</div>
-								{/if}
-							</div>
-						</section>
-
-						<!-- Care & Application -->
-						<section class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-							<div class="mb-6 flex items-center gap-3">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand"
-								>
-									<HeartPulse class="h-5 w-5" />
-								</div>
-								<div>
-									<h2 class="text-lg font-bold text-text">{m.care_application()}</h2>
-									<p class="text-xs text-text-subtle">{m.admission_details()}</p>
-								</div>
-							</div>
-
-							<div class="grid gap-8 md:grid-cols-2">
-								<div class="space-y-6">
-									<div>
-										<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
-											>{m.selected_care_options()}</span
-										>
-										<div class="mt-3 flex flex-wrap gap-2">
-											{#each getCareOptions(registration).filter((o) => o.active) as option (option.key)}
-												<span
-													class="inline-flex rounded-lg border px-2.5 py-1.5 text-xs font-semibold shadow-sm {careStyles[
-														option.key
-													] ?? 'border-border bg-bg text-text'}"
-												>
-													{option.label}
-												</span>
+									<p
+										class="flex items-center gap-1.5 text-sm font-medium {marked.length > 0
+											? 'text-warning-strong'
+											: 'text-text'}"
+									>
+										<ShieldAlert class="h-4 w-4" aria-hidden="true" />
+										{marked.length > 0
+											? m.registration_risks_marked({
+													count: marked.length,
+													total: risks.length
+												})
+											: m.registration_no_risks()}
+									</p>
+									{#if marked.length > 0}
+										<div class="mt-2 flex flex-wrap gap-1.5">
+											{#each marked as risk (risk.label)}
+												<Badge tone="error" dot>{risk.label}</Badge>
 											{/each}
 										</div>
-									</div>
-								</div>
-
-								<div>
-									<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
-										>{m.risks_notes()}</span
-									>
-									<p class="mt-3 text-sm leading-relaxed text-text-muted">
-										{registration.risk_additional_notes || m.no_additional_risk_notes()}
+										{#if unmarked.length > 0}
+											<p class="mt-2 text-sm text-text-muted">
+												{m.registration_not_marked({
+													list: unmarked.map((risk) => risk.label.toLowerCase()).join(', ')
+												})}
+											</p>
+										{/if}
+									{/if}
+									<p class="mt-2 text-sm text-text-muted">
+										{registration.risk_additional_notes || m.registration_no_risk_notes()}
 									</p>
 								</div>
 							</div>
+						</Card>
 
-							{#if registration.risk_other}
-								<div class="mt-6 border-t border-border/50 pt-6">
-									<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
-										>{m.other_risk_description()}</span
-									>
-									<div
-										class="mt-3 rounded-2xl bg-bg p-4 text-sm leading-relaxed text-text-muted italic"
-									>
-										"{registration.risk_other_description}"
-									</div>
-								</div>
-							{/if}
-						</section>
-
-						<!-- Documents -->
-						<section class="space-y-6">
-							{#each [getRegistrationDocuments(registration)] as documents (documents)}
-								{@const uploadedCount = documents.filter((document) => document.legacyId).length}
-								<div class="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
-									<div class="border-b border-border bg-bg/50 p-5">
-										<div class="flex items-start justify-between gap-4">
-											<div class="flex items-center gap-3">
-												<div
-													class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand"
-												>
-													<FileText class="h-5 w-5" />
-												</div>
-												<div>
-													<h3 class="font-semibold tracking-tight text-text">{m.documents()}</h3>
-													<p class="mt-0.5 text-xs text-text-muted">
-														{m.documents_uploaded_count({
-															uploaded: uploadedCount,
-															total: documents.length
-														})}
-													</p>
-												</div>
+						<Card
+							title={m.documents()}
+							count={m.registration_documents_count({
+								count: uploadedCount,
+								total: documents.length
+							})}
+							padding="none"
+						>
+							<ul class="divide-y divide-border/60">
+								{#each documents as document (document.key)}
+									{@const isUploadingDocument = uploadingDocumentKey === document.key}
+									{@const uploadError = documentUploadErrors[document.key]}
+									<li class="px-5 py-2.5">
+										{#key documentInputResetKeys[document.key] ?? 0}
+											<input
+												id={`registration-document-${document.key}`}
+												type="file"
+												accept={registrationDocumentAccept}
+												class="hidden"
+												disabled={uploadingDocumentKey !== null}
+												onchange={(event) =>
+													handleRegistrationDocumentSelect(registration.id, document, event)}
+											/>
+										{/key}
+										<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+											<div class="flex min-w-0 items-center gap-2 text-sm">
+												{#if document.legacyId}
+													<CheckCircle2 class="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+												{:else}
+													<FileText class="h-4 w-4 shrink-0 text-text-subtle" aria-hidden="true" />
+												{/if}
+												<span class="text-text">{document.label}</span>
 											</div>
-											<span
-												class="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-bold text-brand tabular-nums"
-											>
-												{uploadedCount}/{documents.length}
-											</span>
-										</div>
-										<div class="mt-4 h-1.5 overflow-hidden rounded-full bg-border/60">
-											<div
-												class="h-full rounded-full bg-brand transition-[width] duration-500"
-												style:width={`${(uploadedCount / documents.length) * 100}%`}
-											></div>
-										</div>
-									</div>
-
-									<div class="grid gap-2 p-3 md:grid-cols-2">
-										{#each documents as document (document.key)}
-											{@const isUploadingDocument = uploadingDocumentKey === document.key}
-											{@const uploadError = documentUploadErrors[document.key]}
-											<div
-												class="relative flex min-h-20 items-center gap-3 overflow-hidden rounded-2xl border p-3.5 {document.legacyId
-													? 'border-success/20 bg-success/5'
-													: 'border-dashed border-border bg-bg/40'}"
-											>
-												{#key documentInputResetKeys[document.key] ?? 0}
-													<input
-														id={`registration-document-${document.key}`}
-														type="file"
-														accept={registrationDocumentAccept}
-														class="hidden"
-														disabled={uploadingDocumentKey !== null}
-														onchange={(event) =>
-															handleRegistrationDocumentSelect(registration.id, document, event)}
-													/>
-												{/key}
-												<div
-													class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl {document.legacyId
-														? 'bg-success/10 text-success'
-														: 'bg-surface text-text-subtle ring-1 ring-border'}"
-												>
-													{#if isUploadingDocument}
-														<span
-															class="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent"
-														></span>
-													{:else if document.legacyId}
-														<CheckCircle2 class="h-5 w-5" />
-													{:else}
-														<FileText class="h-5 w-5" />
-													{/if}
-												</div>
-
-												<div class="min-w-0 flex-1">
-													<div class="flex items-center justify-between gap-2">
-														<p class="truncate text-sm font-semibold text-text">{document.label}</p>
-														<span
-															class="shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase {document.legacyId
-																? 'bg-success/10 text-success'
-																: 'bg-border/60 text-text-subtle'}"
-														>
-															{document.legacyId ? m.uploaded() : m.not_uploaded()}
-														</span>
-													</div>
-													{#if document.document}
-														<p
-															class="mt-1 truncate text-xs text-text-muted"
-															title={document.document.name}
-														>
-															{document.document.name}
-															<span class="px-1 text-text-subtle">·</span>
-															{formatFileSize(document.document.size)}
-														</p>
-													{:else if document.legacyId}
-														<p class="mt-1 text-xs text-text-muted">{m.uploaded_file()}</p>
-													{:else}
-														<p class="mt-1 text-xs text-text-subtle">{m.document_not_provided()}</p>
-													{/if}
-													{#if isUploadingDocument}
-														<p class="mt-1 text-xs font-medium text-brand">
-															{m.document_uploading()}
-															{documentUploadProgress[document.key] ?? 0}%
-														</p>
-													{:else if uploadError}
-														<p class="mt-1 text-xs font-medium text-error">{uploadError}</p>
-													{/if}
-												</div>
-												<div class="flex shrink-0 items-center gap-2">
-													<PermissionGuard permission={PERMISSIONS.REGISTRATION_FORM.UPDATE}>
-														<button
-															type="button"
-															onclick={() => openRegistrationDocumentPicker(document.key)}
-															disabled={uploadingDocumentKey !== null}
-															class="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-surface px-3 text-xs font-bold text-text-subtle shadow-sm ring-1 ring-border transition-all hover:bg-brand hover:text-white hover:ring-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none disabled:cursor-wait disabled:opacity-60 disabled:hover:bg-surface disabled:hover:text-text-subtle disabled:hover:ring-border"
-															title={document.legacyId ? m.replace_document() : m.upload_document()}
-															aria-label={document.legacyId
-																? m.replace_document()
-																: m.upload_document()}
-														>
-															<Plus class="h-4 w-4" />
-															<span class="hidden sm:inline">
-																{document.legacyId ? m.replace_document() : m.upload_document()}
-															</span>
-														</button>
-													</PermissionGuard>
-
-													{#if document.legacyId}
-														<button
-															type="button"
-															onclick={() =>
-																document.legacyId && downloadDocument(document.legacyId)}
-															disabled={downloadingDocumentId !== null || isUploadingDocument}
-															class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-text-subtle shadow-sm ring-1 ring-border transition-all hover:bg-brand hover:text-white hover:ring-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-none disabled:cursor-wait disabled:opacity-60"
-															title={m.download_file()}
-															aria-label={m.download_file()}
-														>
-															{#if downloadingDocumentId === document.legacyId}
-																<span
-																	class="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-																></span>
-															{:else}
-																<Download class="h-4 w-4" />
-															{/if}
-														</button>
-													{/if}
-												</div>
-
+											<div class="flex min-w-0 items-center gap-2">
 												{#if isUploadingDocument}
-													<div class="absolute inset-x-0 bottom-0 h-1 bg-border/60">
-														<div
-															class="h-full bg-brand transition-all duration-300"
-															style:width={`${documentUploadProgress[document.key] ?? 0}%`}
-														></div>
-													</div>
+													<span class="text-sm text-brand">
+														{m.document_uploading()}
+														{documentUploadProgress[document.key] ?? 0}%
+													</span>
+												{:else if document.document}
+													<span
+														class="max-w-[14rem] truncate text-sm text-text-muted"
+														title={document.document.name}
+														>{document.document.name} · {formatFileSize(
+															document.document.size
+														)}</span
+													>
+												{:else if document.legacyId}
+													<span class="text-sm text-text-muted">{m.uploaded_file()}</span>
+												{:else}
+													<span class="text-sm text-text-subtle">{m.not_uploaded()}</span>
+												{/if}
+												{#if document.legacyId}
+													<Button
+														variant="ghost"
+														size="sm"
+														onclick={() => document.legacyId && downloadDocument(document.legacyId)}
+														disabled={downloadingDocumentId !== null || isUploadingDocument}
+														isLoading={downloadingDocumentId === document.legacyId}
+														aria-label={`${m.download_file()}: ${document.label}`}
+													>
+														<Download class="h-4 w-4" aria-hidden="true" />
+													</Button>
+												{/if}
+												{#if canUpdate}
+													<Button
+														variant="ghost"
+														size="sm"
+														onclick={() => openRegistrationDocumentPicker(document.key)}
+														disabled={uploadingDocumentKey !== null}
+														aria-label={`${document.legacyId ? m.replace_document() : m.upload_document()}: ${document.label}`}
+													>
+														{#if document.legacyId}
+															{m.replace_document()}
+														{:else}
+															<Plus class="h-4 w-4" aria-hidden="true" />
+															{m.upload_document()}
+														{/if}
+													</Button>
 												{/if}
 											</div>
-										{/each}
-									</div>
-								</div>
-							{/each}
-						</section>
+										</div>
+										{#if isUploadingDocument}
+											<div class="mt-1.5 h-1 overflow-hidden rounded-full bg-border/60">
+												<div
+													class="h-full bg-brand transition-all duration-300"
+													style:width={`${documentUploadProgress[document.key] ?? 0}%`}
+												></div>
+											</div>
+										{:else if uploadError}
+											<p class="mt-1 text-sm text-error-strong">{uploadError}</p>
+										{/if}
+									</li>
+								{/each}
+							</ul>
+						</Card>
 					</div>
 
-					<!-- Right Column: Sidebar (1/3 width on XL) -->
 					<div class="space-y-6">
-						<!-- Education & Work Summary -->
-						<div class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-							<div class="mb-5 flex items-center gap-3">
-								<div
-									class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand"
-								>
-									<Briefcase class="h-4 w-4" />
-								</div>
-								<div class="min-w-0">
-									<h3 class="truncate text-base font-semibold tracking-tight text-text">
-										{m.work_education()}
-									</h3>
-									<p class="text-xs text-text-muted">{m.education_work_summary()}</p>
-								</div>
-							</div>
-
-							<div class="divide-y divide-border/60 border-t border-border/60">
-								<div class="flex items-center justify-between gap-3 py-3.5">
-									<span class="text-xs font-medium text-text-muted">{m.education_level()}</span>
-									<span
-										class="inline-flex items-center rounded-lg border px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase {registration
-											.education?.level
-											? educationColors[registration.education.level as EducationLevel]
-											: 'bg-bg text-text-muted'}"
-									>
-										{registration.education?.level
-											? educationLabels[registration.education.level]()
-											: m.not_specified()}
-									</span>
-								</div>
-								<div class="py-3.5">
-									<span class="text-xs font-medium text-text-muted">{m.institution_name()}</span>
-									<p class="mt-1 truncate text-sm font-semibold text-text">
-										{registration.education?.institution || m.not_specified()}
-									</p>
-								</div>
-								<div class="py-3.5">
-									<div class="flex items-center justify-between gap-3">
-										<span class="text-xs font-medium text-text-muted">{m.currently_employed()}</span
-										>
-										<span
-											class="h-2 w-2 shrink-0 rounded-full {registration.work?.currently_employed
-												? 'bg-success'
-												: 'bg-text-subtle'}"
-										></span>
-									</div>
-									<p class="mt-1 truncate text-sm font-semibold text-text">
-										{registration.work?.current_employer ||
-											(registration.work?.currently_employed ? m.yes() : m.no())}
-									</p>
-								</div>
-							</div>
-						</div>
-
-						<!-- Client Details Card -->
-						<div class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-							<div class="mb-5 flex items-center justify-between">
-								<h3 class="flex items-center gap-2 text-lg font-bold text-text">
-									<User class="h-5 w-5 text-text-subtle" />
-									{m.client_details()}
-								</h3>
-							</div>
-
-							<div class="space-y-6">
-								<div class="space-y-4 rounded-2xl bg-bg p-4">
-									<div class="flex items-start gap-3 text-sm">
-										<MapPin class="mt-0.5 h-4 w-4 shrink-0 text-text-subtle" />
-										<span class="font-medium text-text">
-											{registration.client_street}
-											{registration.client_house_number}{registration.client_house_number_addition ||
-												''}, {registration.client_postal_code},
-											{registration.client_city}
-										</span>
-									</div>
-									<div class="flex items-center gap-3 text-sm">
-										<Phone class="h-4 w-4 shrink-0 text-text-subtle" />
-										<a
-											href="tel:{registration.client_phone_number}"
-											class="text-text hover:text-brand hover:underline"
-											>{registration.client_phone_number}</a
-										>
-									</div>
-									<div class="flex items-center gap-3 text-sm">
-										<Mail class="h-4 w-4 shrink-0 text-text-subtle" />
-										<a
-											href="mailto:{registration.client_email}"
-											class="text-text hover:text-brand hover:underline"
-											>{registration.client_email}</a
-										>
-									</div>
-								</div>
-
-								<div>
-									<span class="text-xs font-bold tracking-wider text-text-subtle uppercase"
-										>{m.personal_info()}</span
-									>
-									<div class="mt-3 space-y-3 text-sm">
-										<div class="flex justify-between">
-											<span class="text-text-muted">{m.date_of_birth()}</span>
-											<span class="font-medium text-text"
-												>{formatOnlyDate(registration.client_date_of_birth)}</span
-											>
-										</div>
-										<div class="flex justify-between">
-											<span class="text-text-muted">{m.age()}</span>
-											<span class="font-medium text-text"
-												>{calculateAge(registration.client_date_of_birth)} {m.years()}</span
-											>
-										</div>
-										<div class="flex justify-between">
-											<span class="text-text-muted">{m.gender()}</span>
-											<span class="font-medium text-text"
-												>{genderLabels[registration.client_gender as ClientGender]()}</span
-											>
-										</div>
-										<div class="flex justify-between">
-											<span class="text-text-muted">{m.bsn()}</span>
-											<span class="font-medium text-text">{registration.client_bsn_number}</span>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-
-						<!-- Referrer Details -->
-						<div class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-							<h3 class="mb-4 flex items-center gap-2 text-base font-bold text-text">
-								<Building class="h-4 w-4 text-text-subtle" />
-								{m.referrer()}
-							</h3>
-							<div class="mb-4 flex items-center gap-3">
-								<div
-									class="flex h-10 w-10 items-center justify-center rounded-full bg-brand/10 font-bold text-brand"
-								>
-									{registration.referrer_first_name[0]}
-								</div>
-								<div>
-									<div class="font-bold text-text">
-										{registration.referrer_first_name}
-										{registration.referrer_last_name}
-									</div>
-									<div class="text-xs text-text-muted">{registration.referrer_organization}</div>
-								</div>
-							</div>
-							<div class="space-y-2 border-t border-border/50 pt-3 text-sm">
-								{#if registration.referrer_job_title}
-									<div class="flex items-center gap-2 text-text-muted">
-										<Briefcase class="h-3.5 w-3.5" />
-										{m.job_title()}: {registration.referrer_job_title}
-									</div>
-								{/if}
-								{#if registration.referrer_email}
-									<a
-										href="mailto:{registration.referrer_email}"
-										class="flex items-center gap-2 text-text-muted transition-colors hover:text-brand"
-									>
-										<Mail class="h-3.5 w-3.5" />
-										{registration.referrer_email}
-									</a>
-								{/if}
-								{#if registration.referrer_phone_number}
-									<a
-										href="tel:{registration.referrer_phone_number}"
-										class="flex items-center gap-2 text-text-muted transition-colors hover:text-brand"
-									>
-										<Phone class="h-3.5 w-3.5" />
-										{registration.referrer_phone_number}
-									</a>
-								{/if}
-							</div>
-						</div>
-
-						<!-- Guardian Details -->
-						<div class="rounded-3xl border border-border bg-surface p-6 shadow-sm">
-							<h3 class="mb-4 flex items-center gap-2 text-base font-bold text-text">
-								<User class="h-4 w-4 text-text-subtle" />
-								{m.guardian()}
-							</h3>
-							{#if registration.guardian1_first_name || registration.guardian1_last_name || registration.guardian1_phone_number || registration.guardian1_email || registration.guardian2_first_name || registration.guardian2_last_name || registration.guardian2_phone_number || registration.guardian2_email}
-								{#if registration.guardian1_first_name || registration.guardian1_last_name || registration.guardian1_phone_number || registration.guardian1_email}
-									<div class="space-y-3 text-sm">
-										<div class="flex items-center justify-between">
-											<div class="font-medium text-text">
-												{[registration.guardian1_first_name, registration.guardian1_last_name]
-													.filter(Boolean)
-													.join(' ') || m.guardian()}
-											</div>
-											{#if registration.guardian1_relationship}
-												<span
-													class="rounded-full border border-border/50 bg-bg px-2 py-0.5 text-[10px] font-bold tracking-wide text-text-muted uppercase"
+						<Card title={m.client()} padding="none">{@render facts(clientFacts(registration))}</Card
+						>
+						<Card title={m.registration_school_work()} padding="none">
+							{@render facts(schoolWorkFacts(registration))}
+						</Card>
+						<Card title={m.referrer()} padding="none">
+							{@render facts(referrerFacts(registration))}
+						</Card>
+						<Card title={m.registration_guardians()} padding="none">
+							{@const people = guardians(registration)}
+							{#if people.length > 0}
+								<ul class="divide-y divide-border/60">
+									{#each people as guardian, i (i)}
+										<li class="px-5 py-2.5 text-sm">
+											<p class="text-text">
+												{guardian.name || m.guardian()}
+												{#if guardian.relationship}
+													<span class="text-text-muted">· {guardian.relationship}</span>
+												{/if}
+											</p>
+											<!-- eslint-disable svelte/no-navigation-without-resolve -- mailto/tel links -->
+											{#if guardian.phone}
+												<a href="tel:{guardian.phone}" class="block text-brand hover:underline"
+													>{guardian.phone}</a
 												>
-													{registration.guardian1_relationship}
-												</span>
 											{/if}
-										</div>
-										{#if registration.guardian1_phone_number || registration.guardian1_email}
-											<div class="space-y-2 border-t border-border/50 pt-2 text-text-muted">
-												{#if registration.guardian1_phone_number}
-													<a
-														href="tel:{registration.guardian1_phone_number}"
-														class="flex items-center gap-2 transition-colors hover:text-brand"
-														><Phone class="h-3.5 w-3.5" /> {registration.guardian1_phone_number}</a
-													>
-												{/if}
-												{#if registration.guardian1_email}
-													<a
-														href="mailto:{registration.guardian1_email}"
-														class="flex items-center gap-2 transition-colors hover:text-brand"
-														><Mail class="h-3.5 w-3.5" /> {registration.guardian1_email}</a
-													>
-												{/if}
-											</div>
-										{/if}
-									</div>
-								{/if}
-
-								{#if registration.guardian2_first_name || registration.guardian2_last_name || registration.guardian2_phone_number || registration.guardian2_email}
-									<div
-										class="{registration.guardian1_first_name ||
-										registration.guardian1_last_name ||
-										registration.guardian1_phone_number ||
-										registration.guardian1_email
-											? 'mt-4 border-t border-border/50 pt-4'
-											: ''} space-y-3 text-sm"
-									>
-										<div class="flex items-center justify-between">
-											<div class="font-medium text-text">
-												{[registration.guardian2_first_name, registration.guardian2_last_name]
-													.filter(Boolean)
-													.join(' ') || m.guardian()}
-											</div>
-											{#if registration.guardian2_relationship}
-												<span
-													class="rounded-full border border-border/50 bg-bg px-2 py-0.5 text-[10px] font-bold tracking-wide text-text-muted uppercase"
+											{#if guardian.email}
+												<a
+													href="mailto:{guardian.email}"
+													class="block break-all text-brand hover:underline">{guardian.email}</a
 												>
-													{registration.guardian2_relationship}
-												</span>
 											{/if}
-										</div>
-										{#if registration.guardian2_phone_number || registration.guardian2_email}
-											<div class="space-y-2 border-t border-border/50 pt-2 text-text-muted">
-												{#if registration.guardian2_phone_number}
-													<a
-														href="tel:{registration.guardian2_phone_number}"
-														class="flex items-center gap-2 transition-colors hover:text-brand"
-														><Phone class="h-3.5 w-3.5" /> {registration.guardian2_phone_number}</a
-													>
-												{/if}
-												{#if registration.guardian2_email}
-													<a
-														href="mailto:{registration.guardian2_email}"
-														class="flex items-center gap-2 transition-colors hover:text-brand"
-														><Mail class="h-3.5 w-3.5" /> {registration.guardian2_email}</a
-													>
-												{/if}
-											</div>
-										{/if}
-									</div>
-								{/if}
+											<!-- eslint-enable svelte/no-navigation-without-resolve -->
+										</li>
+									{/each}
+								</ul>
 							{:else}
-								<p class="text-sm text-text-muted">{m.no_info_added()}</p>
+								<p class="px-5 py-3 text-sm text-text-subtle">{m.no_info_added()}</p>
 							{/if}
-						</div>
+						</Card>
 					</div>
 				</div>
 			{/if}
-		</div>
-	{/if}
-{/await}
+		{/if}
+	{/await}
+</section>
 
-{#if intakeRegistration}
-	<PermissionGuard permission={PERMISSIONS.INTAKE_FORM.CREATE}>
-		<CreateIntakeWizard
-			bind:open={showIntakeWizard}
-			registration={intakeRegistration}
-			onCreated={refreshAfterIntakeCreated}
-		/>
-	</PermissionGuard>
+{#if intakeRegistration && canCreateIntake}
+	<CreateIntakeWizard
+		bind:open={showIntakeWizard}
+		registration={intakeRegistration}
+		onCreated={refreshAfterIntakeCreated}
+	/>
 {/if}
