@@ -1,18 +1,10 @@
 <script lang="ts">
+	/* eslint-disable svelte/prefer-svelte-reactivity -- Dates and Maps here are local to pure helpers and $derived blocks, never mutated reactively. */
 	import type { PageData } from './$types';
-	import {
-		CalendarDays,
-		Clock,
-		Moon,
-		ChevronLeft,
-		ChevronRight,
-		Loader2,
-		Plus,
-		Sparkles,
-		X
-	} from 'lucide-svelte';
-	import Tooltip from '$lib/components/ui/Tooltip.svelte';
+	import { ChevronLeft, ChevronRight, Moon, Plus, Sparkles, X } from 'lucide-svelte';
+	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import Modal from '$lib/components/ui/Modal.svelte';
 	import Combobox from '$lib/components/ui/Combobox.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import AssignEmployeesSheet from '$lib/components/schedules/AssignEmployeesSheet.svelte';
@@ -20,6 +12,8 @@
 	import { listEmployees, type EmployeeListItem } from '$lib/api/employees';
 	import { getLocationSchedules, listLocations } from '$lib/api/locations';
 	import { createSchedules, deleteSchedule } from '$lib/api/schedules';
+	import { PERMISSIONS } from '$lib/config/permissions';
+	import { getAuthState } from '$lib/state/auth.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getToastState } from '$lib/state/toast.svelte';
@@ -45,14 +39,27 @@
 		startTime: string;
 		endTime: string;
 		isCrossMidnight: boolean;
+		/** Passed to the assign sheet: "<dot> text-white <border>". */
 		colorClass: string;
+		dotClass: string;
+		borderClass: string;
 	}
 
 	interface ScheduledShift {
 		id: string;
-		templateId: string;
+		/** Location shift template, or null for a custom time that matches no template. */
+		templateId: string | null;
 		date: string;
+		startTime: string;
+		endTime: string;
 		employees: Employee[];
+	}
+
+	interface RemoveTarget {
+		scheduleId: string;
+		name: string;
+		shiftName: string;
+		date: string;
 	}
 
 	interface DateRange {
@@ -62,16 +69,16 @@
 
 	let { data }: { data: PageData } = $props();
 	const toast = getToastState();
+	const auth = getAuthState();
+	const canCreate = $derived(auth.hasPermission(PERMISSIONS.SCHEDULE.CREATE));
+	const canDelete = $derived(auth.hasPermission(PERMISSIONS.SCHEDULE.DELETE));
 
-	const TEMPLATE_COLORS = [
-		'bg-emerald-500 text-white dark:bg-emerald-700',
-		'bg-amber-500 text-white dark:bg-amber-700',
-		'bg-brand text-white',
-		'bg-sky-500 text-white dark:bg-sky-700',
-		'bg-rose-500 text-white dark:bg-rose-700',
-		'bg-secondary text-white dark:bg-secondary',
-		'bg-violet-500 text-white dark:bg-violet-700',
-		'bg-cyan-500 text-white dark:bg-cyan-700'
+	// One calm tone per shift slot (a location has at most four shifts).
+	const SHIFT_TONES = [
+		{ dot: 'bg-info', border: 'border-info' },
+		{ dot: 'bg-warning', border: 'border-warning' },
+		{ dot: 'bg-brand', border: 'border-brand' },
+		{ dot: 'bg-success', border: 'border-success' }
 	] as const;
 
 	let searchedLocationsById = $state<Record<string, OrganizationLocation>>({});
@@ -89,10 +96,14 @@
 		return merged;
 	});
 	let selectedLocationId = $state('');
-	let selectedLocationDisplay = $state('');
+	// Writable: the location picker sets it while typing; it follows the selected location.
+	let selectedLocationDisplay = $derived(locationsById[selectedLocationId]?.name ?? '');
 	let viewMode = $state<'weekly' | 'monthly'>('weekly');
 	let weekOffset = $state(0);
 	let monthOffset = $state(0);
+	let removeTarget = $state<RemoveTarget | null>(null);
+	let removeOpen = $state(false);
+	let removeError = $state<string | null>(null);
 	const weekdaysShort = [
 		m.weekday_mon_short(),
 		m.weekday_tue_short(),
@@ -119,8 +130,12 @@
 	let assignSheetOpen = $state(false);
 	let assignSheetDate = $state('');
 	let assignSheetTemplateId = $state<string | null>(null);
+	let assignSheetCustom = $state(false);
 	let deletingScheduleIds = $state<string[]>([]);
 	let autoGenerateModalOpen = $state(false);
+	let removing = $derived(
+		removeTarget !== null && deletingScheduleIds.includes(removeTarget.scheduleId)
+	);
 
 	const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 	const SHIFT_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -132,9 +147,10 @@
 
 	let availableEmployees = $derived(locationEmployees);
 
-	function openAssignSheet(date: string, templateId: string | null = null) {
+	function openAssignSheet(date: string, templateId: string | null = null, custom = false) {
 		assignSheetDate = date;
 		assignSheetTemplateId = templateId;
+		assignSheetCustom = custom;
 		employeeSearchQuery = '';
 		assignSheetOpen = true;
 	}
@@ -255,34 +271,34 @@
 		retrySchedulesFetch();
 	}
 
-	async function handleUnassignEmployee(scheduleId: string) {
-		if (!scheduleId || !isUuid(scheduleId)) {
-			const message = 'Unable to unassign this employee because the assignment id is invalid.';
-			toast.warning(message);
-			schedulesError = message;
+	function askRemove(employee: Employee, shiftName: string, date: string) {
+		if (!employee.scheduleId) return;
+		removeError = null;
+		removeTarget = { scheduleId: employee.scheduleId, name: employee.name, shiftName, date };
+		removeOpen = true;
+	}
+
+	async function confirmRemove() {
+		const target = removeTarget;
+		if (!target || deletingScheduleIds.includes(target.scheduleId)) return;
+		if (!isUuid(target.scheduleId)) {
+			removeError = m.schedules_remove_error();
 			return;
 		}
 
-		if (deletingScheduleIds.includes(scheduleId)) {
-			return;
-		}
-
-		deletingScheduleIds = [...deletingScheduleIds, scheduleId];
+		deletingScheduleIds = [...deletingScheduleIds, target.scheduleId];
+		removeError = null;
 
 		try {
-			await deleteSchedule(scheduleId);
-			toast.success('Employee unassigned successfully.');
-			schedulesError = null;
+			await deleteSchedule(target.scheduleId);
+			toast.success(m.schedules_removed({ name: target.name }));
+			removeOpen = false;
 			retrySchedulesFetch();
 		} catch (error) {
-			const message =
-				error instanceof Error && error.message
-					? error.message
-					: 'Unable to unassign employee right now. Please try again.';
-			toast.error(message);
-			schedulesError = message;
+			removeError =
+				error instanceof Error && error.message ? error.message : m.schedules_remove_error();
 		} finally {
-			deletingScheduleIds = deletingScheduleIds.filter((id) => id !== scheduleId);
+			deletingScheduleIds = deletingScheduleIds.filter((id) => id !== target.scheduleId);
 		}
 	}
 
@@ -328,20 +344,18 @@
 		return '00:00';
 	}
 
+	function localClock(value: string): string {
+		const time = Date.parse(value);
+		if (Number.isNaN(time)) return normalizeTime(value);
+		return new Intl.DateTimeFormat('en-GB', {
+			hour: '2-digit',
+			minute: '2-digit',
+			hour12: false
+		}).format(time);
+	}
+
 	function isCrossMidnight(startTime: string, endTime: string): boolean {
 		return endTime <= startTime;
-	}
-
-	function hashText(value: string): number {
-		let hash = 0;
-		for (let index = 0; index < value.length; index += 1) {
-			hash = (hash * 31 + value.charCodeAt(index)) | 0;
-		}
-		return Math.abs(hash);
-	}
-
-	function pickTemplateColor(seed: string, index: number): string {
-		return TEMPLATE_COLORS[(hashText(seed) + index) % TEMPLATE_COLORS.length];
 	}
 
 	function slugify(value: string): string {
@@ -400,15 +414,20 @@
 
 	function formatDateRange(startDate: string, endDate: string): string {
 		if (!startDate || !endDate) return '';
-		const start = parseDateOnly(startDate);
-		const end = parseDateOnly(endDate);
-		const startLabel = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-		const endLabel = end.toLocaleDateString('en-US', {
-			month: 'short',
+		return new Intl.DateTimeFormat(getLocale(), {
 			day: 'numeric',
+			month: 'short',
 			year: 'numeric'
+		}).formatRange(parseDateOnly(startDate), parseDateOnly(endDate));
+	}
+
+	function formatLongDate(dateKey: string): string {
+		if (!dateKey) return '';
+		return parseDateOnly(dateKey).toLocaleDateString(getLocale(), {
+			weekday: 'long',
+			day: 'numeric',
+			month: 'long'
 		});
-		return `${startLabel} - ${endLabel}`;
 	}
 
 	async function loadLocationOptions(query: string): Promise<OrganizationLocation[]> {
@@ -487,10 +506,6 @@
 		}
 	});
 
-	$effect(() => {
-		selectedLocationDisplay = locationsById[selectedLocationId]?.name ?? '';
-	});
-
 	let selectedLocation = $derived.by(() => locationsById[selectedLocationId] ?? null);
 
 	let sortedLocationShifts = $derived.by(() => {
@@ -508,7 +523,8 @@
 			const startTime = normalizeTime(shift.start_time);
 			const endTime = normalizeTime(shift.end_time);
 			const id = getTemplateIdFromLocationShift(shift, index);
-			const colorClass = pickTemplateColor(`${shift.shift}|${shift.slot ?? index}|${id}`, index);
+			const tone =
+				SHIFT_TONES[((shift.slot ?? index + 1) - 1 + SHIFT_TONES.length) % SHIFT_TONES.length];
 
 			return {
 				id,
@@ -516,7 +532,9 @@
 				startTime,
 				endTime,
 				isCrossMidnight: isCrossMidnight(startTime, endTime),
-				colorClass
+				colorClass: `${tone.dot} text-white ${tone.border}`,
+				dotClass: tone.dot,
+				borderClass: tone.border
 			};
 		});
 	});
@@ -566,7 +584,7 @@
 			const dateKey = formatDateKey(date);
 			return {
 				date: dateKey,
-				dayName: date.toLocaleDateString('en-US', { weekday: 'short' }),
+				dayName: date.toLocaleDateString(getLocale(), { weekday: 'short' }),
 				dayNumber: date.getDate(),
 				isToday: dateKey === todayKey
 			};
@@ -607,7 +625,7 @@
 			days.push({
 				date: formatDateKey(current),
 				dayNumber: current.getDate(),
-				dayName: current.toLocaleDateString('en-US', { weekday: 'short' }),
+				dayName: current.toLocaleDateString(getLocale(), { weekday: 'short' }),
 				isCurrentMonth: current.getMonth() === month,
 				isToday: formatDateKey(current) === todayKey
 			});
@@ -664,17 +682,24 @@
 
 		for (const day of days) {
 			for (const shift of day.shifts) {
-				const templateId = resolveTemplateIdFromScheduleShift(shift);
-				if (!templateId) continue;
+				const resolvedId = resolveTemplateIdFromScheduleShift(shift);
+				const template = resolvedId ? templateById.get(resolvedId) : undefined;
+				// Shifts that match no location template (custom times) used to be dropped;
+				// they now go in their own row, grouped by their local clock times.
+				const startTime = template?.startTime ?? localClock(shift.start_time);
+				const endTime = template?.endTime ?? localClock(shift.end_time);
+				const groupKey = template
+					? `${day.date}|${template.id}`
+					: `${day.date}|custom|${startTime}|${endTime}`;
 
-				const groupKey = `${day.date}|${templateId}`;
 				let scheduledShift = groupedShifts.get(groupKey);
-
 				if (!scheduledShift) {
 					scheduledShift = {
-						id: `${day.date}-${templateId}`,
-						templateId,
+						id: groupKey,
+						templateId: template?.id ?? null,
 						date: day.date,
+						startTime,
+						endTime,
 						employees: []
 					};
 					groupedShifts.set(groupKey, scheduledShift);
@@ -682,14 +707,12 @@
 
 				const employeeName = `${shift.employee_first_name} ${shift.employee_last_name}`.trim();
 				const scheduleId = shift.schedule_id ?? null;
-				const employeeId =
-					shift.employee_id || scheduleId || `${day.date}-${templateId}-${employeeName}`;
-				if (!employeeId) continue;
+				const employeeId = scheduleId || `${groupKey}-${shift.employee_id}`;
 
 				if (!scheduledShift.employees.some((employee) => employee.id === employeeId)) {
 					scheduledShift.employees.push({
 						id: employeeId,
-						name: employeeName || 'Unknown employee',
+						name: employeeName || m.schedules_unknown_employee(),
 						scheduleId
 					});
 				}
@@ -703,9 +726,10 @@
 
 		return Array.from(groupedShifts.values()).sort((left, right) => {
 			if (left.date !== right.date) return left.date.localeCompare(right.date);
-			return (
-				(templateOrder.get(left.templateId) ?? 999) - (templateOrder.get(right.templateId) ?? 999)
-			);
+			const leftOrder = left.templateId ? (templateOrder.get(left.templateId) ?? 999) : 1000;
+			const rightOrder = right.templateId ? (templateOrder.get(right.templateId) ?? 999) : 1000;
+			if (leftOrder !== rightOrder) return leftOrder - rightOrder;
+			return left.startTime.localeCompare(right.startTime);
 		});
 	}
 
@@ -792,413 +816,508 @@
 	});
 
 	let shiftsByTemplateDate = $derived.by(() => {
-		const grouped = new Map<string, ScheduledShift[]>();
-
+		const grouped = new Map<string, ScheduledShift>();
 		for (const shift of currentShifts) {
-			const key = `${shift.templateId}|${shift.date}`;
-			const existing = grouped.get(key);
-			if (existing) {
-				existing.push(shift);
-				continue;
-			}
-			grouped.set(key, [shift]);
+			if (shift.templateId) grouped.set(`${shift.templateId}|${shift.date}`, shift);
 		}
-
 		return grouped;
 	});
 
-	let shiftsByDate = $derived.by(() => {
+	let customShiftsByDate = $derived.by(() => {
 		const grouped = new Map<string, ScheduledShift[]>();
-
 		for (const shift of currentShifts) {
-			const existing = grouped.get(shift.date);
-			if (existing) {
-				existing.push(shift);
-				continue;
-			}
-			grouped.set(shift.date, [shift]);
+			if (shift.templateId) continue;
+			grouped.set(shift.date, [...(grouped.get(shift.date) ?? []), shift]);
 		}
-
 		return grouped;
 	});
 
-	function getShifts(templateId: string, date: string): ScheduledShift[] {
-		return shiftsByTemplateDate.get(`${templateId}|${date}`) ?? [];
+	function staffOn(templateId: string, date: string): Employee[] {
+		return shiftsByTemplateDate.get(`${templateId}|${date}`)?.employees ?? [];
 	}
+
+	let todayKey = $derived(data.baseDate || formatDateKey(new Date()));
+
+	// Past days are history: an empty shift there is not flagged as open.
+	function isPast(date: string): boolean {
+		return date < todayKey;
+	}
+
+	function staffCount(date: string): number {
+		return (
+			templates.reduce((total, template) => total + staffOn(template.id, date).length, 0) +
+			(customShiftsByDate.get(date) ?? []).reduce(
+				(total, shift) => total + shift.employees.length,
+				0
+			)
+		);
+	}
+
+	function filledCount(date: string): number {
+		return templates.filter((template) => staffOn(template.id, date).length > 0).length;
+	}
+
+	// "Open" = a location shift with nobody planned. The API has no staffing target per shift.
+	let openShiftCount = $derived.by(() => {
+		if (schedulesLoading || viewMode !== 'weekly') return 0;
+		return visibleDays
+			.filter((day) => !isPast(day.date))
+			.reduce((total, day) => total + templates.length - filledCount(day.date), 0);
+	});
+
+	let shiftsPerDayLabel = $derived(
+		templates.length > 0 ? m.schedules_shifts_a_day({ count: templates.length }) : ''
+	);
+
+	function goToWeekOf(dateKey: string) {
+		const base = data.baseDate ? parseDateOnly(data.baseDate) : new Date();
+		const diff = startOfISOWeek(parseDateOnly(dateKey)).getTime() - startOfISOWeek(base).getTime();
+		weekOffset = Math.round(diff / (7 * 24 * 60 * 60 * 1000));
+		viewMode = 'weekly';
+	}
+
+	function goPrevious() {
+		if (viewMode === 'weekly') weekOffset -= 1;
+		else monthOffset -= 1;
+	}
+
+	function goNext() {
+		if (viewMode === 'weekly') weekOffset += 1;
+		else monthOffset += 1;
+	}
+
+	function goCurrent() {
+		weekOffset = 0;
+		monthOffset = 0;
+	}
+
+	let periodTitle = $derived(
+		viewMode === 'weekly'
+			? m.schedules_week_title({ week: getISOWeek(weekStart), range: visibleDateRange })
+			: currentMonthDate.toLocaleDateString(getLocale(), { month: 'long', year: 'numeric' })
+	);
 </script>
 
 {#snippet locationOption(option: OrganizationLocation)}
 	<div class="flex flex-col py-0.5">
 		<span class="font-medium text-text">{option.name}</span>
-		<div class="text-xs text-text-muted">
-			<span>{option.street} {option.house_number}, {option.city}</span>
-		</div>
+		<span class="text-xs text-text-muted">{option.street} {option.house_number}, {option.city}</span
+		>
 	</div>
 {/snippet}
 
-<div class="flex h-full flex-col bg-surface">
-	<header
-		class="sticky top-0 z-20 flex shrink-0 flex-col gap-4 border-b border-border/60 bg-surface/85 px-6 py-4 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between"
+{#snippet employeeLine(employee: Employee, borderClass: string, shiftName: string, date: string)}
+	<li
+		class="group/name flex items-center justify-between gap-1 rounded-control border-l-2 bg-bg py-1 pr-1 pl-2 text-xs text-text {borderClass}"
 	>
-		<div class="flex items-center gap-3">
-			<div class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand">
-				<CalendarDays class="h-5 w-5" />
-			</div>
-			<div>
-				<h1 class="text-lg font-bold tracking-tight text-text">{m.schedules_management()}</h1>
-				<div class="mt-0.5 flex items-center gap-2 text-sm text-text-muted">
-					<Combobox
-						bind:value={selectedLocationId}
-						bind:displayValue={selectedLocationDisplay}
-						loadOptions={loadLocationOptions}
-						labelFn={(location) => location.name}
-						valueFn={(location) => location.id}
-						item={locationOption}
-						placeholder={m.select_location()}
-						searchPlaceholder={m.search_locations()}
-						compact
-						className="w-[200px]"
-					/>
-				</div>
-			</div>
-		</div>
-
-		<div class="flex items-center gap-2">
-			<div
-				class="bg-surface-subtle mr-2 flex items-center rounded-xl border border-border/70 p-1 shadow-sm"
+		<span class="line-clamp-2 min-w-0 break-words" title={employee.name}>{employee.name}</span>
+		{#if canDelete && employee.scheduleId}
+			<button
+				type="button"
+				class="shrink-0 rounded p-0.5 text-text-muted opacity-0 group-hover/name:opacity-100 hover:bg-surface hover:text-text focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+				onclick={() => askRemove(employee, shiftName, date)}
+				aria-label={m.remove_employee_from_shift({ name: employee.name })}
 			>
-				<button
-					class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors {viewMode === 'weekly'
-						? 'bg-surface text-text shadow-sm'
-						: 'text-text-muted hover:text-text'}"
-					onclick={() => (viewMode = 'weekly')}
-				>
-					{m.weekly()}
-				</button>
-				<button
-					class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors {viewMode ===
-					'monthly'
-						? 'bg-surface text-text shadow-sm'
-						: 'text-text-muted hover:text-text'}"
-					onclick={() => (viewMode = 'monthly')}
-				>
-					{m.monthly()}
-				</button>
-			</div>
+				<X class="h-3 w-3" aria-hidden="true" />
+			</button>
+		{/if}
+	</li>
+{/snippet}
 
-			{#if viewMode === 'weekly'}
-				<div class="flex items-center rounded-xl border border-border/70 bg-surface p-1 shadow-sm">
-					<button
-						type="button"
-						class="hover:bg-surface-subtle flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:text-text"
-						onclick={() => (weekOffset -= 1)}
-						aria-label={m.previous_week()}
-					>
-						<ChevronLeft class="h-4 w-4" />
-					</button>
-					<span class="px-3 text-sm font-medium text-text">
-						{visibleDateRange}
-					</span>
-					<button
-						type="button"
-						class="hover:bg-surface-subtle flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:text-text"
-						onclick={() => (weekOffset += 1)}
-						aria-label={m.next_week()}
-					>
-						<ChevronRight class="h-4 w-4" />
-					</button>
-				</div>
-				<Button variant="ghost" onclick={() => (weekOffset = 0)}>{m.this_week()}</Button>
+<div class="space-y-5">
+	<header class="flex flex-wrap items-end justify-between gap-3">
+		<div class="min-w-0">
+			<h1 class="text-xl font-semibold text-text">{m.schedules_title()}</h1>
+			{#if selectedLocation}
+				<p class="mt-1 text-sm text-text-muted">
+					{[selectedLocation.name, selectedLocation.city, shiftsPerDayLabel]
+						.filter(Boolean)
+						.join(' · ')}
+				</p>
+			{/if}
+		</div>
+		<div class="flex flex-wrap items-center gap-2">
+			<span class="text-sm text-text-muted">{m.location()}</span>
+			<Combobox
+				bind:value={selectedLocationId}
+				bind:displayValue={selectedLocationDisplay}
+				loadOptions={loadLocationOptions}
+				labelFn={(location) => location.name}
+				valueFn={(location) => location.id}
+				item={locationOption}
+				placeholder={m.select_location()}
+				searchPlaceholder={m.search_locations()}
+				className="w-52"
+			/>
+			{#if canCreate && viewMode === 'weekly'}
 				<Button
-					class="rounded-xl"
-					onclick={() => {
-						autoGenerateModalOpen = true;
-					}}
+					variant="secondary"
+					onclick={() => (autoGenerateModalOpen = true)}
 					disabled={!selectedLocationId}
 				>
-					<Sparkles class="h-4 w-4" />
-					{m.auto_generate()}
+					<Sparkles class="h-4 w-4" aria-hidden="true" />
+					{m.schedules_auto_generate_week()}
 				</Button>
-			{:else}
-				<div class="flex items-center rounded-xl border border-border/70 bg-surface p-1 shadow-sm">
-					<button
-						type="button"
-						class="hover:bg-surface-subtle flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:text-text"
-						onclick={() => (monthOffset -= 1)}
-						aria-label={m.previous_month()}
-					>
-						<ChevronLeft class="h-4 w-4" />
-					</button>
-					<span class="min-w-[120px] px-3 text-center text-sm font-medium text-text">
-						{currentMonthDate.toLocaleDateString(getLocale(), {
-							month: 'long',
-							year: 'numeric'
-						})}
-					</span>
-					<button
-						type="button"
-						class="hover:bg-surface-subtle flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:text-text"
-						onclick={() => (monthOffset += 1)}
-						aria-label={m.next_month()}
-					>
-						<ChevronRight class="h-4 w-4" />
-					</button>
-				</div>
-				<Button variant="ghost" onclick={() => (monthOffset = 0)}>{m.this_month()}</Button>
 			{/if}
 		</div>
 	</header>
 
-	<div class="flex-1 overflow-auto p-6">
-		{#if schedulesError}
-			<div class="mb-4">
-				<InlineErrorBanner
-					title={m.unable_to_load_schedules()}
-					message={schedulesError}
-					onRetry={retrySchedulesFetch}
-				/>
-			</div>
-		{/if}
+	{#if data.locationsLoadError}
+		<InlineErrorBanner title={m.unable_to_load_locations()} message={data.locationsLoadError} />
+	{:else if schedulesError}
+		<InlineErrorBanner
+			title={m.unable_to_load_schedules()}
+			message={schedulesError}
+			onRetry={retrySchedulesFetch}
+		/>
+	{/if}
 
-		{#if data.locationsLoadError}
-			<div class="mb-4">
-				<InlineErrorBanner title={m.unable_to_load_locations()} message={data.locationsLoadError} />
+	<div
+		class="overflow-hidden rounded-card border border-border bg-surface shadow-sm"
+		aria-busy={schedulesLoading}
+	>
+		<div
+			class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5"
+		>
+			<div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+				<div class="inline-flex items-center rounded-control border border-border bg-surface">
+					<button
+						type="button"
+						onclick={goPrevious}
+						aria-label={viewMode === 'weekly' ? m.previous_week() : m.previous_month()}
+						class="inline-flex h-8 w-8 items-center justify-center rounded-l-control text-text-muted hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+					>
+						<ChevronLeft class="h-4 w-4" aria-hidden="true" />
+					</button>
+					<button
+						type="button"
+						onclick={goCurrent}
+						class="h-8 border-x border-border px-3 text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+					>
+						{viewMode === 'weekly' ? m.schedules_this_week() : m.schedules_this_month()}
+					</button>
+					<button
+						type="button"
+						onclick={goNext}
+						aria-label={viewMode === 'weekly' ? m.next_week() : m.next_month()}
+						class="inline-flex h-8 w-8 items-center justify-center rounded-r-control text-text-muted hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+					>
+						<ChevronRight class="h-4 w-4" aria-hidden="true" />
+					</button>
+				</div>
+				<h2 class="min-w-0 text-base font-semibold text-text first-letter:uppercase">
+					{periodTitle}
+				</h2>
+				{#if schedulesLoading}
+					<span class="text-sm text-text-muted" role="status">{m.schedules_loading()}</span>
+				{:else if selectedLocationId && viewMode === 'weekly' && templates.length > 0}
+					{#if openShiftCount > 0}
+						<Badge tone="warning" dot>{m.schedules_open_count({ count: openShiftCount })}</Badge>
+					{:else}
+						<Badge tone="success" dot>{m.schedules_all_filled()}</Badge>
+					{/if}
+				{/if}
 			</div>
-		{/if}
+
+			<div
+				class="inline-flex rounded-control border border-border bg-surface p-0.5"
+				role="group"
+				aria-label={m.schedules_view()}
+			>
+				{#each [['weekly', m.week()], ['monthly', m.month()]] as const as [mode, label] (mode)}
+					<button
+						type="button"
+						onclick={() => (viewMode = mode)}
+						aria-pressed={viewMode === mode}
+						class="rounded-[calc(var(--radius-control)-2px)] px-3 py-1 text-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {viewMode ===
+						mode
+							? 'bg-bg font-medium text-text'
+							: 'text-text-muted hover:text-text'}"
+					>
+						{label}
+					</button>
+				{/each}
+			</div>
+		</div>
 
 		{#if !selectedLocationId}
-			<div class="rounded-3xl border border-border/70 bg-surface p-5 text-sm text-text-muted">
-				{m.no_location_selected()}
-			</div>
+			<p class="px-4 py-10 text-center text-sm text-text-muted">{m.no_location_selected()}</p>
+		{:else if templates.length === 0 && viewMode === 'weekly' && currentShifts.length === 0}
+			<p class="px-4 py-10 text-center text-sm text-text-muted">{m.no_shift_templates()}</p>
 		{:else if viewMode === 'weekly'}
-			<div class="min-w-[980px] overflow-hidden rounded-3xl border border-border/70 bg-surface">
-				<div class="grid grid-cols-[220px_repeat(7,minmax(132px,1fr))]">
-					<div
-						class="bg-surface-subtle/80 flex items-end border-r border-b border-border/60 p-4 text-xs font-semibold tracking-wider text-text-muted uppercase"
-					>
-						{m.shift_template()}
+			<div class="overflow-x-auto">
+				<div
+					class="grid min-w-[57rem] grid-cols-[8rem_repeat(7,minmax(7rem,1fr))] text-sm sm:min-w-[60rem] sm:grid-cols-[11rem_repeat(7,minmax(0,1fr))]"
+					role="table"
+					aria-label={periodTitle}
+				>
+					<div class="sticky left-0 z-10 border-b border-border bg-surface" role="columnheader">
+						<span class="sr-only">{m.schedules_shift()}</span>
 					</div>
-
 					{#each visibleDays as day (day.date)}
 						<div
-							class="border-r border-b border-border/60 p-3 text-center {day.isToday
+							role="columnheader"
+							class="flex items-baseline gap-1 border-b border-l border-border px-3 py-2 {day.isToday
 								? 'bg-brand/5'
-								: 'bg-surface-subtle/80'}"
+								: ''}"
 						>
-							<span class="text-[11px] font-semibold tracking-wider text-text-muted uppercase"
-								>{day.dayName}</span
+							<span class="text-text-muted first-letter:uppercase">{day.dayName}</span>
+							<span class="font-semibold {day.isToday ? 'text-brand' : 'text-text'}"
+								>{day.dayNumber}</span
 							>
-							<div
-								class="mt-1 text-2xl font-light {day.isToday
-									? 'mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-brand/10 font-medium text-brand'
-									: 'text-text'}"
-							>
-								{day.dayNumber}
-							</div>
+							{#if templates.length > 0 && !schedulesLoading}
+								<span
+									class="ml-auto text-xs text-text-muted tabular-nums"
+									title={m.schedules_filled_of({
+										filled: filledCount(day.date),
+										total: templates.length
+									})}>{filledCount(day.date)}/{templates.length}</span
+								>
+							{/if}
 						</div>
 					{/each}
 
-					{#if templates.length === 0}
+					{#each templates as template (template.id)}
 						<div
-							class="col-span-8 flex items-center justify-center border-r border-b border-border/60 bg-surface px-4 py-10 text-sm text-text-muted"
+							class="sticky left-0 z-10 border-b border-border bg-surface px-3 py-2.5"
+							role="rowheader"
 						>
-							{m.no_shift_templates()}
-						</div>
-					{:else}
-						{#each templates as template (template.id)}
-							<div class="sticky left-0 z-10 border-r border-b border-border/60 bg-surface p-4">
-								<div class="flex items-center gap-2">
-									<div class="h-3.5 w-3.5 rounded-full {template.colorClass.split(' ')[0]}"></div>
-									<span class="text-sm font-bold text-text">{template.name}</span>
-								</div>
-								<div class="mt-1.5 flex items-center gap-1.5 text-[11px] text-text-subtle">
-									<Clock class="h-3.5 w-3.5" />
-									<span>{template.startTime} - {template.endTime}</span>
-								</div>
+							<div class="flex items-center gap-2 font-medium text-text">
+								<span class="h-2 w-2 shrink-0 rounded-full {template.dotClass}" aria-hidden="true"
+								></span>
+								<span class="min-w-0 truncate" title={template.name}>{template.name}</span>
+							</div>
+							<div class="mt-0.5 flex items-center gap-1 pl-4 text-xs text-text-muted tabular-nums">
+								{template.startTime} – {template.endTime}
 								{#if template.isCrossMidnight}
-									<div
-										class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand/10 px-2 py-1 text-[10px] font-medium text-brand-strong"
-									>
-										<Moon class="h-3 w-3" />
-										<span>{m.cross_midnight()}</span>
-									</div>
+									<Moon class="h-3 w-3" aria-hidden="true" />
+									{m.schedules_next_day()}
 								{/if}
 							</div>
-
-							{#each visibleDays as day (day.date)}
-								{@const cellShifts = getShifts(template.id, day.date)}
-								<div
-									class="group/cell flex min-h-[124px] flex-col gap-2 border-r border-b border-border/60 p-2.5 {day.isToday
-										? 'bg-brand/5'
-										: 'bg-surface/80'}"
-								>
-									{#if cellShifts.length > 0}
-										<div class="flex flex-col gap-2">
-											{#each cellShifts as shift (shift.id)}
-												{@const visibleEmployees = shift.employees.slice(0, 2)}
-												{#each visibleEmployees as employee (employee.id)}
-													<div class="group relative">
-														<div
-															class="flex w-full items-center justify-between gap-1 rounded-lg px-2.5 py-2 text-xs font-semibold shadow-sm {template.colorClass}"
-														>
-															<span class="block min-w-0 flex-1 truncate text-left"
-																>{employee.name}</span
-															>
-															{#if employee.scheduleId}
-																<button
-																	type="button"
-																	class="flex items-center justify-center rounded-md p-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 hover:bg-black/10 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/10"
-																	onclick={() => void handleUnassignEmployee(employee.scheduleId!)}
-																	disabled={deletingScheduleIds.includes(employee.scheduleId)}
-																	aria-label={m.remove_employee_from_shift({ name: employee.name })}
-																>
-																	{#if deletingScheduleIds.includes(employee.scheduleId)}
-																		<Loader2 class="h-3.5 w-3.5 animate-spin" />
-																	{:else}
-																		<X class="h-3.5 w-3.5" />
-																	{/if}
-																</button>
-															{/if}
-														</div>
-													</div>
-												{/each}
-
-												{#if shift.employees.length > 2}
-													<Tooltip
-														content={shift.employees
-															.slice(2)
-															.map((employee) => employee.name)
-															.join(', ')}
-														position="top"
-													>
-														<div
-															class="inline-flex w-fit items-center rounded-md px-1.5 py-0.5 text-xs font-medium text-text-muted"
-														>
-															{m.more_count({ count: shift.employees.length - 2 })}
-														</div>
-													</Tooltip>
-												{/if}
-											{/each}
-										</div>
+						</div>
+						{#each visibleDays as day (day.date)}
+							{@const names = staffOn(template.id, day.date)}
+							<div
+								role="cell"
+								class="group/cell min-h-20 border-b border-l border-border px-2 py-2 {day.isToday
+									? 'bg-brand/5'
+									: ''}"
+							>
+								{#if names.length > 0}
+									<ul class="space-y-1">
+										{#each names as employee (employee.id)}
+											{@render employeeLine(
+												employee,
+												template.borderClass,
+												template.name,
+												day.date
+											)}
+										{/each}
+									</ul>
+									{#if canCreate}
 										<button
 											type="button"
-											class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border/40 py-1.5 text-[11px] font-medium text-text-muted/40 transition-all hover:!border-brand/30 hover:!bg-brand/5 hover:!text-brand"
+											class="mt-1 inline-flex items-center gap-1 rounded px-1 text-xs text-text-muted opacity-0 group-hover/cell:opacity-100 hover:text-brand focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
 											aria-label={m.add_employee_to_shift({
 												name: template.name,
-												date: day.date
+												date: formatLongDate(day.date)
 											})}
 											onclick={() => openAssignSheet(day.date, template.id)}
 										>
-											<Plus class="h-3.5 w-3.5" />
-											<span class="opacity-0 transition-opacity group-hover/cell:opacity-100"
-												>{m.add()}</span
-											>
-										</button>
-									{:else}
-										<button
-											type="button"
-											class="flex h-full min-h-[104px] w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/30 text-text-muted/40 transition-all hover:border-brand/30 hover:bg-brand/5 hover:text-brand"
-											aria-label={m.add_employee_to_shift({
-												name: template.name,
-												date: day.date
-											})}
-											onclick={() => openAssignSheet(day.date, template.id)}
-										>
-											<Plus class="h-5 w-5" />
-											<span
-												class="text-[11px] font-medium opacity-0 transition-opacity group-hover/cell:opacity-100"
-												>{m.add_employee()}</span
-											>
+											<Plus class="h-3 w-3" aria-hidden="true" />
+											{m.add()}
 										</button>
 									{/if}
-								</div>
-							{/each}
+								{:else if !schedulesLoading && isPast(day.date)}
+									{#if canCreate}
+										<button
+											type="button"
+											class="inline-flex items-center gap-1 rounded px-1 text-xs text-text-muted opacity-0 group-hover/cell:opacity-100 hover:text-brand focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+											aria-label={m.add_employee_to_shift({
+												name: template.name,
+												date: formatLongDate(day.date)
+											})}
+											onclick={() => openAssignSheet(day.date, template.id)}
+										>
+											<Plus class="h-3 w-3" aria-hidden="true" />
+											{m.add()}
+										</button>
+									{/if}
+								{:else if !schedulesLoading}
+									{#if canCreate}
+										<button
+											type="button"
+											class="flex w-full items-center gap-1 rounded-control border border-dashed border-warning/50 px-2 py-1 text-xs text-warning-strong hover:bg-warning/10 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+											aria-label={m.add_employee_to_shift({
+												name: template.name,
+												date: formatLongDate(day.date)
+											})}
+											onclick={() => openAssignSheet(day.date, template.id)}
+										>
+											<Plus class="h-3 w-3" aria-hidden="true" />
+											{m.schedules_open()}
+										</button>
+									{:else}
+										<span class="px-1 text-xs text-warning-strong">{m.schedules_open()}</span>
+									{/if}
+								{/if}
+							</div>
 						{/each}
-					{/if}
+					{/each}
+
+					<div class="sticky left-0 z-10 bg-surface px-3 py-2.5" role="rowheader">
+						<div class="font-medium text-text">{m.schedules_other_times()}</div>
+						<div class="mt-0.5 text-xs text-text-muted">{m.schedules_other_times_hint()}</div>
+					</div>
+					{#each visibleDays as day (day.date)}
+						<div
+							role="cell"
+							class="group/cell border-l border-border px-2 py-2 {day.isToday ? 'bg-brand/5' : ''}"
+						>
+							<ul class="space-y-1">
+								{#each customShiftsByDate.get(day.date) ?? [] as shift (shift.id)}
+									{#each shift.employees as employee (employee.id)}
+										<li>
+											<ul>
+												{@render employeeLine(
+													employee,
+													'border-text-muted',
+													`${shift.startTime} – ${shift.endTime}`,
+													day.date
+												)}
+											</ul>
+											<span class="pl-2.5 text-xs text-text-muted tabular-nums"
+												>{shift.startTime} – {shift.endTime}</span
+											>
+										</li>
+									{/each}
+								{/each}
+							</ul>
+							{#if canCreate}
+								<button
+									type="button"
+									class="mt-1 inline-flex items-center gap-1 rounded px-1 text-xs text-text-muted opacity-0 group-hover/cell:opacity-100 hover:text-brand focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+									aria-label={m.add_shift_on_date({ date: formatLongDate(day.date) })}
+									onclick={() => openAssignSheet(day.date, null, true)}
+								>
+									<Plus class="h-3 w-3" aria-hidden="true" />
+									{m.add()}
+								</button>
+							{/if}
+						</div>
+					{/each}
 				</div>
 			</div>
 		{:else}
-			<div
-				class="flex h-full min-h-[600px] min-w-[700px] flex-col overflow-hidden rounded-3xl border border-border/70 bg-surface sm:h-auto"
-			>
-				<div class="bg-surface-subtle/80 hidden grid-cols-7 border-b border-border/60 sm:grid">
-					{#each weekdaysShort as d (d)}
-						<div
-							class="p-3 text-center text-[11px] font-semibold tracking-wider text-text-muted uppercase"
-						>
-							{d}
-						</div>
-					{/each}
-				</div>
-				<div class="grid flex-1 grid-cols-1 sm:auto-rows-[minmax(130px,1fr)] sm:grid-cols-7">
-					{#each monthlyDays as day (day.date)}
-						{@const dayShifts = shiftsByDate.get(day.date) ?? []}
-						<div
-							class="group/day flex flex-col border-b border-border/60 p-3 sm:flex-col sm:border-r sm:p-2 {day.isCurrentMonth
-								? 'bg-surface'
-								: 'bg-surface-subtle/30 hidden sm:flex'} {day.isToday ? 'bg-brand/5' : ''}"
-						>
-							<div class="mb-3 flex items-center justify-between sm:mb-2">
-								<div class="flex items-center gap-2">
-									<span class="w-8 text-xs font-semibold text-text-muted uppercase sm:hidden"
-										>{day.dayName}</span
-									>
-									<span
-										class="text-sm font-medium {day.isToday
-											? 'flex h-6 w-6 items-center justify-center rounded-full bg-brand/10 text-brand'
-											: day.isCurrentMonth
-												? 'text-text'
-												: 'text-text-muted/50'}"
-									>
-										{day.dayNumber}
-									</span>
-								</div>
+			<div class="hidden grid-cols-7 border-b border-border sm:grid">
+				{#each weekdaysShort as weekday (weekday)}
+					<div class="px-2 py-2 text-sm text-text-muted">{weekday}</div>
+				{/each}
+			</div>
+			<div class="grid grid-cols-1 sm:auto-rows-[minmax(7.5rem,auto)] sm:grid-cols-7">
+				{#each monthlyDays as day (day.date)}
+					{@const customs = customShiftsByDate.get(day.date) ?? []}
+					<div
+						class="group/day flex-col border-b border-border px-3 py-2 sm:border-l sm:px-2 sm:[&:nth-child(7n+1)]:border-l-0 {day.isCurrentMonth
+							? 'flex'
+							: 'hidden bg-bg/50 sm:flex'} {day.isToday ? 'bg-brand/5' : ''}"
+					>
+						<div class="mb-1 flex items-center justify-between">
+							<button
+								type="button"
+								class="rounded px-1 text-sm hover:text-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {day.isToday
+									? 'font-semibold text-brand'
+									: day.isCurrentMonth
+										? 'text-text'
+										: 'text-text-muted'}"
+								onclick={() => goToWeekOf(day.date)}
+								aria-label={m.schedules_open_week_of({ date: formatLongDate(day.date) })}
+							>
+								<span class="mr-1 text-text-muted sm:hidden">{day.dayName}</span>{day.dayNumber}
+							</button>
+							{#if canCreate}
 								<button
-									class="bg-surface-subtle rounded-md p-1.5 text-text-muted transition-opacity group-hover/day:opacity-100 hover:bg-brand/10 hover:text-brand sm:bg-transparent sm:p-1 sm:opacity-0"
-									aria-label={m.add_shift_on_date({ date: day.date })}
+									type="button"
+									class="rounded p-1 text-text-muted hover:bg-bg hover:text-brand focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:opacity-0 sm:group-hover/day:opacity-100"
+									aria-label={m.add_shift_on_date({ date: formatLongDate(day.date) })}
 									onclick={() => openAssignSheet(day.date, null)}
 								>
-									<Plus class="h-4 w-4" />
+									<Plus class="h-3.5 w-3.5" aria-hidden="true" />
 								</button>
-							</div>
-
-							<div class="flex flex-1 flex-col gap-1.5">
-								{#each dayShifts.slice(0, 3) as shift (shift.id)}
-									{@const template = templateById.get(shift.templateId)}
-									{#if template}
-										<Tooltip
-											content={shift.employees.map((employee) => employee.name).join(', ')}
-											position="top"
-										>
-											<div
-												class="flex cursor-default items-center justify-between rounded-md px-1.5 py-1 text-[11px] font-medium shadow-sm {template.colorClass} hover:brightness-110"
-											>
-												<div class="mr-1 truncate">
-													{template.name}
-												</div>
-												<div class="flex shrink-0 items-center gap-1">
-													<span class="opacity-90">{shift.employees.length}</span>
-													{#if template.isCrossMidnight}
-														<Moon class="h-2.5 w-2.5 opacity-70" />
-													{/if}
-												</div>
-											</div>
-										</Tooltip>
-									{/if}
-								{/each}
-								{#if dayShifts.length > 3}
-									<div class="px-1.5 py-0.5 text-[10px] font-medium text-text-muted">
-										{m.more_count({ count: dayShifts.length - 3 })}
-									</div>
-								{/if}
-							</div>
+							{/if}
 						</div>
-					{/each}
-				</div>
+						{#if !schedulesLoading && staffCount(day.date) === 0}
+							<p class="text-xs text-text-muted">{m.schedules_not_planned()}</p>
+						{:else if !schedulesLoading}
+							<ul class="space-y-0.5 text-xs">
+								{#each templates as template (template.id)}
+									{@const names = staffOn(template.id, day.date)}
+									<li
+										class="flex items-center gap-1.5"
+										title={names.map((employee) => employee.name).join(', ')}
+									>
+										<span
+											class="h-1.5 w-1.5 shrink-0 rounded-full {template.dotClass}"
+											aria-hidden="true"
+										></span>
+										<span class="min-w-0 flex-1 truncate text-text-muted">{template.name}</span>
+										{#if names.length > 0}
+											<span class="text-text tabular-nums">{names.length}</span>
+										{:else if isPast(day.date)}
+											<span class="text-text-muted">–</span>
+										{:else}
+											<span class="text-warning-strong">{m.schedules_open()}</span>
+										{/if}
+									</li>
+								{/each}
+								{#if customs.length > 0}
+									<li class="flex items-center gap-1.5">
+										<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-text-muted" aria-hidden="true"
+										></span>
+										<span class="min-w-0 flex-1 truncate text-text-muted"
+											>{m.schedules_other_times()}</span
+										>
+										<span class="text-text tabular-nums"
+											>{customs.reduce((total, shift) => total + shift.employees.length, 0)}</span
+										>
+									</li>
+								{/if}
+							</ul>
+						{/if}
+					</div>
+				{/each}
 			</div>
 		{/if}
 	</div>
 </div>
+
+<Modal bind:open={removeOpen} title={m.schedules_remove_title()} size="sm" dismissible={!removing}>
+	{#if removeTarget}
+		<div class="space-y-3 text-sm text-text">
+			<p>
+				{m.schedules_remove_body({
+					name: removeTarget.name,
+					shift: removeTarget.shiftName,
+					date: formatLongDate(removeTarget.date)
+				})}
+			</p>
+			{#if removeError}
+				<InlineErrorBanner message={removeError} onRetry={confirmRemove} />
+			{/if}
+		</div>
+	{/if}
+
+	{#snippet footer()}
+		<div class="flex justify-end gap-2">
+			<Button variant="ghost" onclick={() => (removeOpen = false)} disabled={removing}
+				>{m.cancel()}</Button
+			>
+			<Button variant="destructive" onclick={confirmRemove} isLoading={removing}>
+				{m.remove()}
+			</Button>
+		</div>
+	{/snippet}
+</Modal>
 
 <AssignEmployeesSheet
 	bind:open={assignSheetOpen}
@@ -1206,6 +1325,7 @@
 	locationName={selectedLocationDisplay}
 	{templates}
 	preselectedTemplateId={assignSheetTemplateId}
+	startCustom={assignSheetCustom}
 	{availableEmployees}
 	{employeesLoading}
 	{employeesLoadError}
