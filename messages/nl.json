@@ -286,9 +286,9 @@
 	"type": "Type",
 	"details": "Details",
 	"twofa_title": "Bevestig uw identiteit",
-	"twofa_subtitle": "Voer de 6-cijferige code in die naar uw apparaat is gestuurd",
-	"twofa_verify": "Code verifiëren",
-	"twofa_verifying": "Verifiëren...",
+	"twofa_subtitle": "Voer de 6-cijferige code uit uw authenticator-app in.",
+	"twofa_verify": "Code controleren",
+	"twofa_verifying": "Controleren...",
 	"twofa_resend": "Geen code ontvangen? Opnieuw versturen",
 	"twofa_back_to_login": "Terug naar inloggen",
 	"twofa_secure_verification": "Beveiligde verificatie",
@@ -2726,5 +2726,9 @@
 	"login_refer_client": "Wilt u een cliënt aanmelden?",
 	"login_show_password": "Wachtwoord tonen",
 	"login_hide_password": "Wachtwoord verbergen",
-	"login_too_many_attempts": "Te veel pogingen. Wacht 15 minuten en probeer het opnieuw."
+	"login_too_many_attempts": "Te veel pogingen. Wacht 15 minuten en probeer het opnieuw.",
+	"twofa_failed_title": "De code is niet gecontroleerd.",
+	"twofa_session_expired": "Uw inlogpoging is verlopen. Ga terug naar inloggen en log opnieuw in.",
+	"twofa_code_label": "Verificatiecode",
+	"twofa_digit_label": "Cijfer {n} van 6"
 }

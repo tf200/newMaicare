@@ -286,8 +286,8 @@
 	"type": "Type",
 	"details": "Details",
 	"twofa_title": "Verify it's you",
-	"twofa_subtitle": "Enter the 6-digit code sent to your device",
-	"twofa_verify": "Verify Code",
+	"twofa_subtitle": "Enter the 6-digit code from your authenticator app.",
+	"twofa_verify": "Verify code",
 	"twofa_verifying": "Verifying...",
 	"twofa_resend": "Didn't receive a code? Resend",
 	"twofa_back_to_login": "Back to login",
@@ -2726,5 +2726,9 @@
 	"login_refer_client": "Referring a client?",
 	"login_show_password": "Show password",
 	"login_hide_password": "Hide password",
-	"login_too_many_attempts": "Too many attempts. Wait 15 minutes and try again."
+	"login_too_many_attempts": "Too many attempts. Wait 15 minutes and try again.",
+	"twofa_failed_title": "Couldn't verify the code.",
+	"twofa_session_expired": "Your sign-in has expired. Go back to the login page and sign in again.",
+	"twofa_code_label": "Verification code",
+	"twofa_digit_label": "Digit {n} of 6"
 }
