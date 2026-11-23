@@ -134,9 +134,10 @@
 							<button
 								type="button"
 								onclick={() => removeDate(index)}
-								class="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-muted transition-colors hover:bg-error/10 hover:text-error"
+								aria-label={m.remove()}
+								class="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-text-muted transition-colors hover:bg-error/10 hover:text-error focus-visible:ring-2 focus-visible:ring-error/50 focus-visible:outline-none"
 							>
-								<Trash2 class="h-4 w-4" />
+								<Trash2 class="h-4 w-4" aria-hidden="true" />
 							</button>
 						{/if}
 					</div>
@@ -148,7 +149,9 @@
 		</div>
 
 		{#if errorMessage}
-			<div class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">
+			<div
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+			>
 				{errorMessage}
 			</div>
 		{/if}

@@ -2759,5 +2759,11 @@
 	"preview": "Preview",
 	"failed_load_topics": "Could not load the topics.",
 	"failed_save_goal": "Could not save the goal.",
-	"failed_generate_goal": "Could not suggest a goal. Try again or write one yourself."
+	"failed_generate_goal": "Could not suggest a goal. Try again or write one yourself.",
+	"edit_employee_description": "Change the employee's details.",
+	"search_manager_placeholder": "Search manager",
+	"failed_update_employee": "Could not update the employee.",
+	"failed_reset_password": "Could not reset the password.",
+	"failed_load_contacts": "Could not load the contacts.",
+	"placeholder_email_example": "name@example.com"
 }

@@ -173,7 +173,7 @@
 
 		{#if errorMessage}
 			<p
-				class="rounded-xl border border-error/30 bg-error/10 px-3 py-2 text-sm font-medium text-error"
+				class="rounded-control border border-error/30 bg-error/10 px-3 py-2 text-sm text-error-strong"
 			>
 				{errorMessage}
 			</p>

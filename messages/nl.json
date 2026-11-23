@@ -2759,5 +2759,11 @@
 	"preview": "Voorbeeld",
 	"failed_load_topics": "Kon de onderwerpen niet laden.",
 	"failed_save_goal": "Kon het doel niet opslaan.",
-	"failed_generate_goal": "Kon geen doel voorstellen. Probeer het opnieuw of schrijf er zelf een."
+	"failed_generate_goal": "Kon geen doel voorstellen. Probeer het opnieuw of schrijf er zelf een.",
+	"edit_employee_description": "Wijzig de gegevens van de medewerker.",
+	"search_manager_placeholder": "Zoek leidinggevende",
+	"failed_update_employee": "Kon de medewerker niet bijwerken.",
+	"failed_reset_password": "Kon het wachtwoord niet opnieuw instellen.",
+	"failed_load_contacts": "Kon de contactpersonen niet laden.",
+	"placeholder_email_example": "naam@voorbeeld.nl"
 }

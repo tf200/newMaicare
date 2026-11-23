@@ -213,7 +213,9 @@
 			<div class="text-xs font-medium text-text-muted">{m.looking_up_address()}</div>
 		{/if}
 		{#if lookupMessage}
-			<div class="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
+			<div
+				class="rounded-control border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-strong"
+			>
 				{lookupMessage}
 			</div>
 		{/if}
@@ -229,7 +231,9 @@
 		/>
 
 		{#if errorMessage}
-			<div class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">
+			<div
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+			>
 				{errorMessage}
 			</div>
 		{/if}

@@ -64,8 +64,7 @@
 				errorMessage = res.message || 'Failed to reset password.';
 			}
 		} catch (error) {
-			errorMessage =
-				error instanceof Error ? error.message : 'An error occurred while resetting the password.';
+			errorMessage = error instanceof Error ? error.message : m.failed_reset_password();
 		} finally {
 			isSubmitting = false;
 		}
@@ -114,7 +113,7 @@
 		<form onsubmit={handleSubmit} class="space-y-4">
 			{#if errorMessage}
 				<div
-					class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm font-semibold text-error"
+					class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
 				>
 					{errorMessage}
 				</div>

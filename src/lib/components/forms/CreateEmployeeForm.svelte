@@ -259,7 +259,7 @@
 	<form id={formId} use:enhance class="space-y-6">
 		{#if errorMessage}
 			<div
-				class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
 				role="alert"
 			>
 				{errorMessage}
@@ -268,7 +268,7 @@
 
 		<!-- Section: Personal Information -->
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.personal_information()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -319,7 +319,7 @@
 
 		<!-- Section: Contact Details -->
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.contact_details()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -374,7 +374,7 @@
 
 		<!-- Section: Address -->
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.address()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -446,7 +446,7 @@
 			{/if}
 			{#if lookupMessage}
 				<div
-					class="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning"
+					class="rounded-control border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-strong"
 				>
 					{lookupMessage}
 				</div>
@@ -455,7 +455,7 @@
 
 		<!-- Section: Employment & Role -->
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.employment_role()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -520,7 +520,7 @@
 
 		<!-- Section: Contract -->
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.contract()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-3">

@@ -82,7 +82,7 @@
 
 		{#if errorMessage}
 			<div
-				class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
 				role="alert"
 			>
 				{errorMessage}

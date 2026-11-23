@@ -376,7 +376,7 @@
 	<form id={formId} use:enhance class="space-y-6">
 		{#if errorMessage}
 			<div
-				class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
 				role="alert"
 			>
 				{errorMessage}
@@ -384,7 +384,7 @@
 		{/if}
 
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.core_details()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -459,7 +459,7 @@
 		</section>
 
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.impact_cause()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -531,7 +531,7 @@
 		</section>
 
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.follow_up()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -542,7 +542,7 @@
 					placeholder={m.select_follow_up_actions()}
 					error={formatFormError($errors.follow_up_actions)}
 				/>
-				<div class="rounded-xl border border-border bg-surface/50 p-4">
+				<div class="flex items-end pb-2">
 					<Checkbox label={m.employee_absent_incident()} bind:checked={$form.is_employee_absent} />
 				</div>
 			</div>

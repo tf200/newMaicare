@@ -261,13 +261,15 @@
 	{#if contract}
 		<form id={formId} use:enhance class="space-y-6">
 			{#if errorMessage}
-				<div class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">
+				<div
+					class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+				>
 					{errorMessage}
 				</div>
 			{/if}
 
 			<section class="space-y-4">
-				<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+				<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 					{m.care_terms()}
 				</h3>
 				<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -281,7 +283,7 @@
 					<div class="space-y-2">
 						<p class="text-sm font-medium text-text">{m.care_type()}</p>
 						<div
-							class="rounded-xl border border-border bg-bg px-4 py-3.5 text-sm font-semibold text-text capitalize"
+							class="flex h-9 items-center rounded-control bg-bg px-3 text-sm font-medium text-text"
 						>
 							{$form.care_type === 'ambulante' ? m.ambulante() : m.accommodation()}
 						</div>
@@ -306,7 +308,7 @@
 			</section>
 
 			<section class="space-y-4">
-				<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+				<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 					{m.financials()}
 				</h3>
 				<div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -370,7 +372,7 @@
 			</section>
 
 			<section class="space-y-4">
-				<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+				<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 					{m.parties_attachments()}
 				</h3>
 				<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -395,7 +397,7 @@
 
 				<div class="space-y-3">
 					<div class="text-sm font-medium text-text">{m.attachments()}</div>
-					<div class="space-y-4 rounded-2xl border border-border bg-surface/60 p-4">
+					<div class="space-y-3">
 						{#key uploadKey}
 							<FileUpload
 								bind:fileId={currentUploadFileId}
@@ -407,13 +409,13 @@
 
 						{#if uploadedAttachments.length > 0}
 							<div class="space-y-2 rounded-xl border border-border/60 bg-bg/70 p-3">
-								<p class="text-xs font-bold tracking-wide text-text-subtle uppercase">
+								<p class="text-xs text-text-muted">
 									{m.attached_files_count({ count: uploadedAttachments.length })}
 								</p>
 								<div class="space-y-2">
 									{#each uploadedAttachments as attachment, index (attachment.id)}
 										<div
-											class="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2"
+											class="flex items-center justify-between rounded-control border border-border bg-surface px-3 py-1.5"
 										>
 											<div class="flex items-center gap-2 text-sm text-text">
 												<Paperclip class="h-4 w-4 text-text-subtle" />
@@ -440,7 +442,7 @@
 			<button type="submit" class="hidden" aria-hidden="true"></button>
 		</form>
 	{:else}
-		<div class="rounded-xl border border-border bg-bg px-4 py-3 text-sm text-text-muted">
+		<div class="rounded-control bg-bg px-4 py-3 text-sm text-text-muted">
 			{m.contract_details_not_available()}
 		</div>
 	{/if}

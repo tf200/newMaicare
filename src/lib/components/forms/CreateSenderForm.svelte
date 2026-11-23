@@ -199,7 +199,7 @@
 					bind:value={$form.types}
 					aria-invalid={$errors.types ? 'true' : undefined}
 					aria-describedby={$errors.types ? 'sender-type-error' : undefined}
-					class="w-full rounded-xl border border-border bg-surface px-4 py-3.5 text-text outline-hidden transition-[border-color,box-shadow] focus:border-brand focus:ring-2 focus:ring-brand/20"
+					class="h-9 w-full rounded-control border border-border bg-surface px-3 text-sm text-text outline-hidden transition-[border-color,box-shadow] focus:border-brand focus:ring-2 focus:ring-brand/20"
 				>
 					{#each typeOptions as option (option.value)}
 						<option value={option.value}>{option.label}</option>
@@ -282,7 +282,7 @@
 		{/if}
 		{#if lookupMessage}
 			<div
-				class="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning"
+				class="rounded-control border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-strong"
 				role="status"
 				aria-live="polite"
 			>
@@ -385,7 +385,7 @@
 
 		{#if errorMessage}
 			<div
-				class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
 				role="alert"
 			>
 				{errorMessage}

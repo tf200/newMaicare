@@ -189,16 +189,13 @@
 >
 	<form id={formId} use:enhance class="space-y-5">
 		{#if isFetching}
-			<div
-				class="rounded-xl border border-border bg-bg px-4 py-3 text-sm text-text-muted"
-				role="status"
-			>
+			<div class="rounded-control bg-bg px-4 py-3 text-sm text-text-muted" role="status">
 				{m.loading_organization_details()}
 			</div>
 		{/if}
 		{#if loadErrorMessage}
 			<div
-				class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
 				role="alert"
 			>
 				{loadErrorMessage}
@@ -285,7 +282,7 @@
 			{/if}
 			{#if lookupMessage}
 				<div
-					class="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning"
+					class="rounded-control border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-strong"
 					role="status"
 				>
 					{lookupMessage}
@@ -310,7 +307,7 @@
 
 		{#if submitErrorMessage}
 			<div
-				class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
 				role="alert"
 			>
 				{submitErrorMessage}

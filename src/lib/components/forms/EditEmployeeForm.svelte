@@ -93,7 +93,7 @@
 						console.error('Failed to refresh after updating employee:', error);
 					}
 				} catch (error) {
-					errorMessage = error instanceof Error ? error.message : 'Failed to update employee.';
+					errorMessage = error instanceof Error ? error.message : m.failed_update_employee();
 				}
 			}
 		}
@@ -151,20 +151,15 @@
 	];
 </script>
 
-<Modal
-	bind:open
-	title="Edit employee"
-	description="Update the employee information that can be changed."
-	size="4xl"
->
+<Modal bind:open title={m.edit_employee()} description={m.edit_employee_description()} size="4xl">
 	<form id={formId} use:enhance class="space-y-6">
 		{#if errorMessage}<div
-				class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
 			>
 				{errorMessage}
 			</div>{/if}
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.personal_information()}
 			</h3>
 			<div class="grid gap-5 md:grid-cols-2">
@@ -187,7 +182,7 @@
 			</div>
 		</section>
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.contact_details()}
 			</h3>
 			<div class="grid gap-5 md:grid-cols-2">
@@ -203,7 +198,7 @@
 			</div>
 		</section>
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.employment_role()}
 			</h3>
 			<div class="grid gap-5 md:grid-cols-2">
@@ -227,28 +222,25 @@
 					bind:value={$form.manager_employee_id}
 					labelFn={(manager: EmployeeListItem) => `${manager.first_name} ${manager.last_name}`}
 					valueFn={(manager: EmployeeListItem) => manager.id}
-					placeholder="Search manager"
+					placeholder={m.search_manager_placeholder()}
 				/>
 			</div>
 		</section>
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.status()}
 			</h3>
 			<div class="grid gap-4 md:grid-cols-3">
-				<Checkbox label="Has borrowed equipment" bind:checked={$form.has_borrowed} /><Checkbox
+				<Checkbox label={m.borrowed_equipment()} bind:checked={$form.has_borrowed} /><Checkbox
 					label={m.out_of_service()}
 					bind:checked={$form.out_of_service}
-				/><Checkbox label="Archived" bind:checked={$form.is_archived} />
+				/><Checkbox label={m.employee_archived()} bind:checked={$form.is_archived} />
 			</div>
 		</section>
 		<button type="submit" class="hidden" aria-hidden="true"></button>
 	</form>
-	{#snippet footer()}<div class="flex justify-end gap-3">
-			<Button variant="ghost" onclick={() => (open = false)} disabled={$delayed}
-				>{m.cancel()}</Button
-			><Button variant="primary" form={formId} type="submit" isLoading={$delayed}
-				>{m.save_changes()}</Button
-			>
-		</div>{/snippet}
+	{#snippet footer()}
+		<Button variant="ghost" onclick={() => (open = false)} disabled={$delayed}>{m.cancel()}</Button>
+		<Button form={formId} type="submit" isLoading={$delayed}>{m.save_changes()}</Button>
+	{/snippet}
 </Modal>

@@ -40,7 +40,7 @@
 			totalCount = data.count;
 			hasMore = data.next != null;
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Failed to load contacts';
+			error = e instanceof Error ? e.message : m.failed_load_contacts();
 		} finally {
 			loading = false;
 		}

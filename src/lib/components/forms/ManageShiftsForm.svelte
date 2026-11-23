@@ -188,7 +188,7 @@
 >
 	<div class="space-y-6">
 		{#if isFetching}
-			<div class="rounded-xl border border-border bg-bg px-4 py-3 text-sm text-text-muted">
+			<div class="rounded-control bg-bg px-4 py-3 text-sm text-text-muted">
 				{m.loading_location_details()}
 			</div>
 		{/if}
