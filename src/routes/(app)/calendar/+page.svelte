@@ -2,11 +2,12 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { CalendarDays } from 'lucide-svelte';
+	import { Plus } from 'lucide-svelte';
 	import { listClients } from '$lib/api/clients';
 	import { listEmployees } from '$lib/api/employees';
 	import { createEvent, getEvent, listEvents, updateEvent } from '$lib/api/events';
 	import AppointmentForm from '$lib/components/forms/AppointmentForm.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import Calendar from '$lib/components/ui/Calendar.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
@@ -64,6 +65,9 @@
 	const canCreateAppointments = $derived(auth.hasPermission(PERMISSIONS.APPOINTMENT.CREATE));
 	const canEditAppointments = $derived(auth.hasPermission(PERMISSIONS.APPOINTMENT.UPDATE));
 	const canViewAllAppointments = $derived(auth.hasPermission(PERMISSIONS.APPOINTMENT.VIEW_ALL));
+	// The API only opens or changes events of the signed-in employee, so another employee's
+	// appointments are shown read-only instead of failing with "event not found".
+	const viewingOtherEmployee = $derived(Boolean(canViewAllAppointments && filteredEmployeeId));
 
 	$effect(() => () => {
 		requestController?.abort();
@@ -327,6 +331,8 @@
 				toast.success(m.appointment_created_success());
 			}
 
+			// closeWorkflow refuses while saving, so clear the flag first.
+			isSavingAppointment = false;
 			closeWorkflow(false);
 			if (currentRange) await fetchEvents(currentRange.start, currentRange.end);
 		} catch (error) {
@@ -339,41 +345,32 @@
 </script>
 
 <svelte:head>
-	<title>{m.appointments()} | MaiCare</title>
+	<title>{m.calendar_title()} | MaiCare</title>
 </svelte:head>
 
-<section class="space-y-6">
-	<header
-		class="relative overflow-hidden rounded-3xl border border-border bg-surface/90 p-6 shadow-sm"
-	>
-		<div
-			class="pointer-events-none absolute -top-20 -right-12 h-52 w-52 rounded-full bg-linear-to-br from-brand/15 to-success/10 blur-2xl"
-		></div>
-		<div class="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-			<div class="space-y-3">
-				<div class="flex items-center gap-3 text-sm font-semibold text-brand-strong">
-					<span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand/10">
-						<CalendarDays aria-hidden="true" class="h-5 w-5" />
-					</span>
-					<span>{m.calendar_schedule()}</span>
-				</div>
-				<h1 class="text-2xl font-bold tracking-tight text-text">{m.appointments()}</h1>
-				<p class="max-w-2xl text-sm font-medium text-text-muted">{m.appointments_subtitle()}</p>
-			</div>
-
+<section class="space-y-4 pb-12">
+	<header class="flex flex-wrap items-end justify-between gap-3">
+		<h1 class="text-xl font-semibold text-text">{m.calendar_title()}</h1>
+		<div class="flex w-full flex-wrap items-end gap-2 sm:w-auto">
 			{#if canViewAllAppointments}
-				<div class="w-full lg:w-80">
+				<div class="w-full sm:w-64">
 					<Combobox
-						label={m.filter_by_employee()}
+						label={m.calendar_showing()}
 						loadOptions={loadEmployeeOptions}
 						bind:value={filteredEmployeeId}
 						bind:displayValue={filteredEmployeeLabel}
-						placeholder={m.all_employees()}
+						placeholder={m.calendar_my_appointments()}
 						searchPlaceholder={m.search_employees()}
 						loadErrorText={m.calendar_employee_options_error()}
 						onchange={handleEmployeeFilterChange}
 					/>
 				</div>
+			{/if}
+			{#if canCreateAppointments}
+				<Button onclick={() => handleAddAppointment(new Date())}>
+					<Plus class="h-4 w-4" aria-hidden="true" />
+					{m.new_appointment()}
+				</Button>
 			{/if}
 		</div>
 	</header>
@@ -389,7 +386,9 @@
 	<Calendar
 		{appointments}
 		onAddAppointment={canCreateAppointments ? handleAddAppointment : undefined}
-		onEditAppointment={canEditAppointments ? handleEditAppointment : undefined}
+		onEditAppointment={canEditAppointments && !viewingOtherEmployee
+			? handleEditAppointment
+			: undefined}
 		onRangeChange={handleRangeChange}
 		loading={isLoadingAppointments}
 		initialLoading={isLoadingAppointments && !hasLoadedRange}

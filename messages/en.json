@@ -309,7 +309,7 @@
 	"unable_to_load_appointments": "Unable to load appointments",
 	"unable_to_save_appointment": "Unable to save appointment",
 	"edit_appointment": "Edit Appointment",
-	"new_appointment": "New Appointment",
+	"new_appointment": "New appointment",
 	"edit_appointment_description": "Modify the details of this appointment.",
 	"new_appointment_description": "Fill in the details to schedule a new appointment.",
 	"provide_start_end": "Please provide start and end date/time.",
@@ -2682,5 +2682,10 @@
 	"organization_edit": "Edit organization",
 	"organization_totals": "Totals",
 	"organization_no_locations": "No locations yet.",
-	"organization_no_locations_found": "No locations match your search."
+	"organization_no_locations_found": "No locations match your search.",
+	"calendar_title": "Calendar",
+	"calendar_showing": "Showing",
+	"calendar_my_appointments": "My appointments",
+	"calendar_list": "List",
+	"calendar_empty_period": "No appointments in this period"
 }

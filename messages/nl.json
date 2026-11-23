@@ -20,7 +20,7 @@
 	"unable_to_load_roles": "Kan rollen niet laden.",
 	"unable_to_load_departments": "Kan afdelingen niet laden.",
 	"clear_filters": "Filters wissen",
-	"view": "Bekijken",
+	"view": "Weergave",
 	"loondienst": "Loondienst",
 	"zzp": "ZZP",
 	"support": "Ondersteuning",
@@ -2682,5 +2682,10 @@
 	"organization_edit": "Organisatie bewerken",
 	"organization_totals": "Totalen",
 	"organization_no_locations": "Nog geen locaties.",
-	"organization_no_locations_found": "Geen locaties gevonden voor je zoekopdracht."
+	"organization_no_locations_found": "Geen locaties gevonden voor je zoekopdracht.",
+	"calendar_title": "Agenda",
+	"calendar_showing": "Weergave",
+	"calendar_my_appointments": "Mijn afspraken",
+	"calendar_list": "Lijst",
+	"calendar_empty_period": "Geen afspraken in deze periode"
 }

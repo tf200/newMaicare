@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { ChevronLeft, ChevronRight, Plus } from 'lucide-svelte';
 	import { SvelteDate, SvelteMap } from 'svelte/reactivity';
-	import Button from './Button.svelte';
 	import type { Appointment } from '$lib/types/appointments';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -33,6 +32,17 @@
 	}: Props = $props();
 
 	let view = $derived<CalendarView>(initialView);
+
+	// On a phone the month grid does not fit; open the list instead.
+	$effect.pre(() => {
+		if (
+			initialView === 'month' &&
+			typeof window !== 'undefined' &&
+			window.matchMedia('(max-width: 639px)').matches
+		) {
+			view = 'agenda';
+		}
+	});
 	let viewDate = $derived<Date>(new SvelteDate(selectedDate));
 	let weekScrollEl = $state<HTMLDivElement>();
 	let dayScrollEl = $state<HTMLDivElement>();
@@ -84,7 +94,8 @@
 
 	const daysOfWeek = $derived.by(() => {
 		const formatter = new Intl.DateTimeFormat(resolveLocale(), { weekday: 'short' });
-		const base = new Date(Date.UTC(2023, 0, 1));
+		// 2 January 2023 is a Monday: weeks start on Monday, as Dutch calendars do.
+		const base = new Date(Date.UTC(2023, 0, 2));
 		return Array.from({ length: 7 }, (_, i) => formatter.format(addDays(base, i)));
 	});
 	const months = $derived.by(() => {
@@ -104,7 +115,7 @@
 
 	const monthCells = $derived.by(() => {
 		const firstOfMonth = new Date(currentYear, currentMonth, 1);
-		const firstDay = firstOfMonth.getDay();
+		const firstDay = (firstOfMonth.getDay() + 6) % 7;
 		const gridStart = new Date(currentYear, currentMonth, 1 - firstDay);
 		const cells: Array<{ date: Date; isCurrentMonth: boolean }> = [];
 		for (let i = 0; i < 42; i++) {
@@ -116,7 +127,7 @@
 
 	const weekStart = $derived.by(() => {
 		const d = startOfDay(viewDate);
-		return addDays(d, -d.getDay());
+		return addDays(d, -((d.getDay() + 6) % 7));
 	});
 
 	const weekDays = $derived.by(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)));
@@ -131,8 +142,10 @@
 
 		if (view === 'month') {
 			// Get all days shown in month view (42 cells)
+			// Copy the last cell's date: it belongs to monthCells, and changing it here
+			// would mutate state inside this $derived (Svelte throws state_unsafe_mutation).
 			start = monthCells[0]?.date || new SvelteDate();
-			end = monthCells[monthCells.length - 1]?.date || new SvelteDate();
+			end = new SvelteDate(monthCells[monthCells.length - 1]?.date ?? Date.now());
 			end.setHours(23, 59, 59, 999);
 		} else if (view === 'week') {
 			start = weekStart;
@@ -360,8 +373,6 @@
 		return `${startStr} – ${endStr}`;
 	});
 
-	const appointmentLabel = (count: number) => (count === 1 ? m.appointment() : m.appointments());
-
 	const next = () => {
 		if (view === 'month') viewDate = new Date(currentYear, currentMonth + 1, 1);
 		else if (view === 'week') viewDate = addDays(viewDate, 7);
@@ -383,11 +394,26 @@
 	const getTypeColor = (kind: Appointment['kind']) =>
 		kind === 'reminder'
 			? 'border-warning/40 bg-warning/10 text-text'
-			: 'border-brand/30 bg-brand/10 text-text';
+			: 'border-brand/25 bg-brand/10 text-text';
+
+	const dotColor = (kind: Appointment['kind']) => (kind === 'reminder' ? 'bg-warning' : 'bg-brand');
+
+	const MONTH_VISIBLE = 3;
+
+	const views: Array<{ value: CalendarView; label: () => string }> = [
+		{ value: 'month', label: m.month },
+		{ value: 'week', label: m.week },
+		{ value: 'day', label: m.day },
+		{ value: 'agenda', label: m.calendar_list }
+	];
 
 	const formatTime = (value: string | Date) => {
 		const d = typeof value === 'string' ? new Date(value) : value;
-		return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+		return d.toLocaleTimeString(resolveLocale(), {
+			hour: '2-digit',
+			minute: '2-digit',
+			hour12: false
+		});
 	};
 
 	const eventAriaLabel = (appointment: Appointment) =>
@@ -396,26 +422,28 @@
 		kind === 'reminder' ? m.reminder_label() : m.appointment_label();
 </script>
 
-<div class="relative flex flex-col gap-6" aria-busy={loading}>
-	<!-- Calendar Header -->
-	<div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-		<div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-			<h2 class="min-w-0 text-xl font-semibold tracking-tight text-text sm:text-2xl">
-				{headerTitle}
-			</h2>
-			<div class="flex items-center rounded-xl border border-border bg-surface p-1 shadow-sm">
+<div
+	class="relative overflow-hidden rounded-card border border-border bg-surface shadow-sm"
+	aria-busy={loading}
+>
+	<!-- Toolbar: date navigation, period, status and view switch -->
+	<div
+		class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5"
+	>
+		<div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+			<div class="inline-flex items-center rounded-control border border-border bg-surface">
 				<button
 					type="button"
 					onclick={prev}
 					aria-label={m.previous()}
-					class="inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+					class="inline-flex h-8 w-8 items-center justify-center rounded-l-control text-text-muted hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
 				>
-					<ChevronLeft class="h-5 w-5" />
+					<ChevronLeft class="h-4 w-4" aria-hidden="true" />
 				</button>
 				<button
 					type="button"
 					onclick={goToday}
-					class="h-11 rounded-lg px-3 text-sm font-semibold transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+					class="h-8 border-x border-border px-3 text-sm text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
 				>
 					{m.today()}
 				</button>
@@ -423,150 +451,86 @@
 					type="button"
 					onclick={next}
 					aria-label={m.next()}
-					class="inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+					class="inline-flex h-8 w-8 items-center justify-center rounded-r-control text-text-muted hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
 				>
-					<ChevronRight class="h-5 w-5" />
+					<ChevronRight class="h-4 w-4" aria-hidden="true" />
 				</button>
 			</div>
-
-			<div class="sm:hidden">
-				<label class="sr-only" for="calendar-view">{m.view()}</label>
-				<select
-					id="calendar-view"
-					bind:value={view}
-					class="h-11 rounded-xl border border-border bg-surface px-3 text-sm font-bold text-text outline-hidden transition-all focus:ring-2 focus:ring-brand/20"
-				>
-					<option value="month">{m.month()}</option>
-					<option value="week">{m.week()}</option>
-					<option value="day">{m.day()}</option>
-					<option value="agenda">{m.agenda()}</option>
-				</select>
-			</div>
-
-			<div
-				class="hidden items-center rounded-xl border border-border bg-surface p-1 shadow-sm sm:flex"
-			>
-				<button
-					type="button"
-					onclick={() => (view = 'month')}
-					aria-pressed={view === 'month'}
-					class="rounded-lg px-3 py-1.5 text-sm font-bold transition-colors hover:bg-border/20 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {view ===
-					'month'
-						? 'bg-border/30 text-text'
-						: 'text-text-muted'}"
-				>
-					{m.month()}
-				</button>
-				<button
-					type="button"
-					onclick={() => (view = 'week')}
-					aria-pressed={view === 'week'}
-					class="rounded-lg px-3 py-1.5 text-sm font-bold transition-colors hover:bg-border/20 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {view ===
-					'week'
-						? 'bg-border/30 text-text'
-						: 'text-text-muted'}"
-				>
-					{m.week()}
-				</button>
-				<button
-					type="button"
-					onclick={() => (view = 'day')}
-					aria-pressed={view === 'day'}
-					class="rounded-lg px-3 py-1.5 text-sm font-bold transition-colors hover:bg-border/20 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {view ===
-					'day'
-						? 'bg-border/30 text-text'
-						: 'text-text-muted'}"
-				>
-					{m.day()}
-				</button>
-				<button
-					type="button"
-					onclick={() => (view = 'agenda')}
-					aria-pressed={view === 'agenda'}
-					class="rounded-lg px-3 py-1.5 text-sm font-bold transition-colors hover:bg-border/20 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {view ===
-					'agenda'
-						? 'bg-border/30 text-text'
-						: 'text-text-muted'}"
-				>
-					{m.agenda()}
-				</button>
-			</div>
+			<h2 class="min-w-0 text-base font-semibold text-text first-letter:uppercase">
+				{headerTitle}
+			</h2>
+			{#if loading}
+				<span class="text-sm text-text-muted" role="status">{m.calendar_loading()}</span>
+			{:else if hasLoaded && appointments.length === 0}
+				<span class="text-sm text-text-muted" role="status">{m.calendar_empty_period()}</span>
+			{/if}
 		</div>
 
-		{#if onAddAppointment}
-			<Button variant="primary" onclick={() => onAddAppointment?.(new Date())}>
-				<Plus class="mr-2 h-4 w-4" />
-				{m.add_appointment()}
-			</Button>
-		{/if}
+		<div
+			class="inline-flex rounded-control border border-border bg-surface p-0.5"
+			role="group"
+			aria-label={m.view()}
+		>
+			{#each views as option (option.value)}
+				<button
+					type="button"
+					onclick={() => (view = option.value)}
+					aria-pressed={view === option.value}
+					class="rounded-[6px] px-2.5 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {view ===
+					option.value
+						? 'bg-brand/10 font-medium text-brand'
+						: 'text-text-muted hover:text-text'}"
+				>
+					{option.label()}
+				</button>
+			{/each}
+		</div>
 	</div>
 
-	{#if loading}
-		<div
-			class="pointer-events-none absolute top-16 right-0 z-20 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-muted shadow-sm"
-			role="status"
-		>
-			{m.calendar_loading()}
-		</div>
-	{/if}
-
-	{#if hasLoaded && !loading && appointments.length === 0}
-		<div
-			class="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-surface px-6 py-8 text-center"
-			role="status"
-		>
-			<div class="text-base font-bold text-text">{m.calendar_empty_title()}</div>
-			<p class="mt-1 max-w-md text-sm text-text-muted">{m.calendar_empty_description()}</p>
-		</div>
-	{/if}
-
 	{#if initialLoading}
-		<div
-			class="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm"
-			role="status"
-			aria-label={m.calendar_loading()}
-		>
-			<div class="grid grid-cols-7 gap-px border-b border-border bg-border">
+		<div role="status" aria-label={m.calendar_loading()}>
+			<div class="grid grid-cols-7 border-b border-border">
 				{#each Array.from({ length: 7 }, (_, index) => index) as index (index)}
-					<div class="h-11 animate-pulse bg-bg/80"></div>
+					<div class="h-8 animate-pulse bg-bg/60"></div>
 				{/each}
 			</div>
-			<div class="grid min-h-[32rem] grid-cols-7 grid-rows-6 gap-px bg-border/60">
+			<div class="grid min-h-[30rem] grid-cols-7 grid-rows-6 gap-px bg-border/40">
 				{#each Array.from({ length: 42 }, (_, index) => index) as index (index)}
-					<div class="animate-pulse bg-surface p-3">
-						<div class="h-7 w-7 rounded-full bg-border/60"></div>
+					<div class="animate-pulse bg-surface p-2">
+						<div class="h-5 w-5 rounded-full bg-border/60"></div>
 					</div>
 				{/each}
 			</div>
 		</div>
 	{:else if view === 'month'}
-		<!-- Month View -->
-		<div class="overflow-x-auto rounded-3xl border border-border bg-surface shadow-sm">
-			<div class="grid min-w-[720px] grid-cols-7 border-b border-border bg-bg/60">
+		<div class="overflow-x-auto">
+			<div class="grid min-w-[640px] grid-cols-7 border-b border-border">
 				{#each daysOfWeek as day, i (i)}
-					<div
-						class="px-4 py-3 text-center text-[10px] font-bold tracking-widest text-text-subtle uppercase"
-					>
-						{day}
-					</div>
+					<div class="px-2 py-1.5 text-xs text-text-muted first-letter:uppercase">{day}</div>
 				{/each}
 			</div>
-
-			<div class="grid min-h-[600px] min-w-[720px] grid-cols-7 grid-rows-6 lg:min-h-[700px]">
-				{#each monthCells as { date, isCurrentMonth } (date.toISOString())}
+			<div class="grid min-w-[640px] grid-cols-7">
+				{#each monthCells as { date, isCurrentMonth }, index (date.toISOString())}
 					{@const dayApps = getAppointmentsForDate(date)}
 					<div
-						class="group relative border-r border-b border-border/50 p-2 transition-colors last:border-r-0 hover:bg-bg/70
-							{!isCurrentMonth ? 'bg-bg/50 text-text-subtle/50' : 'text-text'}"
+						class="group min-h-24 border-b border-border/60 p-1.5 lg:min-h-28 {index % 7 === 6
+							? ''
+							: 'border-r'} {isCurrentMonth ? '' : 'bg-bg/50'}"
 					>
-						<div class="mb-1 flex items-start justify-between">
+						<div class="flex items-center justify-between">
 							<button
 								type="button"
 								onclick={() => {
 									viewDate = new Date(date);
+									view = 'day';
 								}}
-								class="inline-flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none
-					{isToday(date) ? 'bg-brand text-white hover:bg-brand-hover' : ''}"
+								class="inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {isToday(
+									date
+								)
+									? 'bg-brand font-semibold text-white'
+									: isCurrentMonth
+										? 'text-text hover:bg-bg'
+										: 'text-text-subtle hover:bg-bg'}"
 							>
 								<span class="sr-only"
 									>{formatDate(date, {
@@ -578,116 +542,115 @@
 								>
 								<span aria-hidden="true">{date.getDate()}</span>
 							</button>
-
-							{#if onAddAppointment}<button
+							{#if onAddAppointment}
+								<button
 									type="button"
 									onclick={() => onAddAppointment?.(new Date(date))}
-									class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-all hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+									class="inline-flex h-6 w-6 items-center justify-center rounded text-text-subtle opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
 									aria-label={m.add_appointment_on_date({
 										date: formatDate(date, { year: 'numeric', month: 'short', day: 'numeric' })
 									})}
 								>
-									<Plus class="h-4 w-4 text-text-muted" />
+									<Plus class="h-3.5 w-3.5" aria-hidden="true" />
 								</button>
 							{/if}
 						</div>
 
-						<div class="flex flex-col gap-1">
-							{#if dayApps.length > 0}
-								{@const first = dayApps[0]}
-								<button
-									type="button"
-									onclick={() => onEditAppointment?.(first)}
-									disabled={!onEditAppointment}
-									aria-label={eventAriaLabel(first)}
-									class="flex flex-col items-start rounded-lg border px-2 py-1.5 text-left text-[10px] leading-tight transition-all hover:shadow-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-default {getTypeColor(
-										first.kind
-									)}"
-								>
-									<span class="w-full truncate font-bold">{first.title}</span>
-									<span class="opacity-80">{formatTime(first.start)}</span>
-								</button>
-							{/if}
-
-							{#if dayApps.length > 1}
-								<button
-									type="button"
-									onclick={() => {
-										viewDate = new Date(date);
-										view = 'day';
-									}}
-									class="rounded-lg px-2 py-1 text-left text-[10px] font-bold text-text-muted hover:bg-border/30"
-									aria-label={m.calendar_more_on_date({
-										count: dayApps.length - 1,
-										date: formatDate(date, { month: 'long', day: 'numeric' })
-									})}
-								>
-									+{dayApps.length - 1}
-									{m.more()}
-								</button>
-							{/if}
-						</div>
+						<ul class="mt-0.5 space-y-px">
+							{#each dayApps.slice(0, MONTH_VISIBLE) as app (app.id + app.start)}
+								<li>
+									<button
+										type="button"
+										onclick={() => onEditAppointment?.(app)}
+										disabled={!onEditAppointment}
+										aria-label={eventAriaLabel(app)}
+										title={`${formatTime(app.start)} ${app.title}`}
+										class="flex w-full items-center gap-1 rounded px-1 py-0.5 text-left text-xs hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-default"
+									>
+										<span class="h-1.5 w-1.5 shrink-0 rounded-full {dotColor(app.kind)}"></span>
+										<span class="shrink-0 text-text-muted tabular-nums"
+											>{formatTime(app.start)}</span
+										>
+										<span class="truncate text-text">{app.title}</span>
+									</button>
+								</li>
+							{/each}
+						</ul>
+						{#if dayApps.length > MONTH_VISIBLE}
+							<button
+								type="button"
+								onclick={() => {
+									viewDate = new Date(date);
+									view = 'day';
+								}}
+								class="mt-px rounded px-1 text-xs text-text-muted hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+								aria-label={m.calendar_more_on_date({
+									count: dayApps.length - MONTH_VISIBLE,
+									date: formatDate(date, { month: 'long', day: 'numeric' })
+								})}
+							>
+								+{dayApps.length - MONTH_VISIBLE}
+								{m.more()}
+							</button>
+						{/if}
 					</div>
 				{/each}
 			</div>
 		</div>
 	{:else if view === 'week'}
-		<!-- Week View -->
-		<div class="overflow-x-auto rounded-3xl border border-border bg-surface shadow-sm">
+		<div class="overflow-x-auto">
 			<div
-				class="grid min-w-[960px] grid-cols-[80px_repeat(7,1fr)] border-b border-border bg-bg/60"
+				class="grid min-w-[760px] grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-border"
 			>
-				<div class="px-4 py-3 text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-					{m.time()}
-				</div>
+				<div></div>
 				{#each weekDays as d (d.toISOString())}
-					<div class="px-4 py-3">
-						<div class="flex items-baseline justify-between">
-							<div class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-								{formatDate(d, { weekday: 'short' })}
-							</div>
-							<div class="text-sm font-bold {isToday(d) ? 'text-brand-strong' : 'text-text'}">
-								{d.getDate()}
-							</div>
-						</div>
-					</div>
+					<button
+						type="button"
+						onclick={() => {
+							viewDate = new Date(d);
+							view = 'day';
+						}}
+						class="px-2 py-1.5 text-left text-xs first-letter:uppercase hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset {isToday(
+							d
+						)
+							? 'font-semibold text-brand'
+							: 'text-text-muted'}"
+					>
+						{formatDate(d, { weekday: 'short', day: 'numeric' })}
+					</button>
 				{/each}
 			</div>
 
-			<div class="max-h-[70vh] min-w-[960px] overflow-y-auto" bind:this={weekScrollEl}>
-				<div class="grid grid-cols-[80px_repeat(7,1fr)]">
-					<!-- Time labels -->
-					<div class="border-r border-border/50 bg-bg/40">
+			<div class="max-h-[70vh] min-w-[760px] overflow-y-auto" bind:this={weekScrollEl}>
+				<div class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]">
+					<div>
 						{#each slots as s (s.index)}
-							<div
-								class="h-10 border-b border-border/50 px-4 py-2 text-xs font-semibold text-text-muted"
-							>
+							<div class="h-10 border-b border-border/40 pr-2 text-right text-xs text-text-subtle">
 								{s.label}
 							</div>
 						{/each}
 					</div>
 
-					<!-- Day columns -->
 					{#each weekDays as day (day.toISOString())}
 						{@const items = weekDayLayouts.get(day.toISOString()) ?? []}
-						<div class="relative border-r border-border/50 last:border-r-0">
-							<!-- Clickable slots -->
+						<div class="relative border-l border-border/60">
 							{#if onAddAppointment}
 								{#each slots as s (s.index)}
 									<button
 										type="button"
 										onclick={() => onAddAppointment?.(slotDateTime(day, s.minutesFromStart))}
-										class="group block h-10 w-full border-b border-border/50 text-left transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
+										class="block h-10 w-full border-b border-border/40 hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
 										aria-label={m.add_appointment_on_date({
-											date: `${formatDate(day, { weekday: 'short', month: 'short', day: 'numeric' })} ${
-												s.time
-											}`
+											date: `${formatDate(day, { weekday: 'short', month: 'short', day: 'numeric' })} ${s.time}`
 										})}
 									></button>
 								{/each}
+							{:else}
+								{#each slots as s (s.index)}
+									<div class="h-10 border-b border-border/40"></div>
+								{/each}
 							{/if}
 
-							<!-- Appointment blocks (overlap-aware) -->
 							<div class="pointer-events-none absolute inset-0">
 								{#each items as item (item.app.id + '-' + item.start.toISOString())}
 									{@const pos = blockPosition(item.start, item.end, day, WEEK_SLOT_HEIGHT_PX)}
@@ -698,19 +661,14 @@
 										onclick={() => onEditAppointment?.(item.app)}
 										disabled={!onEditAppointment}
 										aria-label={eventAriaLabel(item.app)}
-										class="pointer-events-auto absolute rounded-xl border px-2 py-1 text-left text-[11px] leading-tight shadow-sm backdrop-blur-sm transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-default {getTypeColor(
+										title={`${formatTime(item.start)}–${formatTime(item.end)} ${item.app.title}`}
+										class="pointer-events-auto absolute overflow-hidden rounded-md border px-1.5 py-0.5 text-left text-xs leading-tight hover:shadow-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-default {getTypeColor(
 											item.app.kind
 										)}"
-										style={`top:${pos.top + 2}px;height:${pos.height - 4}px;left:calc(${left}% + 4px);width:calc(${width}% - 8px);`}
+										style={`top:${pos.top + 1}px;height:${pos.height - 2}px;left:calc(${left}% + 2px);width:calc(${width}% - 4px);`}
 									>
-										<div class="min-w-0">
-											<div class="truncate font-bold">{item.app.title}</div>
-											{#if pos.height >= 52}
-												<div class="mt-0.5 truncate text-[10px] font-semibold opacity-80">
-													{formatTime(item.start)}–{formatTime(item.end)}
-												</div>
-											{/if}
-										</div>
+										<span class="text-text-muted tabular-nums">{formatTime(item.start)}</span>
+										<span class="font-medium">{item.app.title}</span>
 									</button>
 								{/each}
 							</div>
@@ -720,156 +678,114 @@
 			</div>
 		</div>
 	{:else if view === 'day'}
-		<!-- Day View -->
-		<div class="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
-			<div
-				class="grid grid-cols-[72px_1fr] border-b border-border bg-bg/60 sm:grid-cols-[96px_1fr]"
-			>
-				<div class="px-4 py-3 text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-					{m.time()}
-				</div>
-				<div class="px-4 py-3 text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-					{formatDate(viewDate, { weekday: 'long', month: 'short', day: 'numeric' })}
-				</div>
-			</div>
-			<div class="max-h-[70vh] overflow-y-auto" bind:this={dayScrollEl}>
-				<div class="grid grid-cols-[72px_1fr] sm:grid-cols-[96px_1fr]">
-					<div class="border-r border-border/50 bg-bg/40">
-						{#each slots as s (s.index)}
-							<div
-								class="h-12 border-b border-border/50 px-4 py-3 text-xs font-semibold text-text-muted"
-							>
-								{s.label}
-							</div>
-						{/each}
-					</div>
-					<div class="relative">
-						{#if onAddAppointment}
-							{#each slots as s (s.index)}
-								<button
-									type="button"
-									onclick={() => onAddAppointment?.(slotDateTime(viewDate, s.minutesFromStart))}
-									class="block h-12 w-full border-b border-border/50 text-left transition-colors hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
-									aria-label={m.add_appointment_on_date({
-										date: `${formatDate(viewDate, { weekday: 'short', month: 'short', day: 'numeric' })} ${
-											s.time
-										}`
-									})}
-								></button>
-							{/each}
-						{/if}
-
-						<div class="pointer-events-none absolute inset-0">
-							{#each dayLayout as item (item.app.id + '-' + item.start.toISOString())}
-								{@const pos = blockPosition(item.start, item.end, viewDate, DAY_SLOT_HEIGHT_PX)}
-								{@const left = (item.col / item.cols) * 100}
-								{@const width = 100 / item.cols}
-								<button
-									type="button"
-									onclick={() => onEditAppointment?.(item.app)}
-									disabled={!onEditAppointment}
-									aria-label={eventAriaLabel(item.app)}
-									class="pointer-events-auto absolute rounded-2xl border px-3 py-2 text-left text-sm leading-tight shadow-sm transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-default {getTypeColor(
-										item.app.kind
-									)}"
-									style={`top:${pos.top + 6}px;height:${pos.height - 12}px;left:calc(${left}% + 8px);width:calc(${width}% - 16px);`}
-								>
-									<div class="flex items-start justify-between gap-3">
-										<div class="min-w-0">
-											<div class="truncate font-bold">{item.app.title}</div>
-											<div class="mt-0.5 text-xs font-semibold opacity-80">
-												{formatTime(item.start)}–{formatTime(item.end)}
-											</div>
-										</div>
-										<div
-											class="shrink-0 rounded-full bg-surface/80 px-2 py-1 text-[10px] font-bold tracking-widest text-text uppercase"
-										>
-											{kindLabel(item.app.kind)}
-										</div>
-									</div>
-								</button>
-							{/each}
+		<div class="max-h-[70vh] overflow-y-auto" bind:this={dayScrollEl}>
+			<div class="grid grid-cols-[3.5rem_minmax(0,1fr)]">
+				<div>
+					{#each slots as s (s.index)}
+						<div class="h-12 border-b border-border/40 pr-2 text-right text-xs text-text-subtle">
+							{s.label}
 						</div>
+					{/each}
+				</div>
+				<div class="relative border-l border-border/60">
+					{#if onAddAppointment}
+						{#each slots as s (s.index)}
+							<button
+								type="button"
+								onclick={() => onAddAppointment?.(slotDateTime(viewDate, s.minutesFromStart))}
+								class="block h-12 w-full border-b border-border/40 hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none focus-visible:ring-inset"
+								aria-label={m.add_appointment_on_date({
+									date: `${formatDate(viewDate, { weekday: 'short', month: 'short', day: 'numeric' })} ${s.time}`
+								})}
+							></button>
+						{/each}
+					{:else}
+						{#each slots as s (s.index)}
+							<div class="h-12 border-b border-border/40"></div>
+						{/each}
+					{/if}
+
+					<div class="pointer-events-none absolute inset-0">
+						{#each dayLayout as item (item.app.id + '-' + item.start.toISOString())}
+							{@const pos = blockPosition(item.start, item.end, viewDate, DAY_SLOT_HEIGHT_PX)}
+							{@const left = (item.col / item.cols) * 100}
+							{@const width = 100 / item.cols}
+							<button
+								type="button"
+								onclick={() => onEditAppointment?.(item.app)}
+								disabled={!onEditAppointment}
+								aria-label={eventAriaLabel(item.app)}
+								class="pointer-events-auto absolute overflow-hidden rounded-md border px-2 py-1 text-left text-sm leading-tight hover:shadow-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-default {getTypeColor(
+									item.app.kind
+								)}"
+								style={`top:${pos.top + 2}px;height:${pos.height - 4}px;left:calc(${left}% + 4px);width:calc(${width}% - 8px);`}
+							>
+								<span class="font-medium">{item.app.title}</span>
+								<span class="text-text-muted tabular-nums">
+									· {formatTime(item.start)}–{formatTime(item.end)}</span
+								>
+								{#if item.app.kind === 'reminder'}
+									<span class="text-text-muted"> · {kindLabel(item.app.kind)}</span>
+								{/if}
+							</button>
+						{/each}
 					</div>
 				</div>
 			</div>
 		</div>
 	{:else}
-		<!-- Agenda View -->
-		<div class="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
-			<div class="border-b border-border bg-bg/60 px-5 py-4">
-				<div class="flex flex-col gap-1">
-					<div class="text-[10px] font-bold tracking-widest text-text-subtle uppercase">
-						{m.next_7_days()}
-					</div>
-					<div class="text-sm font-semibold text-text-muted">
-						{m.showing_count({
-							count: agendaAppointments.length,
-							label: appointmentLabel(agendaAppointments.length)
-						})}
-					</div>
-				</div>
-			</div>
-
-			<div class="divide-y divide-border">
-				{#each weekDays as d (d.toISOString())}
-					{@const dayApps = agendaAppointments.filter((a) => isSameDay(new Date(a.start), d))}
-					<div class="px-5 py-4">
-						<div class="mb-3 flex items-center justify-between">
-							<div class="text-sm font-bold text-text">
-								{formatDate(d, { weekday: 'long', month: 'short', day: 'numeric' })}
-								{#if isToday(d)}
-									<span
-										class="ml-2 rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold tracking-widest text-brand-strong uppercase"
-									>
-										{m.today()}
-									</span>
-								{/if}
-							</div>
-							{#if onAddAppointment}<button
-									type="button"
-									onclick={() => onAddAppointment?.(new Date(d))}
-									class="min-h-11 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-bold text-text-muted transition hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-								>
-									{m.add()}
-								</button>
+		<ul class="divide-y divide-border">
+			{#each weekDays as d (d.toISOString())}
+				{@const dayApps = agendaAppointments.filter((a) => isSameDay(new Date(a.start), d))}
+				<li class="px-4 py-3">
+					<div class="flex items-center justify-between gap-2">
+						<h3 class="text-sm font-medium text-text first-letter:uppercase">
+							{formatDate(d, { weekday: 'long', day: 'numeric', month: 'long' })}
+							{#if isToday(d)}
+								<span class="ml-1 text-brand">· {m.today()}</span>
 							{/if}
-						</div>
-
-						{#if dayApps.length === 0}
-							<div class="text-sm text-text-muted">{m.no_appointments()}</div>
-						{:else}
-							<div class="grid gap-2 md:grid-cols-2">
-								{#each dayApps as app (app.id)}
+						</h3>
+						{#if onAddAppointment}
+							<button
+								type="button"
+								onclick={() => onAddAppointment?.(new Date(d))}
+								class="inline-flex h-7 w-7 items-center justify-center rounded text-text-subtle hover:bg-bg hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+								aria-label={m.add_appointment_on_date({
+									date: formatDate(d, { year: 'numeric', month: 'short', day: 'numeric' })
+								})}
+							>
+								<Plus class="h-4 w-4" aria-hidden="true" />
+							</button>
+						{/if}
+					</div>
+					{#if dayApps.length === 0}
+						<p class="text-sm text-text-subtle">{m.no_appointments()}</p>
+					{:else}
+						<ul class="mt-1 space-y-px">
+							{#each dayApps as app (app.id + app.start)}
+								<li>
 									<button
 										type="button"
 										onclick={() => onEditAppointment?.(app)}
 										disabled={!onEditAppointment}
 										aria-label={eventAriaLabel(app)}
-										class="flex items-start justify-between gap-3 rounded-2xl border p-3 text-left transition hover:shadow-sm focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-default {getTypeColor(
-											app.kind
-										)}"
+										class="-mx-1 flex w-[calc(100%+0.5rem)] items-center gap-2 rounded px-1 py-1 text-left text-sm hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:cursor-default"
 									>
-										<div class="min-w-0">
-											<div class="truncate font-bold text-text">{app.title}</div>
-											<div class="mt-1 text-xs font-semibold text-text-muted">
-												{formatTime(app.start)}
-												–
-												{formatTime(app.end)}
-											</div>
-										</div>
-										<div
-											class="shrink-0 rounded-full bg-surface/80 px-2 py-1 text-[10px] font-bold tracking-widest text-text uppercase"
+										<span class="h-2 w-2 shrink-0 rounded-full {dotColor(app.kind)}"></span>
+										<span class="w-24 shrink-0 text-text-muted tabular-nums"
+											>{formatTime(app.start)}–{formatTime(app.end)}</span
 										>
-											{kindLabel(app.kind)}
-										</div>
+										<span class="min-w-0 truncate text-text">{app.title}</span>
+										{#if app.kind === 'reminder'}
+											<span class="shrink-0 text-xs text-text-muted">{kindLabel(app.kind)}</span>
+										{/if}
 									</button>
-								{/each}
-							</div>
-						{/if}
-					</div>
-				{/each}
-			</div>
-		</div>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</li>
+			{/each}
+		</ul>
 	{/if}
 </div>
