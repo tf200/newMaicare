@@ -193,72 +193,62 @@
 			</div>
 		{/if}
 		{#if loadErrorMessage}
-			<div class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">
+			<div
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+				role="alert"
+			>
 				{loadErrorMessage}
 			</div>
 		{/if}
-		<div class="rounded-xl border border-brand/25 bg-brand/5 px-4 py-3 text-sm text-text-muted">
-			{m.shift_save_persisted_notice()}
-		</div>
+		<p class="text-sm text-text-muted">{m.shift_save_persisted_notice()}</p>
 
 		{#if location && !isFetching}
-			<div class="space-y-6">
+			<div class="space-y-3">
 				{#if draftShifts.length === 0}
 					<div
-						class="flex flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-border bg-surface px-4 py-16 text-center"
+						class="flex flex-col items-center justify-center gap-2 rounded-control border border-dashed border-border px-4 py-8 text-center"
 					>
-						<div
-							class="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand/10 text-brand shadow-inner"
-						>
-							<Clock class="h-8 w-8" />
-						</div>
-						<div>
-							<h3 class="text-lg font-bold tracking-tight text-text">{m.no_shifts_defined()}</h3>
-							<p class="mt-1 text-sm font-medium text-text-muted">
-								{m.add_first_shift_help()}
-							</p>
-						</div>
+						<Clock class="h-6 w-6 text-text-subtle" aria-hidden="true" />
+						<h3 class="text-sm font-semibold text-text">{m.no_shifts_defined()}</h3>
+						<p class="text-sm text-text-muted">{m.add_first_shift_help()}</p>
 					</div>
 				{:else}
-					<div class="space-y-5">
+					<ul class="divide-y divide-border rounded-control border border-border">
 						{#each draftShifts as draft, i (draft._localId)}
-							<div
-								class="relative flex flex-col gap-6 rounded-3xl border border-border bg-surface p-6 shadow-sm transition-all focus-within:border-brand/50 focus-within:ring-4 focus-within:ring-brand/10 hover:border-brand/30"
-							>
+							<li class="px-4 py-3">
 								{#if !draft.isEditing}
-									<div class="flex items-start justify-between gap-4">
+									<div class="flex items-center justify-between gap-4">
 										<div class="min-w-0 flex-1">
-											<div class="flex items-center gap-3">
-												<h4 class="truncate text-2xl font-black tracking-tight text-text">
-													{draft.data.shift || m.shift_number({ number: i + 1 })}
-												</h4>
-											</div>
-											<div class="mt-2 flex items-center gap-2 text-sm font-medium text-text-muted">
-												<Clock class="h-4 w-4" />
-												<span
-													>{draft.data.start_time.slice(0, 5)} &mdash; {draft.data.end_time.slice(
-														0,
-														5
-													)}</span
-												>
-											</div>
+											<h4 class="truncate text-sm font-semibold text-text">
+												{draft.data.shift || m.shift_number({ number: i + 1 })}
+											</h4>
+											<p
+												class="mt-0.5 flex items-center gap-1.5 text-sm text-text-muted tabular-nums"
+											>
+												<Clock class="h-3.5 w-3.5" aria-hidden="true" />
+												{draft.data.start_time.slice(0, 5)} &ndash; {draft.data.end_time.slice(
+													0,
+													5
+												)}
+											</p>
 										</div>
 
-										<div class="flex shrink-0 items-center gap-2">
+										<div class="flex shrink-0 items-center gap-1">
 											<PermissionGuard permission={PERMISSIONS.SHIFT.UPDATE}>
-												<button
+												<Button
 													type="button"
-													class="hover:ring-border-strong flex h-11 items-center justify-center rounded-2xl bg-surface px-4 text-sm font-bold text-text-subtle shadow-sm ring-1 ring-border transition-all hover:bg-bg hover:text-text focus:ring-2 focus:ring-brand/50 focus:outline-none"
+													variant="secondary"
+													size="sm"
 													onclick={() => startEdit(draft._localId)}
 												>
 													{m.edit()}
-												</button>
+												</Button>
 											</PermissionGuard>
 											{#if !draft.data.id}
 												<PermissionGuard permission={PERMISSIONS.SHIFT.CREATE}>
 													<button
 														type="button"
-														class="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface text-text-subtle shadow-sm ring-1 ring-border transition-all hover:bg-error hover:text-white hover:ring-error focus:ring-2 focus:ring-error/50 focus:outline-none"
+														class="flex h-8 w-8 items-center justify-center rounded-control text-text-subtle transition-colors hover:bg-error/10 hover:text-error focus-visible:ring-2 focus-visible:ring-error/50 focus-visible:outline-none"
 														onclick={() => removeShift(draft._localId)}
 														title={m.remove_shift()}
 														aria-label={m.remove_shift()}
@@ -270,79 +260,74 @@
 										</div>
 									</div>
 								{:else}
-									<div class="flex flex-col gap-5">
-										<div class="grid gap-5 sm:grid-cols-2">
+									<div class="flex flex-col gap-4 py-1">
+										<div class="grid gap-4 sm:grid-cols-2">
 											<div class="sm:col-span-2">
 												<Input
+													label={m.name()}
 													placeholder={m.placeholder_shift_name()}
 													bind:value={draft.data.shift}
 												/>
 											</div>
-											<div>
-												<Input
-													label={m.start()}
-													type="time"
-													value={draft.data.start_time.slice(0, 5)}
-													oninput={(e) => (draft.data.start_time = e.currentTarget.value)}
-												/>
-											</div>
-											<div>
-												<Input
-													label={m.end()}
-													type="time"
-													value={draft.data.end_time.slice(0, 5)}
-													oninput={(e) => (draft.data.end_time = e.currentTarget.value)}
-												/>
-											</div>
+											<Input
+												label={m.start()}
+												type="time"
+												value={draft.data.start_time.slice(0, 5)}
+												oninput={(e) => (draft.data.start_time = e.currentTarget.value)}
+											/>
+											<Input
+												label={m.end()}
+												type="time"
+												value={draft.data.end_time.slice(0, 5)}
+												oninput={(e) => (draft.data.end_time = e.currentTarget.value)}
+											/>
 										</div>
 
 										{#if draft.error}
 											<div
-												class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
+												class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+												role="alert"
 											>
 												{draft.error}
 											</div>
 										{/if}
 
-										<div class="flex items-center justify-end gap-3 pt-2">
+										<div class="flex items-center justify-end gap-2">
 											<Button
 												type="button"
 												variant="ghost"
+												size="sm"
 												onclick={() => cancelEdit(draft._localId)}
-												class="w-full sm:w-auto"
 											>
 												{m.cancel()}
 											</Button>
 											<Button
 												type="button"
-												variant="primary"
+												size="sm"
 												onclick={() => saveShift(draft._localId)}
 												isLoading={draft.isSaving}
-												class="w-full min-w-[140px] sm:w-auto"
 											>
 												{m.save_shift()}
 											</Button>
 										</div>
 									</div>
 								{/if}
-							</div>
+							</li>
 						{/each}
-					</div>
+					</ul>
 				{/if}
 
 				<PermissionGuard permission={PERMISSIONS.SHIFT.CREATE}>
 					<Button
 						type="button"
-						variant="ghost"
-						class="w-full gap-3 rounded-3xl border-2 border-dashed border-border py-8 text-text-muted transition-all hover:border-brand hover:bg-brand/5 hover:text-brand"
+						variant="secondary"
+						class="w-full"
 						onclick={addShift}
 						disabled={draftShifts.length >= 4}
 					>
-						<Plus class="h-6 w-6" />
-						<span class="text-base font-bold tracking-tight">
-							{m.add_shift()}
-							{draftShifts.length >= 4 ? m.max_shifts_reached() : ''}
-						</span>
+						<Plus class="h-4 w-4" aria-hidden="true" />
+						{m.add_shift()}
+						{draftShifts.length >= 4 ? m.max_shifts_reached() : ''}
 					</Button>
 				</PermissionGuard>
 			</div>
@@ -350,8 +335,6 @@
 	</div>
 
 	{#snippet footer()}
-		<div class="flex justify-end">
-			<Button variant="ghost" onclick={handleCancel} class="w-full sm:w-auto">{m.close()}</Button>
-		</div>
+		<Button variant="secondary" onclick={handleCancel}>{m.close()}</Button>
 	{/snippet}
 </Modal>

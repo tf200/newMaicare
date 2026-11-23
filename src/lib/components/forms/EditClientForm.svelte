@@ -414,8 +414,8 @@
 						error={formatFormError($errors.sender_id)}
 						loadErrorText={m.failed_load_senders()}
 					/>
-					<div class="rounded-xl border border-border bg-bg px-4 py-3">
-						<p class="text-xs font-semibold tracking-wide text-text-muted uppercase">
+					<div class="rounded-control bg-bg px-4 py-3">
+						<p class="text-xs text-text-muted">
 							{m.main_coordinator()}
 						</p>
 						<p class="mt-1 text-sm font-medium text-text">

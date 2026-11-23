@@ -117,11 +117,11 @@
 	onRequestClose={() => !$submitting}
 >
 	<form id={formId} use:enhance class="space-y-5">
-		<div class="rounded-2xl border border-border/70 bg-bg p-4">
-			<p class="text-xs font-semibold tracking-wide text-text-subtle uppercase">
+		<div class="rounded-control bg-bg px-4 py-3">
+			<p class="text-xs text-text-muted">
 				{m.invoice_balance()}
 			</p>
-			<p class="mt-1 text-2xl font-bold tracking-tight text-text">
+			<p class="mt-0.5 text-xl font-semibold text-text tabular-nums">
 				{formatCurrency(defaultAmount, currency)}
 			</p>
 			<p class="mt-1 text-xs text-text-muted">{m.payment_balance_help()}</p>

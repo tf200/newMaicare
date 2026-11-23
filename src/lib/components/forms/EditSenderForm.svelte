@@ -350,7 +350,7 @@
 				</div>
 				<div class="space-y-4">
 					{#each $form.contacts as contact, index (index)}
-						<div class="rounded-2xl border border-border bg-surface/80 p-4">
+						<div class="rounded-control border border-border p-4">
 							<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
 								<Input
 									label={m.contact_name()}
