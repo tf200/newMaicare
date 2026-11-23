@@ -370,7 +370,7 @@
 	"failed_load_organization": "Failed to load organization.",
 	"failed_load_locations": "Failed to load organization locations.",
 	"employees_description": "Keep a live view of staffing coverage, permissions, and team availability across MaiCare.",
-	"client_registration": "Client Registration",
+	"client_registration": "Client registration",
 	"client_registration_subtitle": "Please complete all sections to register a new client.",
 	"client_information": "Client Information",
 	"example_first_name": "John",
@@ -2718,5 +2718,13 @@
 	"schedules_error_shift": "Choose a shift.",
 	"schedules_error_employees": "Choose at least one employee.",
 	"schedules_error_details": "Something is missing. Close this panel and open it again.",
-	"schedules_error_assign": "Could not plan these employees. Please try again."
+	"schedules_error_assign": "Could not plan these employees. Please try again.",
+	"login_failed_title": "Couldn't sign in.",
+	"login_invalid_credentials": "The email address or password is incorrect.",
+	"login_unavailable": "Signing in isn't possible right now. Try again in a moment.",
+	"login_forgot_password_hint": "Forgot your password? Ask your manager or an administrator to reset it.",
+	"login_refer_client": "Referring a client?",
+	"login_show_password": "Show password",
+	"login_hide_password": "Hide password",
+	"login_too_many_attempts": "Too many attempts. Wait 15 minutes and try again."
 }

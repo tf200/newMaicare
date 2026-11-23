@@ -1,10 +1,15 @@
 <script lang="ts">
-	import { fly, fade } from 'svelte/transition';
+	import { fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { Eye, EyeOff } from 'lucide-svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Input from '$lib/components/ui/Input.svelte';
+	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
+	import LanguageSwitcher from '$lib/components/ui/LanguageSwitcher.svelte';
 	import { getAuthState } from '$lib/state/auth.svelte';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import { m } from '$lib/paraglide/messages';
 
 	let email = $state('');
@@ -15,184 +20,130 @@
 
 	const auth = getAuthState();
 
+	// The API answers with bare English texts; show the two common ones in the user's language.
+	const friendlyError = (message: string) => {
+		if (/invalid credentials/i.test(message)) return m.login_invalid_credentials();
+		if (/too many attempts/i.test(message)) return m.login_too_many_attempts();
+		return message;
+	};
+
 	async function handleSubmit(e: Event) {
 		e.preventDefault();
 		errorMessage = null;
 		isLoading = true;
 		try {
 			if (!auth) {
-				throw new Error('Auth context unavailable');
+				throw new Error(m.login_unavailable());
 			}
 			const data = await auth.authenticate({ email, password });
 			if (data.requires_2fa) {
-				errorMessage = 'Two-factor verification required.';
+				// The account has two-factor login: the code is asked on its own page.
+				// localizeHref adds the locale prefix that resolve() alone would drop.
+				// eslint-disable-next-line svelte/no-navigation-without-resolve
+				await goto(localizeHref(resolve('/(auth)/2fa')));
 				return;
 			}
-			await goto('/dashboard');
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			await goto(localizeHref(resolve('/(app)/dashboard')));
 		} catch (error) {
-			errorMessage = error instanceof Error ? error.message : 'Unable to sign in.';
+			errorMessage = error instanceof Error ? friendlyError(error.message) : m.login_unavailable();
 		} finally {
 			isLoading = false;
 		}
 	}
-
-	const transition = {
-		duration: 300,
-		easing: cubicOut,
-		y: 12
-	};
 </script>
 
 <svelte:head>
 	<title>{`${m.sign_in()} | MaiCare Solutions`}</title>
 </svelte:head>
 
-<div
-	class="relative flex min-h-screen items-center justify-center overflow-hidden bg-bg px-4 py-10"
->
+<div class="relative flex min-h-screen flex-col overflow-hidden bg-bg px-4 py-6">
 	<div class="pointer-events-none absolute inset-0" aria-hidden="true">
 		<div class="brand-orbit brand-orbit-left"></div>
 		<div class="brand-orbit brand-orbit-right"></div>
-		<div class="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-secondary/10 blur-3xl"></div>
-		<div class="absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-brand/10 blur-3xl"></div>
 	</div>
 
-	<div class="relative z-10 w-full max-w-md">
-		<!-- Main Card -->
-		<div class="relative">
-			<div
-				class="relative overflow-hidden rounded-3xl border border-border/50 bg-glass-surface p-8 shadow-2xl backdrop-blur-2xl transition-shadow duration-300 hover:shadow-[0_20px_50px_-24px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_20px_50px_-24px_rgba(0,0,0,0.5)]"
-				in:fly={transition}
-			>
-				<!-- Header Section -->
-				<div class="mb-10 text-center" in:fly={{ ...transition, delay: 100 }}>
-					<div
-						class="mx-auto mb-4 flex h-20 w-64 max-w-full items-center justify-center rounded-2xl bg-white px-4 shadow-sm ring-1 ring-border/50"
+	<div class="relative z-20 flex justify-end">
+		<LanguageSwitcher />
+	</div>
+
+	<main class="relative z-10 flex flex-1 items-center justify-center py-8">
+		<div
+			class="w-full max-w-sm rounded-card border border-border bg-surface p-6 shadow-card sm:p-8"
+			in:fly={{ duration: 250, easing: cubicOut, y: 8 }}
+		>
+			<div class="mb-6 text-center">
+				<!-- The logo has dark text: the white chip keeps it readable in dark mode. -->
+				<div class="mb-5 inline-flex rounded-control bg-white px-3 py-2">
+					<img
+						src="/maicare-logo.svg"
+						alt="MaiCare Solutions"
+						class="h-12 w-48 object-contain"
+						loading="eager"
+					/>
+				</div>
+				<h1 class="text-page-title font-bold text-text">{m.welcome_back()}</h1>
+				<p class="mt-1 text-sm text-text-muted">{m.enter_credentials()}</p>
+			</div>
+
+			<form onsubmit={handleSubmit} class="space-y-4">
+				{#if errorMessage}
+					<InlineErrorBanner title={m.login_failed_title()} message={errorMessage} />
+				{/if}
+
+				<Input
+					label={m.email_address()}
+					type="email"
+					id="email"
+					autocomplete="username"
+					bind:value={email}
+					placeholder={m.login_email_placeholder()}
+					required
+				/>
+
+				<Input
+					label={m.password()}
+					type={showPassword ? 'text' : 'password'}
+					id="password"
+					autocomplete="current-password"
+					bind:value={password}
+					placeholder={m.login_password_placeholder()}
+					class="pr-10"
+					required
+				>
+					<button
+						type="button"
+						onclick={() => (showPassword = !showPassword)}
+						class="absolute inset-y-0 right-2 flex items-center p-1 text-text-subtle transition-colors hover:text-text"
+						aria-label={showPassword ? m.login_hide_password() : m.login_show_password()}
+						aria-pressed={showPassword}
 					>
-						<img
-							src="/maicare-logo.svg"
-							alt="MaiCare Solutions"
-							class="h-16 w-56 object-contain"
-							loading="eager"
-						/>
-					</div>
-					<h1 class="text-3xl font-bold tracking-tight text-text">
-						{m.welcome_back()}
-					</h1>
-					<p class="mt-2 font-medium text-text-muted">
-						{m.enter_credentials()}
-					</p>
-				</div>
+						{#if showPassword}
+							<EyeOff class="h-4 w-4" aria-hidden="true" />
+						{:else}
+							<Eye class="h-4 w-4" aria-hidden="true" />
+						{/if}
+					</button>
+				</Input>
 
-				<form onsubmit={handleSubmit} class="space-y-6">
-					{#if errorMessage}
-						<div
-							class="rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm font-semibold text-error"
-							style="animation: shake 0.4s ease-out"
-							in:fly={{ ...transition, delay: 0 }}
-							out:fade={{ duration: 150 }}
-						>
-							{errorMessage}
-						</div>
-					{/if}
-					<!-- Staggered Input Fields -->
-					<div in:fly={{ ...transition, delay: 80 }}>
-						<Input
-							label={m.email_address()}
-							type="email"
-							id="email"
-							bind:value={email}
-							placeholder={m.login_email_placeholder()}
-							required
-						/>
-					</div>
+				<Button type="submit" size="lg" class="w-full" {isLoading}>
+					{isLoading ? m.verifying() : m.sign_in()}
+				</Button>
 
-					<div class="relative" in:fly={{ ...transition, delay: 160 }}>
-						<Input
-							label={m.password()}
-							type={showPassword ? 'text' : 'password'}
-							id="password"
-							bind:value={password}
-							placeholder={m.login_password_placeholder()}
-							class="pr-12"
-							required
-						>
-							<button
-								type="button"
-								onclick={() => (showPassword = !showPassword)}
-								class="absolute inset-y-0 right-3 flex items-center p-1.5 text-text-subtle transition-colors hover:text-text"
-							>
-								{#if showPassword}
-									<svg
-										class="h-5 w-5"
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2"
-										><path
-											d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"
-										/><line x1="1" y1="1" x2="23" y2="23" /></svg
-									>
-								{:else}
-									<svg
-										class="h-5 w-5"
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2"
-										><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle
-											cx="12"
-											cy="12"
-											r="3"
-										/></svg
-									>
-								{/if}
-							</button>
-						</Input>
-						<a
-							href="/forgot-password"
-							class="absolute top-0 right-1 text-xs font-bold text-secondary transition-colors hover:opacity-80"
-						>
-							{m.forgot_password()}
-						</a>
-					</div>
+				<p class="text-xs text-text-muted">{m.login_forgot_password_hint()}</p>
+			</form>
 
-					<!-- Form Action -->
-					<div in:fly={{ ...transition, delay: 240 }}>
-						<Button type="submit" size="lg" class="w-full" {isLoading}>
-							{isLoading ? m.verifying() : m.sign_in()}
-						</Button>
-					</div>
-				</form>
-
-				<!-- Footer Links -->
-				<div class="mt-8 text-center" in:fly={{ ...transition, delay: 280 }}>
-					<p class="text-sm font-medium text-text-muted">
-						{m.no_account()}
-						<a
-							href="/register"
-							class="font-bold text-secondary transition-colors hover:text-secondary dark:text-secondary dark:hover:text-secondary"
-						>
-							{m.client_registration()}
-						</a>
-					</p>
-				</div>
-			</div>
-
-			<div
-				class="mt-8 flex justify-center gap-6 text-xs font-semibold text-text-subtle"
-				in:fly={{ ...transition, delay: 320 }}
-			>
-				<a href="/privacy" class="transition-colors hover:text-text">
-					{m.privacy_policy()}
+			<p class="mt-6 border-t border-border pt-4 text-center text-sm text-text-muted">
+				{m.login_refer_client()}
+				<!-- localizeHref(resolve()) is resolved; the rule does not see through localizeHref. -->
+				<!-- eslint-disable svelte/no-navigation-without-resolve -->
+				<a href={localizeHref(resolve('/register'))} class="font-medium text-brand hover:underline">
+					{m.client_registration()}
 				</a>
-				<span>&bull;</span>
-				<a href="/help" class="transition-colors hover:text-text">
-					{m.help_center()}
-				</a>
-			</div>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			</p>
 		</div>
-	</div>
+	</main>
 </div>
 
 <style>
@@ -200,7 +151,7 @@
 		position: absolute;
 		width: min(38rem, 70vw);
 		aspect-ratio: 1;
-		opacity: 0.24;
+		opacity: 0.16;
 		background-image: radial-gradient(circle, var(--color-secondary) 0 5px, transparent 6px);
 		background-size: 44px 44px;
 		mask-image: radial-gradient(circle, black 0 16%, transparent 66%);
@@ -220,7 +171,7 @@
 
 	@media (max-width: 640px) {
 		.brand-orbit {
-			opacity: 0.16;
+			opacity: 0.1;
 			background-size: 34px 34px;
 		}
 	}

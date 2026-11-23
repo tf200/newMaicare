@@ -370,7 +370,7 @@
 	"failed_load_organization": "Organisatie laden mislukt.",
 	"failed_load_locations": "Organisatielocaties laden mislukt.",
 	"employees_description": "Houd een live overzicht van personeelsdekking, rechten en teambeschikbaarheid in MaiCare.",
-	"client_registration": "cliëntregistratie",
+	"client_registration": "Cliëntregistratie",
 	"client_registration_subtitle": "Vul alle secties in om een nieuwe cliënt te registreren.",
 	"client_information": "cliëntinformatie",
 	"example_first_name": "Jan",
@@ -2718,5 +2718,13 @@
 	"schedules_error_shift": "Kies een dienst.",
 	"schedules_error_employees": "Kies minstens één medewerker.",
 	"schedules_error_details": "Er ontbreekt iets. Sluit dit venster en open het opnieuw.",
-	"schedules_error_assign": "Kon deze medewerkers niet inplannen. Probeer het opnieuw."
+	"schedules_error_assign": "Kon deze medewerkers niet inplannen. Probeer het opnieuw.",
+	"login_failed_title": "Inloggen is niet gelukt.",
+	"login_invalid_credentials": "Het e-mailadres of wachtwoord klopt niet.",
+	"login_unavailable": "Inloggen lukt nu niet. Probeer het zo opnieuw.",
+	"login_forgot_password_hint": "Wachtwoord vergeten? Vraag uw leidinggevende of een beheerder om het opnieuw in te stellen.",
+	"login_refer_client": "Wilt u een cliënt aanmelden?",
+	"login_show_password": "Wachtwoord tonen",
+	"login_hide_password": "Wachtwoord verbergen",
+	"login_too_many_attempts": "Te veel pogingen. Wacht 15 minuten en probeer het opnieuw."
 }
