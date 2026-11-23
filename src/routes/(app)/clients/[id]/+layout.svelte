@@ -3,6 +3,15 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import TabNav, { type TabNavItem } from '$lib/components/ui/TabNav.svelte';
+	import {
+		ClipboardList,
+		IdCard,
+		LayoutDashboard,
+		NotebookPen,
+		Stethoscope,
+		Target,
+		Users
+	} from 'lucide-svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { PERMISSIONS } from '$lib/config/permissions';
@@ -34,11 +43,13 @@
 			{
 				href: localizeHref(resolve('/(app)/clients/[id]', { id })),
 				label: m.overview(),
+				icon: LayoutDashboard,
 				active: routeId === '/(app)/clients/[id]'
 			},
 			{
 				href: localizeHref(resolve('/(app)/clients/[id]/medical', { id })),
 				label: m.medical_dossier(),
+				icon: Stethoscope,
 				active: routeId === '/(app)/clients/[id]/medical'
 			},
 			...(auth.hasPermission(PERMISSIONS.APPOINTMENT_CARD.VIEW)
@@ -46,6 +57,7 @@
 						{
 							href: localizeHref(resolve('/(app)/clients/[id]/documents', { id })),
 							label: m.appointment_card(),
+							icon: IdCard,
 							active: routeId === '/(app)/clients/[id]/documents'
 						}
 					]
@@ -53,11 +65,13 @@
 			{
 				href: localizeHref(resolve('/(app)/clients/[id]/goals', { id })),
 				label: m.goals(),
+				icon: Target,
 				active: routeId === '/(app)/clients/[id]/goals'
 			},
 			{
 				href: localizeHref(resolve('/(app)/clients/[id]/reports', { id })),
 				label: m.progress_reports(),
+				icon: NotebookPen,
 				count: clientCounts?.reports,
 				active: routeId === '/(app)/clients/[id]/reports'
 			}
@@ -66,6 +80,7 @@
 			items.push({
 				href: localizeHref(resolve('/(app)/clients/[id]/contracts', { id })),
 				label: m.contracts(),
+				icon: ClipboardList,
 				count: clientCounts?.contracts,
 				active: routeId === '/(app)/clients/[id]/contracts'
 			});
@@ -73,6 +88,7 @@
 		items.push({
 			href: localizeHref(resolve('/(app)/clients/[id]/involved-employees', { id })),
 			label: m.involved_employees(),
+			icon: Users,
 			active: routeId === '/(app)/clients/[id]/involved-employees'
 		});
 		return items;
