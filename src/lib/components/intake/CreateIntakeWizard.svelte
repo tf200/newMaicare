@@ -163,7 +163,7 @@
 			family_situation: data.family_situation,
 			psychological_state: data.psychological_state,
 			self_sufficiency: data.self_sufficiency,
-			evaluation_interval_weeks: data.evaluation_interval_weeks,
+			evaluation_intervals_weeks: data.evaluation_interval_weeks,
 			sender_id: data.sender_id,
 			assigned_location_id: data.assigned_location_id,
 			risk_assessment: data.risk_assessment,
