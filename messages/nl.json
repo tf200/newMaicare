@@ -890,7 +890,7 @@
 	"clients_under_care": "cliënten in zorg",
 	"active_caregivers": "Actieve zorgverleners",
 	"organization_details": "Organisatiedetails",
-	"search_locations_placeholder": "Zoek locaties...",
+	"search_locations_placeholder": "Zoek locaties",
 	"locations_description": "Beschikbaarheid over organisatielocaties.",
 	"beds": "bedden",
 	"organization_not_available": "Organisatie niet beschikbaar.",
@@ -2671,5 +2671,16 @@
 	"registration_enrolled": "staat nu ingeschreven",
 	"registration_employed": "Heeft werk",
 	"registration_not_employed": "Geen werk",
-	"registration_guardians": "Wettelijk vertegenwoordigers"
+	"registration_guardians": "Wettelijk vertegenwoordigers",
+	"organization_clients_in_care": "Cliënten in zorg",
+	"organization_beds_free": "Vrije bedden",
+	"organization_beds_free_value": "{free} van {total}",
+	"organization_beds_used": "{used} van {total} bedden bezet",
+	"organization_no_capacity": "Geen capaciteit ingesteld",
+	"organization_shifts": "Diensten",
+	"organization_summary": "{locations} locaties · {employees} medewerkers · {clients} cliënten",
+	"organization_edit": "Organisatie bewerken",
+	"organization_totals": "Totalen",
+	"organization_no_locations": "Nog geen locaties.",
+	"organization_no_locations_found": "Geen locaties gevonden voor je zoekopdracht."
 }

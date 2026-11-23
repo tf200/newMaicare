@@ -82,7 +82,8 @@ export function listOrganizationLocations(
 		searchParams.set('page_size', String(params.pageSize));
 	}
 	if (params.name) {
-		searchParams.set('name', params.name);
+		// The API filters location names with the `search` parameter.
+		searchParams.set('search', params.name);
 	}
 
 	const query = searchParams.toString();

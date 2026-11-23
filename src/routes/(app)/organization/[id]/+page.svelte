@@ -4,20 +4,24 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { SvelteURL, SvelteURLSearchParams } from 'svelte/reactivity';
-	import { Building2, Pencil, Plus, Search, Users, Warehouse, Clock } from 'lucide-svelte';
+	import { Clock, Pencil, Plus, Search } from 'lucide-svelte';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { getBreadcrumbsState } from '$lib/state/breadcrumbs.svelte';
 	import { getAuthState } from '$lib/state/auth.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import DataTable, { type DataTableColumn } from '$lib/components/ui/DataTable.svelte';
+	import Card from '$lib/components/ui/Card.svelte';
+	import Pagination from '$lib/components/ui/Pagination.svelte';
 	import InlineErrorBanner from '$lib/components/ui/InlineErrorBanner.svelte';
-	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
-	import StatCard from '$lib/components/ui/StatCard.svelte';
 	import CreateLocationForm from '$lib/components/forms/CreateLocationForm.svelte';
 	import EditLocationForm from '$lib/components/forms/EditLocationForm.svelte';
 	import ManageShiftsForm from '$lib/components/forms/ManageShiftsForm.svelte';
+	import EditOrganizationForm from '$lib/components/forms/EditOrganizationForm.svelte';
 	import { getLocation } from '$lib/api/organizations';
-	import type { GetOrganizationResponse, OrganizationLocation } from '$lib/types/api';
+	import type {
+		GetOrganizationResponse,
+		OrganizationCounts,
+		OrganizationLocation
+	} from '$lib/types/api';
 	import { PERMISSIONS } from '$lib/config/permissions';
 	import type { PageProps } from './$types';
 
@@ -26,18 +30,29 @@
 	const organizationDataPromise = $derived.by(() => data.organizationData);
 	const countsDataPromise = $derived.by(() => data.countsData);
 	const locationsDataPromise = $derived.by(() => data.locationsData);
-	const currentPage = $derived.by(() => data.initial.page);
 	const pageSize = $derived.by(() => data.initial.pageSize);
 	const appliedSearch = $derived.by(() => (data.initial.filters.name ?? '').trim());
 
 	const breadcrumbs = getBreadcrumbsState();
 	const auth = getAuthState();
+	const canUpdateOrganization = $derived(auth.hasPermission(PERMISSIONS.ORGANISATION.UPDATE));
+	const canCreateLocation = $derived(auth.hasPermission(PERMISSIONS.LOCATION.CREATE));
+	const canUpdateLocation = $derived(auth.hasPermission(PERMISSIONS.LOCATION.UPDATE));
+	const canViewLocations = $derived(auth.hasPermission(PERMISSIONS.LOCATION.VIEW));
+	const canViewShifts = $derived(auth.hasPermission(PERMISSIONS.SHIFT.VIEW));
+	let showEditOrganization = $state(false);
+
 	$effect(() => {
-		breadcrumbs.items = [
+		const base = [
 			{ label: m.breadcrumb_home(), href: resolve('/(app)/dashboard') },
-			{ label: m.organizations(), href: resolve('/(app)/organization') },
-			{ label: m.breadcrumb_organization_detail() }
+			{ label: m.organizations(), href: resolve('/(app)/organization') }
 		];
+		breadcrumbs.items = [...base, { label: m.breadcrumb_organization_detail() }];
+		organizationDataPromise.then((result) => {
+			if (result.organization) {
+				breadcrumbs.items = [...base, { label: result.organization.name }];
+			}
+		});
 		return () => {
 			breadcrumbs.items = [];
 		};
@@ -138,22 +153,17 @@
 		}
 	};
 
-	const columns = $derived<DataTableColumn[]>([
-		{ key: 'name', label: m.location() },
-		{ key: 'address', label: m.address() },
-		{ key: 'occupancy', label: m.occupancy(), width: '200px' },
-		{ key: 'available', label: m.available(), align: 'right', width: '120px' },
-		{ key: 'updated_at', label: m.updated(), align: 'right', width: '140px' },
-		{ key: 'actions', label: '', align: 'right', width: '60px' }
-	]);
-
 	const resolveLocale = () => (getLocale() === 'nl' ? 'nl-NL' : 'en-GB');
-	const formatDate = (value: string) =>
-		new Date(value).toLocaleDateString(resolveLocale(), {
-			day: '2-digit',
+	const formatDate = (value: string | null | undefined) => {
+		if (!value) return '';
+		const parsed = Date.parse(value);
+		if (Number.isNaN(parsed)) return '';
+		return new Intl.DateTimeFormat(resolveLocale(), {
+			day: 'numeric',
 			month: 'short',
 			year: 'numeric'
-		});
+		}).format(parsed);
+	};
 
 	const formatNumber = (value: number) => new Intl.NumberFormat(resolveLocale()).format(value);
 
@@ -165,18 +175,65 @@
 		]);
 	};
 
-	const formatOptional = (value: string | null, fallback = '—') =>
-		value && value.trim().length > 0 ? value : fallback;
+	const streetLine = (street: string, number: string, addition: string | null | undefined) =>
+		`${street ?? ''} ${number ?? ''}${addition?.trim() ?? ''}`.trim();
 
-	const formatAddress = (organization: GetOrganizationResponse) => {
-		const addition = organization.house_number_addition?.trim() ?? '';
-		const suffix = addition.length > 0 ? addition : '';
-		return `${organization.street} ${organization.house_number}${suffix}`.trim();
-	};
+	const locationAddress = (row: OrganizationLocation) =>
+		[
+			streetLine(row.street, row.house_number, row.house_number_addition),
+			[row.postal_code, row.city].filter(Boolean).join(' ')
+		]
+			.filter(Boolean)
+			.join(', ');
 
 	const occupancyPercent = (location: OrganizationLocation) => {
 		if (!location.capacity || location.capacity <= 0) return null;
 		return Math.min(100, Math.round((location.occupied / location.capacity) * 100));
+	};
+
+	type Fact = { label: string; value: string; href?: string; sub?: string };
+
+	const detailFacts = (organization: GetOrganizationResponse): Fact[] => [
+		{
+			label: m.address(),
+			value: streetLine(
+				organization.street,
+				organization.house_number,
+				organization.house_number_addition
+			),
+			sub: [organization.postal_code, organization.city].filter(Boolean).join(' ') || undefined
+		},
+		{
+			label: m.email(),
+			value: organization.email ?? '',
+			href: organization.email ? `mailto:${organization.email}` : undefined
+		},
+		{ label: m.kvk_label(), value: organization.kvk_number ?? '' },
+		{ label: m.btw_label(), value: organization.btw_number ?? '' },
+		{ label: m.incident_last_changed(), value: formatDate(organization.updated_at) }
+	];
+
+	const totalFacts = (counts: OrganizationCounts, locations: OrganizationLocation[]): Fact[] => {
+		const facts: Fact[] = [
+			{ label: m.locations(), value: formatNumber(counts.location_count) },
+			{ label: m.organization_clients_in_care(), value: formatNumber(counts.client_count) },
+			{ label: m.employees(), value: formatNumber(counts.employee_count) }
+		];
+		// Bed totals are only exact when every location fits on this page and no search is applied.
+		if (!appliedSearch && locations.length === counts.location_count) {
+			const capacity = locations.reduce((sum, l) => sum + (l.capacity ?? 0), 0);
+			const available = locations.reduce((sum, l) => sum + (l.available ?? 0), 0);
+			if (capacity > 0) {
+				facts.push({
+					label: m.organization_beds_free(),
+					value: m.organization_beds_free_value({
+						free: formatNumber(available),
+						total: formatNumber(capacity)
+					})
+				});
+			}
+		}
+		return facts;
 	};
 </script>
 
@@ -184,125 +241,118 @@
 	<title>{m.breadcrumb_organization_detail()} | MaiCare</title>
 </svelte:head>
 
-{#snippet tableFilters()}
-	<div class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
-		<div class="relative w-full sm:w-auto">
-			<Search
-				class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-subtle"
-				aria-hidden="true"
-			/>
-			<input
-				type="text"
-				placeholder={m.search_locations_placeholder()}
-				aria-label={m.search_locations_placeholder()}
-				bind:value={searchTerm}
-				class="h-9 w-full rounded-xl border border-border bg-surface pr-3 pl-9 text-sm font-medium text-text-muted placeholder:text-text-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none sm:w-64"
-				onkeydown={(event) => {
-					if (event.key === 'Enter') applySearch();
-				}}
-				onblur={applySearch}
-			/>
-		</div>
-	</div>
-{/snippet}
-
-{#snippet nameCell(row: OrganizationLocation)}
-	<div class="flex items-center gap-4 py-1">
-		<div
-			class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand ring-1 ring-brand/20"
-		>
-			<Building2 class="h-5 w-5" />
-		</div>
-		<div class="min-w-0 flex-1">
-			<p class="truncate text-sm font-bold text-text">{row.name}</p>
-			<p class="font-mono text-xs tracking-wide text-text-subtle">
-				{row.id.slice(0, 8)}
-			</p>
-		</div>
-	</div>
-{/snippet}
-
-{#snippet addressCell(row: OrganizationLocation)}
-	<div class="text-sm text-text-muted">
-		{row.street}
-		{row.house_number}{row.house_number_addition ?? ''}, {row.postal_code}
-		{row.city}
-	</div>
-{/snippet}
-
-{#snippet occupancyCell(row: OrganizationLocation)}
-	{#if row.capacity}
-		{@const percent = occupancyPercent(row)}
-		<div class="flex w-full flex-col gap-1.5">
-			<div class="flex items-center justify-between text-xs">
-				<span class="font-medium text-text">
-					{formatNumber(row.occupied)} / {formatNumber(row.capacity)}
-				</span>
-				{#if percent !== null}
-					<span class="text-text-muted">{percent}%</span>
-				{/if}
+{#snippet facts(rows: Fact[])}
+	<dl class="divide-y divide-border/60">
+		{#each rows as row (row.label)}
+			<div class="grid gap-0.5 px-5 py-2.5 text-sm sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4">
+				<dt class="text-text-muted">{row.label}</dt>
+				<dd class="min-w-0 break-words">
+					{#if row.value && row.href}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- mailto link -->
+						<a
+							href={row.href}
+							class="text-brand hover:underline focus-visible:underline focus-visible:outline-none"
+							>{row.value}</a
+						>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{:else if row.value}
+						<span class="text-text">{row.value}</span>
+					{:else}
+						<span class="text-text-subtle">{m.not_set()}</span>
+					{/if}
+					{#if row.sub}<p class="text-text-muted">{row.sub}</p>{/if}
+				</dd>
 			</div>
-			<div class="h-2 w-full overflow-hidden rounded-full bg-border/50">
-				{#if percent !== null}
+		{/each}
+	</dl>
+{/snippet}
+
+{#snippet locationSearch()}
+	<div class="relative w-full sm:w-56">
+		<Search
+			class="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-text-subtle"
+			aria-hidden="true"
+		/>
+		<input
+			type="search"
+			placeholder={m.search_locations_placeholder()}
+			aria-label={m.search_locations_placeholder()}
+			bind:value={searchTerm}
+			class="h-8 w-full rounded-control border border-border bg-surface pr-2 pl-8 text-sm text-text placeholder:text-text-subtle focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
+			onkeydown={(event) => {
+				if (event.key === 'Enter') applySearch();
+			}}
+			onblur={applySearch}
+		/>
+	</div>
+{/snippet}
+
+{#snippet locationRow(row: OrganizationLocation)}
+	{@const percent = occupancyPercent(row)}
+	<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
+		<div class="min-w-0">
+			<p class="text-sm font-medium text-text">{row.name}</p>
+			<p class="text-sm text-text-muted">{locationAddress(row)}</p>
+		</div>
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+			{#if row.capacity}
+				<div class="flex items-center gap-2 text-sm">
 					<div
-						class="h-full rounded-full bg-brand transition-all duration-500"
-						style={`width:${percent}%`}
-					></div>
-				{/if}
-			</div>
+						class="h-1.5 w-24 overflow-hidden rounded-full bg-border/60"
+						role="progressbar"
+						aria-label={m.occupancy()}
+						aria-valuemin={0}
+						aria-valuemax={row.capacity}
+						aria-valuenow={row.occupied}
+					>
+						<div class="h-full rounded-full bg-brand" style="width:{percent ?? 0}%"></div>
+					</div>
+					<span class="text-text-muted tabular-nums"
+						>{m.organization_beds_used({
+							used: formatNumber(row.occupied),
+							total: formatNumber(row.capacity)
+						})}</span
+					>
+				</div>
+			{:else}
+				<span class="text-sm text-text-subtle">{m.organization_no_capacity()}</span>
+			{/if}
+			{#if canViewShifts || canUpdateLocation}
+				<div class="flex gap-1">
+					{#if canViewShifts}
+						<Button
+							variant="ghost"
+							size="sm"
+							onclick={() => openManageShifts(row)}
+							aria-label={`${m.manage_shifts()}: ${row.name}`}
+						>
+							<Clock class="h-4 w-4" aria-hidden="true" />
+							{m.organization_shifts()}
+						</Button>
+					{/if}
+					{#if canUpdateLocation}
+						<Button
+							variant="ghost"
+							size="sm"
+							onclick={() => openEdit(row.id)}
+							aria-label={`${m.edit_location()}: ${row.name}`}
+						>
+							<Pencil class="h-4 w-4" aria-hidden="true" />
+							{m.edit()}
+						</Button>
+					{/if}
+				</div>
+			{/if}
 		</div>
-	{:else}
-		<span class="text-text-subtle">—</span>
-	{/if}
+	</li>
 {/snippet}
 
-{#snippet availableCell(row: OrganizationLocation)}
-	<span class="inline-flex items-center justify-end gap-1">
-		<span class="text-sm font-semibold text-text">{formatNumber(row.available)}</span>
-		<span class="text-xs text-text-subtle">{m.beds()}</span>
-	</span>
-{/snippet}
-
-{#snippet updatedAtCell(row: OrganizationLocation)}
-	<span class="text-sm text-text-muted">{formatDate(row.updated_at)}</span>
-{/snippet}
-
-{#snippet actionsCell(row: OrganizationLocation)}
-	<div class="flex items-center justify-end gap-1">
-		<PermissionGuard permission={PERMISSIONS.SHIFT.VIEW}>
-			<button
-				type="button"
-				class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition hover:bg-border/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-				onclick={() => openManageShifts(row)}
-				title={m.manage_shifts()}
-				aria-label={m.manage_shifts()}
-			>
-				<Clock class="h-4 w-4" aria-hidden="true" />
-			</button>
-		</PermissionGuard>
-		<PermissionGuard permission={PERMISSIONS.LOCATION.UPDATE}>
-			<button
-				type="button"
-				class="flex h-8 w-8 items-center justify-center rounded-lg text-text-subtle transition hover:bg-border/50 hover:text-text focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-				onclick={() => openEdit(row.id)}
-				title={m.edit_location()}
-				aria-label={m.edit_location()}
-			>
-				<Pencil class="h-4 w-4" aria-hidden="true" />
-			</button>
-		</PermissionGuard>
-	</div>
-{/snippet}
-
-<section class="space-y-8">
+<section class="space-y-6 pb-12">
 	{#await organizationDataPromise}
-		<header
-			class="relative overflow-hidden rounded-3xl border border-border bg-surface p-6 shadow-sm"
-			aria-busy="true"
-		>
-			<div class="h-8 w-56 animate-pulse rounded bg-border/70"></div>
-			<div class="mt-4 h-4 w-36 animate-pulse rounded bg-border/70"></div>
-		</header>
+		<div class="space-y-2" aria-busy="true">
+			<div class="h-7 w-64 max-w-full animate-pulse rounded bg-border/70"></div>
+			<div class="h-4 w-80 max-w-full animate-pulse rounded bg-border/70"></div>
+		</div>
 	{:then organizationData}
 		{#if organizationData.loadError}
 			<InlineErrorBanner
@@ -314,34 +364,53 @@
 		{#if organizationData.organization}
 			{@const organization = organizationData.organization}
 
-			<header
-				class="relative overflow-hidden rounded-3xl border border-border bg-surface p-6 shadow-sm"
-			>
-				<div
-					class="pointer-events-none absolute -top-16 -right-16 h-52 w-52 rounded-full bg-brand/10 blur-2xl"
-				></div>
-				<div class="relative flex flex-wrap items-start justify-between gap-6">
-					<div class="space-y-3">
-						<div class="flex items-center gap-3">
-							<span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/10">
-								<Building2 class="h-6 w-6 text-brand" />
-							</span>
-							<div>
-								<h1 class="text-2xl font-bold tracking-tight text-text">
-									{organization.name}
-								</h1>
-								<p class="text-sm font-medium text-text-muted">{organization.id}</p>
-							</div>
-						</div>
-					</div>
-					<PermissionGuard permission={PERMISSIONS.LOCATION.CREATE}>
-						<Button class="gap-2" onclick={openCreateLocation}>
+			<header class="flex flex-wrap items-start justify-between gap-3">
+				<div class="min-w-0">
+					<h1 class="text-xl font-semibold text-text">{organization.name}</h1>
+					{#await countsDataPromise then countsData}
+						<p class="mt-0.5 text-sm text-text-muted">
+							{[
+								organization.city,
+								countsData.loadError
+									? ''
+									: m.organization_summary({
+											locations: countsData.counts.location_count,
+											employees: countsData.counts.employee_count,
+											clients: countsData.counts.client_count
+										})
+							]
+								.filter(Boolean)
+								.join(' · ')}
+						</p>
+					{/await}
+				</div>
+				<div class="flex flex-wrap gap-2">
+					{#if canUpdateOrganization}
+						<Button variant="secondary" size="sm" onclick={() => (showEditOrganization = true)}>
+							<Pencil class="h-4 w-4" aria-hidden="true" />
+							{m.organization_edit()}
+						</Button>
+					{/if}
+					{#if canCreateLocation}
+						<Button size="sm" onclick={openCreateLocation}>
 							<Plus class="h-4 w-4" aria-hidden="true" />
 							{m.add_location()}
 						</Button>
-					</PermissionGuard>
+					{/if}
 				</div>
 			</header>
+
+			{#if canUpdateOrganization && showEditOrganization}
+				<EditOrganizationForm
+					bind:open={showEditOrganization}
+					{organization}
+					onClose={() => (showEditOrganization = false)}
+					onUpdated={() => {
+						showEditOrganization = false;
+						void invalidate('app:organization:detail');
+					}}
+				/>
+			{/if}
 
 			<CreateLocationForm
 				bind:open={showCreateLocation}
@@ -359,7 +428,6 @@
 					/>
 				{/key}
 			{/if}
-
 			{#if showManageShifts}
 				{#key manageShiftsLocation?.id ?? 'loading'}
 					<ManageShiftsForm
@@ -372,148 +440,72 @@
 				{/key}
 			{/if}
 
-			{#await countsDataPromise}
-				<section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-					{#each [1, 2, 3] as item (item)}
-						<div class="rounded-3xl border border-border bg-surface p-5 shadow-sm" aria-busy="true">
-							<div class="h-3 w-20 animate-pulse rounded bg-border/70"></div>
-							<div class="mt-3 h-8 w-16 animate-pulse rounded bg-border/70"></div>
-						</div>
-					{/each}
-				</section>
-			{:then countsData}
-				{#if countsData.loadError}
-					<InlineErrorBanner
-						message={countsData.loadError}
-						onRetry={() => invalidate('app:organization:detail-counts')}
-					/>
+			<div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+				{#if canViewLocations}
+					{#await locationsDataPromise}
+						<Card title={m.locations()} actions={locationSearch} padding="none">
+							<div class="space-y-3 px-5 py-4" aria-busy="true">
+								{#each [1, 2] as item (item)}
+									<div class="h-10 animate-pulse rounded bg-border/60"></div>
+								{/each}
+							</div>
+						</Card>
+					{:then locationsData}
+						<Card
+							title={m.locations()}
+							count={locationsData.pagination.count}
+							actions={locationSearch}
+							padding="none"
+						>
+							{#if locationsData.loadError}
+								<div class="p-4">
+									<InlineErrorBanner
+										message={locationsData.loadError}
+										onRetry={() => invalidate('app:organization:locations')}
+									/>
+								</div>
+							{:else if locationsData.locations.length === 0}
+								<p class="px-5 py-6 text-center text-sm text-text-muted">
+									{appliedSearch
+										? m.organization_no_locations_found()
+										: m.organization_no_locations()}
+								</p>
+							{:else}
+								<ul class="divide-y divide-border/60">
+									{#each locationsData.locations as row (row.id)}
+										{@render locationRow(row)}
+									{/each}
+								</ul>
+							{/if}
+							{#if locationsData.pagination.count > locationsData.pagination.pageSize}
+								<div class="border-t border-border/60 px-5 py-2">
+									<Pagination
+										currentPage={locationsData.pagination.page}
+										pageSize={locationsData.pagination.pageSize}
+										totalCount={locationsData.pagination.count}
+										onPageChange={(nextPage) => updateQuery(nextPage, appliedSearch)}
+									/>
+								</div>
+							{/if}
+						</Card>
+					{/await}
+				{:else}
+					<div></div>
 				{/if}
 
-				<section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-					<StatCard
-						label={m.locations()}
-						value={formatNumber(countsData.counts.location_count)}
-						description={m.active_care_locations()}
-						icon={Warehouse}
-					/>
-					<StatCard
-						label={m.clients()}
-						value={formatNumber(countsData.counts.client_count)}
-						description={m.clients_under_care()}
-						icon={Users}
-						color="secondary"
-					/>
-					<StatCard
-						label={m.employees()}
-						value={formatNumber(countsData.counts.employee_count)}
-						description={m.active_caregivers()}
-						icon={Users}
-						color="emerald"
-					/>
-				</section>
-			{/await}
-
-			<div class="grid gap-6 lg:grid-cols-[1fr_2.2fr]">
-				<aside class="space-y-6">
-					<div class="rounded-3xl bg-gradient-to-br from-brand to-success p-6 text-white shadow-lg">
-						<h2 class="text-lg font-bold tracking-tight text-white">{m.organization_details()}</h2>
-						<div class="mt-6 space-y-4 text-sm">
-							<div>
-								<p class="text-xs font-bold tracking-wider text-white/80 uppercase">
-									{m.address()}
-								</p>
-								<p class="mt-1 font-semibold text-white">{formatAddress(organization)}</p>
-								<p class="text-white/90">
-									{organization.postal_code}
-									{organization.city}
-								</p>
-							</div>
-							<div>
-								<p class="text-xs font-bold tracking-wider text-white/80 uppercase">{m.email()}</p>
-								<p class="mt-1 text-white">{formatOptional(organization.email)}</p>
-							</div>
-							<div class="grid grid-cols-2 gap-4">
-								<div>
-									<p class="text-xs font-bold tracking-wider text-white/80 uppercase">
-										{m.kvk_label()}
-									</p>
-									<p class="mt-1 text-white">{formatOptional(organization.kvk_number)}</p>
-								</div>
-								<div>
-									<p class="text-xs font-bold tracking-wider text-white/80 uppercase">
-										{m.btw_label()}
-									</p>
-									<p class="mt-1 text-white">{formatOptional(organization.btw_number)}</p>
-								</div>
-							</div>
-						</div>
-						<div class="mt-6 border-t border-white/20 pt-4 text-xs text-white/70">
-							{m.updated()}: {formatDate(organization.updated_at)}
-						</div>
-					</div>
-				</aside>
-
-				<PermissionGuard permission={PERMISSIONS.LOCATION.VIEW}>
-					{#await locationsDataPromise}
-						<DataTable
-							title={m.locations()}
-							description={m.locations_description()}
-							{columns}
-							rows={[]}
-							loading
-							pagination={{
-								mode: 'server',
-								page: currentPage,
-								pageSize,
-								totalCount: 0,
-								onPageChange: (nextPage) => updateQuery(nextPage, appliedSearch)
-							}}
-							rowKey="id"
-							toolbar={tableFilters}
-							cells={{
-								name: nameCell,
-								address: addressCell,
-								occupancy: occupancyCell,
-								available: availableCell,
-								updated_at: updatedAtCell,
-								actions: actionsCell
-							}}
-						/>
-					{:then locationsData}
-						<DataTable
-							title={m.locations()}
-							description={m.locations_description()}
-							{columns}
-							rows={locationsData.locations}
-							pagination={{
-								mode: 'server',
-								page: locationsData.pagination.page,
-								pageSize: locationsData.pagination.pageSize,
-								totalCount: locationsData.pagination.count,
-								onPageChange: (nextPage) => updateQuery(nextPage, appliedSearch)
-							}}
-							rowKey="id"
-							toolbar={tableFilters}
-							error={locationsData.loadError ?? undefined}
-							onRetry={() => invalidate('app:organization:locations')}
-							cells={{
-								name: nameCell,
-								address: addressCell,
-								occupancy: occupancyCell,
-								available: availableCell,
-								updated_at: updatedAtCell,
-								actions: actionsCell
-							}}
-						/>
+				<div class="space-y-6">
+					<Card title={m.details()} padding="none">{@render facts(detailFacts(organization))}</Card>
+					{#await Promise.all( [countsDataPromise, locationsDataPromise] ) then [countsData, locationsData]}
+						{#if !countsData.loadError}
+							<Card title={m.organization_totals()} padding="none">
+								{@render facts(totalFacts(countsData.counts, locationsData.locations))}
+							</Card>
+						{/if}
 					{/await}
-				</PermissionGuard>
+				</div>
 			</div>
-		{:else}
-			<div
-				class="rounded-3xl border border-border bg-surface p-6 text-sm text-text-muted shadow-sm"
-			>
-				{m.organization_not_available()}
-			</div>
+		{:else if !organizationData.loadError}
+			<p class="text-sm text-text-muted">{m.organization_not_available()}</p>
 		{/if}
 	{/await}
 </section>
