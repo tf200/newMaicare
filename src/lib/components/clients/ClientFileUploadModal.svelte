@@ -2,7 +2,7 @@
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
-	import { Upload, X, FileText, Image, AlertCircle } from 'lucide-svelte';
+	import { Upload, X, FileText, Image } from 'lucide-svelte';
 	import { AttachmentService } from '$lib/api/attachments';
 	import { addClientDocuments } from '$lib/api/clients';
 	import { m } from '$lib/paraglide/messages';
@@ -299,16 +299,6 @@
 						</div>
 					{/each}
 				</div>
-			</div>
-		{:else}
-			<div
-				class="flex flex-col items-center justify-center rounded-xl border border-border bg-surface py-8"
-			>
-				<div class="flex h-12 w-12 items-center justify-center rounded-full bg-border/50">
-					<AlertCircle class="h-6 w-6 text-text-subtle" />
-				</div>
-				<p class="mt-3 text-sm font-medium text-text-muted">{m.upload_no_files_yet()}</p>
-				<p class="text-xs text-text-muted">{m.upload_use_drop_zone()}</p>
 			</div>
 		{/if}
 	</div>

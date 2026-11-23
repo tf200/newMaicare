@@ -2746,8 +2746,6 @@
 	"upload_files_selected": "Geselecteerde bestanden: {count}",
 	"upload_uploading_progress": "Uploaden… {progress}%",
 	"upload_ready_to_confirm": "Geüpload, klaar om te bevestigen",
-	"upload_no_files_yet": "Nog geen bestanden toegevoegd",
-	"upload_use_drop_zone": "Voeg bestanden toe via het vak hierboven.",
 	"upload_no_files_selected": "Geen bestanden geselecteerd",
 	"upload_still_uploading": "Nog bezig met uploaden: {count}",
 	"upload_none_ready": "Geen geüploade bestanden om te bevestigen",

@@ -2746,8 +2746,6 @@
 	"upload_files_selected": "Selected files: {count}",
 	"upload_uploading_progress": "Uploading… {progress}%",
 	"upload_ready_to_confirm": "Uploaded, ready to confirm",
-	"upload_no_files_yet": "No files added yet",
-	"upload_use_drop_zone": "Add files with the area above.",
 	"upload_no_files_selected": "No files selected",
 	"upload_still_uploading": "Still uploading: {count}",
 	"upload_none_ready": "No uploaded files to confirm",
