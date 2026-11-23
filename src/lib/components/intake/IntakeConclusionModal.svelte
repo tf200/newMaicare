@@ -53,10 +53,8 @@
 	size="md"
 >
 	{#snippet footer()}
-		<div class="flex w-full items-center justify-end gap-2">
-			<Button variant="ghost" onclick={handleCancel}>{m.cancel()}</Button>
-			<Button onclick={handleSubmit} isLoading={isSaving}>{m.save_decision()}</Button>
-		</div>
+		<Button variant="ghost" onclick={handleCancel}>{m.cancel()}</Button>
+		<Button onclick={handleSubmit} isLoading={isSaving}>{m.save_decision()}</Button>
 	{/snippet}
 
 	<div class="space-y-5">
@@ -64,21 +62,25 @@
 			<button
 				type="button"
 				onclick={() => (decision = 'accept')}
-				class="rounded-2xl border px-4 py-3 text-left transition-colors {decision === 'accept'
-					? 'border-emerald-500 bg-emerald-500/5'
+				aria-pressed={decision === 'accept'}
+				class="rounded-control border px-4 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {decision ===
+				'accept'
+					? 'border-success bg-success/5 ring-1 ring-success/30'
 					: 'border-border bg-surface hover:bg-border/20'}"
 			>
-				<p class="text-sm font-bold text-text">{m.decision_accept()}</p>
+				<p class="text-sm font-semibold text-text">{m.decision_accept()}</p>
 				<p class="mt-1 text-xs text-text-muted">{m.decision_accept_description()}</p>
 			</button>
 			<button
 				type="button"
 				onclick={() => (decision = 'refuse')}
-				class="rounded-2xl border px-4 py-3 text-left transition-colors {decision === 'refuse'
-					? 'border-rose-500 bg-rose-500/5'
+				aria-pressed={decision === 'refuse'}
+				class="rounded-control border px-4 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {decision ===
+				'refuse'
+					? 'border-error bg-error/5 ring-1 ring-error/30'
 					: 'border-border bg-surface hover:bg-border/20'}"
 			>
-				<p class="text-sm font-bold text-text">{m.decision_refuse()}</p>
+				<p class="text-sm font-semibold text-text">{m.decision_refuse()}</p>
 				<p class="mt-1 text-xs text-text-muted">{m.decision_refuse_description()}</p>
 			</button>
 		</div>

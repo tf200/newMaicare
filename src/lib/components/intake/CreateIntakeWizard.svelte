@@ -1,19 +1,10 @@
 <script lang="ts">
 	import { superForm, defaults } from 'sveltekit-superforms';
 	import { valibotClient } from 'sveltekit-superforms/adapters';
-	import {
-		Activity,
-		ArrowRight,
-		Calendar,
-		Clock,
-		FileText,
-		Loader2,
-		Plus,
-		Save,
-		User
-	} from 'lucide-svelte';
+	import { Activity, ArrowRight, Clock, FileText, Loader2, Plus, Save, User } from 'lucide-svelte';
 	import CreateSenderForm from '$lib/components/forms/CreateSenderForm.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import PermissionGuard from '$lib/components/ui/PermissionGuard.svelte';
 	import { PERMISSIONS } from '$lib/config/permissions';
 	import Input from '$lib/components/ui/Input.svelte';
@@ -277,6 +268,21 @@
 	];
 </script>
 
+{#snippet sectionHeading(Icon: typeof User, title: string, description: string)}
+	<div class="flex items-start gap-3">
+		<span
+			class="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-brand/10 text-brand"
+			aria-hidden="true"
+		>
+			<Icon class="h-4 w-4" />
+		</span>
+		<div class="min-w-0">
+			<h2 class="text-base font-semibold text-text">{title}</h2>
+			<p class="text-sm text-text-muted">{description}</p>
+		</div>
+	</div>
+{/snippet}
+
 {#snippet senderItem(option: SenderListItem)}
 	<div class="flex min-w-0 flex-col py-0.5">
 		<span class="font-medium break-words text-text">{option.name}</span>
@@ -310,10 +316,10 @@
 	size="full"
 	class="max-w-full overflow-hidden sm:max-w-7xl"
 >
-	<div class="space-y-6">
+	<div class="space-y-5">
 		{#if errorMessage}
 			<div
-				class="rounded-xl border border-error/30 bg-error/10 p-4 text-sm font-medium text-error"
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
 				role="alert"
 			>
 				{errorMessage}
@@ -321,93 +327,63 @@
 		{/if}
 
 		{#if phase === 'partial-success'}
-			<div class="rounded-2xl border border-warning/40 bg-warning/10 p-4" role="status">
-				<h2 class="font-bold text-text">{m.intake_partial_success_title()}</h2>
+			<div class="rounded-control border border-warning/30 bg-warning/10 px-4 py-3" role="status">
+				<h2 class="text-sm font-semibold text-text">{m.intake_partial_success_title()}</h2>
 				<p class="mt-1 text-sm text-text-muted">{m.intake_partial_success_description()}</p>
-				<div class="mt-4 flex flex-wrap gap-2">
-					<button
-						type="button"
-						onclick={saveGoals}
-						class="rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none"
-					>
-						{m.retry()}
-					</button>
-					<button
-						type="button"
-						onclick={finishLater}
-						class="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-bold text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-					>
+				<div class="mt-3 flex flex-wrap gap-2">
+					<Button size="sm" onclick={saveGoals}>{m.retry()}</Button>
+					<Button size="sm" variant="secondary" onclick={finishLater}>
 						{m.intake_finish_later()}
-					</button>
+					</Button>
 				</div>
 			</div>
 		{/if}
 
 		{#if !showGoals}
-			<form method="POST" novalidate use:enhance class="grid gap-6 lg:grid-cols-2">
-				<section class="rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-7">
-					<div class="mb-6 flex items-center gap-3 border-b border-border pb-4">
-						<div class="rounded-xl bg-brand/10 p-2.5 text-brand">
-							<User class="h-6 w-6" aria-hidden="true" />
-						</div>
-						<div>
-							<h2 class="text-xl font-bold text-text">{m.client_situation()}</h2>
-							<p class="text-sm text-text-subtle">{m.client_situation_description()}</p>
-						</div>
-					</div>
-					<div class="space-y-5">
-						<TextArea
-							id="family-situation"
-							label={m.family_situation()}
-							bind:value={$form.family_situation}
-							error={$errors.family_situation?.[0]}
-							placeholder={m.family_situation_placeholder()}
-							rows={4}
-						/>
-						<TextArea
-							id="psychological-state"
-							label={m.psychological_state()}
-							bind:value={$form.psychological_state}
-							error={$errors.psychological_state?.[0]}
-							placeholder={m.psychological_state_placeholder()}
-							rows={4}
-						/>
-						<Input
-							id="self-sufficiency"
-							type="number"
-							label={m.self_sufficiency_score_range()}
-							bind:value={$form.self_sufficiency}
-							error={$errors.self_sufficiency?.[0]}
-							min="0"
-							max="100"
-							step="1"
-						/>
-					</div>
+			<form method="POST" novalidate use:enhance class="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+				<section class="space-y-4">
+					{@render sectionHeading(User, m.client_situation(), m.client_situation_description())}
+					<TextArea
+						id="family-situation"
+						label={m.family_situation()}
+						bind:value={$form.family_situation}
+						error={$errors.family_situation?.[0]}
+						placeholder={m.family_situation_placeholder()}
+						rows={4}
+					/>
+					<TextArea
+						id="psychological-state"
+						label={m.psychological_state()}
+						bind:value={$form.psychological_state}
+						error={$errors.psychological_state?.[0]}
+						placeholder={m.psychological_state_placeholder()}
+						rows={4}
+					/>
+					<Input
+						id="self-sufficiency"
+						type="number"
+						label={m.self_sufficiency_score_range()}
+						bind:value={$form.self_sufficiency}
+						error={$errors.self_sufficiency?.[0]}
+						min="0"
+						max="5"
+						step="1"
+					/>
 				</section>
 
-				<section class="rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-7">
-					<div class="mb-6 flex items-center gap-3 border-b border-border pb-4">
-						<div class="rounded-xl bg-info/10 p-2.5 text-info">
-							<FileText class="h-6 w-6" aria-hidden="true" />
-						</div>
-						<div>
-							<h2 class="text-xl font-bold text-text">{m.logistics_placement()}</h2>
-							<p class="text-sm text-text-subtle">{m.logistics_assignment_description()}</p>
-						</div>
-					</div>
-					<div class="grid gap-5 sm:grid-cols-2">
-						<div class="space-y-2">
-							<label
-								class="flex items-center gap-1.5 text-sm font-semibold text-text-muted"
-								for="intake-date"
-								><Calendar class="h-3.5 w-3.5" aria-hidden="true" />{m.intake_date()}</label
-							>
-							<DateTimePicker
-								id="intake-date"
-								bind:value={$form.date_of_intake}
-								error={$errors.date_of_intake?.[0]}
-							/>
-						</div>
+				<section class="space-y-4">
+					{@render sectionHeading(
+						FileText,
+						m.logistics_placement(),
+						m.logistics_assignment_description()
+					)}
+					<div class="grid gap-4 sm:grid-cols-2">
+						<DateTimePicker
+							id="intake-date"
+							label={m.intake_date()}
+							bind:value={$form.date_of_intake}
+							error={$errors.date_of_intake?.[0]}
+						/>
 						<Input
 							id="intake-signature"
 							label={m.signature_full_name()}
@@ -432,7 +408,7 @@
 								placeholder={m.select_participants_placeholder()}
 							/>
 						</div>
-						<div class="space-y-2">
+						<div class="space-y-1.5">
 							<Combobox
 								label={m.referrer_sender()}
 								bind:value={$form.sender_id}
@@ -450,7 +426,7 @@
 									type="button"
 									onclick={() => (showCreateSender = true)}
 									disabled={createRequested || isMutating}
-									class="inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-sm font-semibold text-brand transition-opacity hover:opacity-75 focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+									class="inline-flex items-center gap-1.5 rounded-control px-1 py-1 text-sm font-medium text-brand transition-opacity hover:opacity-75 focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
 								>
 									<Plus class="h-4 w-4" aria-hidden="true" />
 									{m.add_sender()}
@@ -471,19 +447,13 @@
 					</div>
 				</section>
 
-				<section
-					class="rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-7 lg:col-span-2"
-				>
-					<div class="mb-6 flex items-center gap-3 border-b border-border pb-4">
-						<div class="rounded-xl bg-secondary/10 p-2.5 text-secondary">
-							<Activity class="h-6 w-6" aria-hidden="true" />
-						</div>
-						<div>
-							<h2 class="text-xl font-bold text-text">{m.initial_assessment()}</h2>
-							<p class="text-sm text-text-subtle">{m.initial_assessment_description()}</p>
-						</div>
-					</div>
-					<div class="grid gap-5 md:grid-cols-2">
+				<section class="space-y-4 border-t border-border pt-5 lg:col-span-2">
+					{@render sectionHeading(
+						Activity,
+						m.initial_assessment(),
+						m.initial_assessment_description()
+					)}
+					<div class="grid gap-4 md:grid-cols-2">
 						<div class="md:col-span-2">
 							<TextArea
 								id="risk-assessment"
@@ -524,24 +494,24 @@
 					</div>
 				</section>
 
-				<section class="rounded-3xl border border-border bg-bg p-5 sm:p-7 lg:col-span-2">
-					<div class="mb-4">
-						<h2 class="text-xl font-bold text-text">
+				<section class="space-y-3 border-t border-border pt-5 lg:col-span-2">
+					<div>
+						<h2 class="text-base font-semibold text-text">
 							{m.goals_assessments()}
-							<span class="text-sm font-semibold text-text-subtle">({m.optional()})</span>
+							<span class="text-sm font-normal text-text-muted">({m.optional()})</span>
 						</h2>
-						<p class="mt-1 text-sm text-text-subtle">{m.assessments_optional_description()}</p>
+						<p class="mt-0.5 text-sm text-text-muted">{m.assessments_optional_description()}</p>
 					</div>
 					<div class="grid gap-3 md:grid-cols-2">
 						<button
 							type="submit"
 							data-create-intent="goals"
 							disabled={createRequested || isMutating}
-							class="flex min-h-28 items-center gap-4 rounded-2xl border border-brand/30 bg-surface p-5 text-left hover:border-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
+							class="flex items-center gap-4 rounded-control border border-brand/40 bg-brand/5 px-4 py-3 text-left transition-colors hover:border-brand focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
 						>
 							<div class="min-w-0 flex-1">
-								<span class="font-bold text-text">{m.define_now()}</span>
-								<p class="mt-1 text-sm text-text-muted">{m.define_now_description()}</p>
+								<span class="text-sm font-semibold text-text">{m.define_now()}</span>
+								<p class="mt-0.5 text-sm text-text-muted">{m.define_now_description()}</p>
 							</div>
 							{#if phase === 'creating' && createIntent === 'goals'}<Loader2
 									class="h-5 w-5 animate-spin text-brand"
@@ -552,64 +522,57 @@
 							type="submit"
 							data-create-intent="finish"
 							disabled={createRequested || isMutating}
-							class="flex min-h-28 items-center gap-4 rounded-2xl border border-border bg-surface p-5 text-left hover:border-text-subtle focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
+							class="flex items-center gap-4 rounded-control border border-border bg-surface px-4 py-3 text-left transition-colors hover:border-text-subtle focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
 						>
-							<Clock class="h-6 w-6 shrink-0 text-text-muted" aria-hidden="true" />
+							<Clock class="h-5 w-5 shrink-0 text-text-muted" aria-hidden="true" />
 							<div class="min-w-0">
-								<span class="font-bold text-text">{m.do_later()}</span>
-								<p class="mt-1 text-sm text-text-muted">{m.do_later_description()}</p>
+								<span class="text-sm font-semibold text-text">{m.do_later()}</span>
+								<p class="mt-0.5 text-sm text-text-muted">{m.do_later_description()}</p>
 							</div>
 						</button>
 					</div>
 				</section>
 			</form>
 		{:else if createdIntakeId}
-			<div class="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-				<aside class="rounded-3xl border border-border bg-surface p-5 shadow-sm">
-					<h2 class="font-bold text-text">{m.registration_goals_reference()}</h2>
-					{#if registration.client_goals?.length}
-						<ul class="mt-4 space-y-2 text-sm text-text-muted">
-							{#each registration.client_goals as goal (goal)}<li
-									class="rounded-xl bg-bg px-3 py-2 break-words"
-								>
-									{goal}
-								</li>{/each}
-						</ul>
-					{:else}<p class="mt-3 text-sm text-text-subtle">{m.no_goals_specified()}</p>{/if}
-					{#if registration.application_reason}<h3
-							class="mt-5 text-xs font-semibold tracking-wide text-text-subtle uppercase"
-						>
-							{m.reason_for_application()}
-						</h3>
-						<p class="mt-2 text-sm break-words text-text-muted">
-							{registration.application_reason}
-						</p>{/if}
-				</aside>
-				<section class="min-w-0 rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-7">
-					<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+			<div class="grid gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+				<aside class="space-y-4 lg:border-r lg:border-border lg:pr-6">
+					<div>
+						<h2 class="text-sm font-semibold text-text">{m.registration_goals_reference()}</h2>
+						{#if registration.client_goals?.length}
+							<ul class="mt-2 list-disc space-y-1 pl-4 text-sm text-text-muted">
+								{#each registration.client_goals as goal (goal)}<li class="break-words">
+										{goal}
+									</li>{/each}
+							</ul>
+						{:else}<p class="mt-2 text-sm text-text-muted">{m.no_goals_specified()}</p>{/if}
+					</div>
+					{#if registration.application_reason}
 						<div>
-							<h2 class="text-xl font-bold text-text">{m.goals_assessments()}</h2>
-							<p class="text-sm text-text-subtle">{m.assessment_goals_description()}</p>
+							<h3 class="text-sm font-semibold text-text">{m.reason_for_application()}</h3>
+							<p class="mt-1 text-sm break-words text-text-muted">
+								{registration.application_reason}
+							</p>
+						</div>
+					{/if}
+				</aside>
+				<section class="min-w-0">
+					<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+						<div>
+							<h2 class="text-base font-semibold text-text">{m.goals_assessments()}</h2>
+							<p class="text-sm text-text-muted">{m.assessment_goals_description()}</p>
 						</div>
 						<div class="flex flex-wrap gap-2">
-							<button
-								type="button"
-								onclick={finishLater}
-								disabled={isMutating}
-								class="rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-text hover:bg-bg focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none disabled:opacity-50"
-								>{m.intake_finish_later()}</button
-							>
-							<button
-								type="button"
+							<Button variant="secondary" onclick={finishLater} disabled={isMutating}>
+								{m.intake_finish_later()}
+							</Button>
+							<Button
 								onclick={saveGoals}
 								disabled={isMutating || goals.length === 0}
-								class="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
+								isLoading={phase === 'saving-goals'}
 							>
-								{#if phase === 'saving-goals'}<Loader2
-										class="h-4 w-4 animate-spin"
-										aria-hidden="true"
-									/>{:else}<Save class="h-4 w-4" aria-hidden="true" />{/if}{m.save_finish()}
-							</button>
+								{#if phase !== 'saving-goals'}<Save class="h-4 w-4" aria-hidden="true" />{/if}
+								{m.save_finish()}
+							</Button>
 						</div>
 					</div>
 					<GoalAssessmentForm bind:this={goalForm} intakeId={createdIntakeId} bind:goals />

@@ -32,7 +32,7 @@ export const createIntakeSchema = (messages: IntakeValidationMessages) =>
 			v.finite(messages.selfSufficiencyRange),
 			v.integer(messages.integer),
 			v.minValue(0, messages.selfSufficiencyRange),
-			v.maxValue(100, messages.selfSufficiencyRange)
+			v.maxValue(5, messages.selfSufficiencyRange)
 		),
 		evaluation_interval_weeks: v.pipe(
 			v.number(),

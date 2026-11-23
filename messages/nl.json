@@ -1744,7 +1744,7 @@
 	"intake_validation_required": "Dit veld is verplicht.",
 	"intake_validation_participant": "Selecteer minimaal één deelnemer.",
 	"intake_validation_integer": "Voer een geheel getal in.",
-	"intake_validation_self_sufficiency": "Voer een geheel getal van 0 tot en met 100 in.",
+	"intake_validation_self_sufficiency": "Voer een geheel getal van 0 tot en met 5 in.",
 	"intake_validation_evaluation_interval": "Voer een geheel aantal van minimaal 1 week in.",
 	"intake_validation_level": "Selecteer een geldig volwassenheidsniveau.",
 	"intake_fix_form_errors": "Controleer de gemarkeerde velden en probeer het opnieuw.",
@@ -1771,7 +1771,7 @@
 	"decision_notes_placeholder": "Leg uit waarom deze intake is geaccepteerd of afgewezen...",
 	"family_situation_placeholder": "Beschrijf de gezinssituatie, relaties en thuissituatie...",
 	"psychological_state_placeholder": "Beschrijf de huidige psychische toestand, geschiedenis en observaties...",
-	"self_sufficiency_score_range": "Zelfredzaamheidsscore (0-100)",
+	"self_sufficiency_score_range": "Zelfredzaamheidsscore (0–5)",
 	"logistics_assignment_description": "Datums, deelnemers en locatiedetails",
 	"signature_full_name": "Handtekening (volledige naam)",
 	"signature_full_name_placeholder": "Typ volledige naam",
@@ -2734,5 +2734,7 @@
 	"registration_steps_label": "Stappen van de aanmelding",
 	"registration_step_of": "Stap {current} van {total}",
 	"registration_remove_goal": "Doel verwijderen",
-	"registration_uploads_unavailable": "Uploaden is nu niet mogelijk."
+	"registration_uploads_unavailable": "Uploaden is nu niet mogelijk.",
+	"fix_errors_before_saving": "Herstel de gemarkeerde velden voordat je opslaat.",
+	"failed_update_intake": "Kon de intake niet bijwerken."
 }

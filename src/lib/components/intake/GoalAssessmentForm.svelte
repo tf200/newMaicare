@@ -318,16 +318,16 @@
 {#snippet topicCard(topic: ListCarePlanTopics)}
 	{@const isSelected = selectedTopics.includes(topic.id)}
 	<div
-		class="mb-4 inline-block w-full break-inside-avoid rounded-2xl border bg-surface p-4 align-top transition-all {isSelected
-			? 'border-brand/40 shadow-sm ring-1 ring-brand/10'
-			: 'border-border/70 hover:border-secondary/30'}"
+		class="w-full rounded-card border bg-surface p-4 transition-colors {isSelected
+			? 'border-brand/40 ring-1 ring-brand/10'
+			: 'border-border hover:border-brand/30'}"
 	>
 		<div class="flex items-center justify-between gap-3">
 			<div class="min-w-0">
-				<h3 class="text-base font-bold break-words text-text {isSelected ? 'text-brand' : ''}">
+				<h3 class="text-base font-semibold break-words text-text {isSelected ? 'text-brand' : ''}">
 					{topic.topic_name}
 				</h3>
-				<p class="text-xs text-text-subtle">
+				<p class="text-xs text-text-muted">
 					{isSelected ? m.configure_levels_goals() : m.select_to_assess()}
 				</p>
 			</div>
@@ -337,8 +337,8 @@
 				aria-pressed={isSelected}
 				aria-label={m.intake_toggle_topic({ topic: topic.topic_name })}
 				class="rounded-full border px-3 py-1 text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {isSelected
-					? 'border-brand bg-brand text-white shadow-sm'
-					: 'border-border bg-surface text-text-subtle hover:border-secondary hover:text-text'}"
+					? 'border-brand bg-brand text-white'
+					: 'border-border bg-surface text-text-muted hover:border-brand/40 hover:text-text'}"
 			>
 				{isSelected ? m.selected() : m.select()}
 			</button>
@@ -346,12 +346,12 @@
 
 		{#if isSelected}
 			<div class="mt-4 space-y-4" in:slide>
-				<div class="space-y-3 rounded-xl border border-border/60 bg-bg p-3">
+				<div class="space-y-2 rounded-control bg-bg p-3">
 					<div class="flex items-center justify-between">
-						<span class="text-xs font-semibold tracking-wide text-text-subtle uppercase">
+						<span class="text-sm font-medium text-text">
 							{m.maturity_level()}
 						</span>
-						<span class="text-xs font-bold text-brand">
+						<span class="text-xs font-semibold text-brand">
 							{topicLevels[topic.id]
 								? m.level_label({ level: topicLevels[topic.id] })
 								: m.not_set()}
@@ -369,8 +369,8 @@
 								onclick={() => setLevel(topic.id, level.level)}
 								aria-pressed={isLevelSelected}
 								aria-label={m.intake_select_level({ level: level.level, topic: topic.topic_name })}
-								class="h-8 flex-1 rounded-lg border text-xs font-bold transition-all focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {isLevelSelected
-									? 'border-brand bg-brand text-white shadow-sm'
+								class="h-8 flex-1 rounded-control border text-xs font-semibold tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none {isLevelSelected
+									? 'border-brand bg-brand text-white'
 									: 'border-border bg-surface text-text-muted hover:border-brand/30 hover:text-text'}"
 							>
 								{level.level}
@@ -382,10 +382,10 @@
 					{/if}
 				</div>
 
-				<div class="rounded-xl border border-border/60 bg-surface p-3 shadow-sm">
+				<div>
 					<div class="space-y-3">
 						<div class="flex flex-wrap items-center justify-between gap-2">
-							<p class="text-xs font-semibold tracking-wide text-text-subtle uppercase">
+							<p class="text-sm font-medium text-text">
 								{m.action_plan()}
 							</p>
 							<div class="flex items-center gap-2">
@@ -394,7 +394,7 @@
 									onclick={() => generateGoals(topic.id)}
 									disabled={generatingTopics[topic.id] || !intakeId}
 									aria-label={m.intake_ai_suggest_topic({ topic: topic.topic_name })}
-									class="flex items-center gap-1.5 rounded-lg bg-brand px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
+									class="flex h-8 items-center gap-1.5 rounded-control bg-brand px-2.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-50"
 								>
 									{#if generatingTopics[topic.id]}
 										<Loader2 class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -406,7 +406,7 @@
 								<button
 									type="button"
 									onclick={() => addGoal(topic.id)}
-									class="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-brand hover:bg-brand/10 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+									class="flex h-8 items-center gap-1 rounded-control px-2 text-xs font-semibold text-brand hover:bg-brand/10 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
 								>
 									<Plus class="h-3.5 w-3.5" aria-hidden="true" />
 									{m.add()}
@@ -416,7 +416,7 @@
 
 						{#if generateErrors[topic.id]}
 							<div
-								class="rounded-xl border border-error/30 bg-error/10 px-3 py-2 text-xs text-error"
+								class="rounded-control border border-error/30 bg-error/10 px-3 py-2 text-xs text-error-strong"
 								role="alert"
 							>
 								{generateErrors[topic.id]}
@@ -432,7 +432,7 @@
 
 						<div class="space-y-3">
 							{#each topicGoals[topic.id] ?? [] as goal, index (`${topic.id}-${index}`)}
-								<div class="rounded-xl border border-border/60 bg-bg p-3" transition:slide>
+								<div class="rounded-control border border-border bg-bg p-3" transition:slide>
 									<div class="flex items-start gap-2">
 										<div class="min-w-0 flex-1">
 											<Input
@@ -459,7 +459,7 @@
 												number: index + 1,
 												topic: topic.topic_name
 											})}
-											class="flex h-[50px] w-12 shrink-0 items-center justify-center rounded-xl border border-error/30 bg-error/10 text-error hover:bg-error hover:text-white focus-visible:ring-2 focus-visible:ring-error focus-visible:outline-none"
+											class="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-text-muted hover:border-error/40 hover:bg-error/10 hover:text-error focus-visible:ring-2 focus-visible:ring-error focus-visible:outline-none"
 										>
 											<X class="h-4 w-4" aria-hidden="true" />
 										</button>

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import GoalAssessmentForm from './GoalAssessmentForm.svelte';
-	import { Loader2, Save } from 'lucide-svelte';
+	import Button from '$lib/components/ui/Button.svelte';
+	import { Save } from 'lucide-svelte';
 	import type { IntakeGoalTopic, CreateIntakeFormGoalsRequest } from '$lib/types/api';
 	import { m } from '$lib/paraglide/messages';
 
@@ -52,27 +53,11 @@
 	size="2xl"
 >
 	{#snippet footer()}
-		<div class="flex w-full justify-end gap-3">
-			<button
-				onclick={onCancel}
-				class="rounded-xl px-4 py-2 text-sm font-semibold text-text-muted hover:bg-border/50"
-			>
-				{m.cancel()}
-			</button>
-			<button
-				onclick={handleSave}
-				disabled={currentGoals.length === 0 || isSaving}
-				class="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-2 text-sm font-bold text-white shadow-md shadow-brand/20 transition-all hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50"
-			>
-				{#if isSaving}
-					<Loader2 class="h-4 w-4 animate-spin" />
-					{m.saving()}
-				{:else}
-					<Save class="h-4 w-4" />
-					{m.save_goals()}
-				{/if}
-			</button>
-		</div>
+		<Button variant="ghost" onclick={onCancel}>{m.cancel()}</Button>
+		<Button onclick={handleSave} disabled={currentGoals.length === 0} isLoading={isSaving}>
+			{#if !isSaving}<Save class="h-4 w-4" aria-hidden="true" />{/if}
+			{isSaving ? m.saving() : m.save_goals()}
+		</Button>
 	{/snippet}
 
 	<GoalAssessmentForm {intakeId} bind:goals={currentGoals} />

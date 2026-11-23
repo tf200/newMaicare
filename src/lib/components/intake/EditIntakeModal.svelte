@@ -10,7 +10,7 @@
 	import { listSenders } from '$lib/api/senders';
 	import { listLocations } from '$lib/api/locations';
 	import { intakes } from '$lib/api/intakes';
-	import { Calendar, FileText, Loader2, User, Activity, Save } from 'lucide-svelte';
+	import { FileText, User, Activity, Save } from 'lucide-svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { getToastState } from '$lib/state/toast.svelte';
 	import type {
@@ -113,21 +113,22 @@
 
 	const validate = () => {
 		const errors: Record<string, string> = {};
-		if (!familySituation) errors.familySituation = 'Family situation is required';
-		if (!psychologicalState) errors.psychologicalState = 'Psychological state is required';
+		const required = m.intake_validation_required();
+		if (!familySituation) errors.familySituation = required;
+		if (!psychologicalState) errors.psychologicalState = required;
 		if (!Number.isInteger(selfSufficiency) || selfSufficiency < 0 || selfSufficiency > 5)
-			errors.selfSufficiency = 'Must be a whole number between 0-5';
-		if (evaluationIntervalWeeks <= 0) errors.evaluationIntervalWeeks = 'Must be at least 1 week';
-		if (!dateOfIntake) errors.dateOfIntake = 'Date is required';
-		if (!careType) errors.careType = 'Care type is required';
+			errors.selfSufficiency = m.intake_validation_self_sufficiency();
+		if (!Number.isInteger(Number(evaluationIntervalWeeks)) || evaluationIntervalWeeks <= 0)
+			errors.evaluationIntervalWeeks = m.intake_validation_evaluation_interval();
+		if (!dateOfIntake) errors.dateOfIntake = required;
+		if (!careType) errors.careType = required;
 		if (intakeParticipants.length === 0)
-			errors.intakeParticipants = 'At least one participant is required';
-		if (!senderId) errors.senderId = 'Sender is required';
-		if (!assignedLocationId) errors.assignedLocationId = 'Location is required';
-		if (!riskAssessment) errors.riskAssessment = 'Risk assessment is required';
-		if (!intakeConclusion) errors.intakeConclusion = 'Conclusion is required';
-		if (!intakeConclusionNotes) errors.intakeConclusionNotes = 'Notes are required';
-		if (!signature) errors.signature = 'Signature is required';
+			errors.intakeParticipants = m.intake_validation_participant();
+		if (!senderId) errors.senderId = required;
+		if (!assignedLocationId) errors.assignedLocationId = required;
+		if (!riskAssessment) errors.riskAssessment = required;
+		if (!intakeConclusion) errors.intakeConclusion = required;
+		if (!signature) errors.signature = required;
 
 		fieldErrors = errors;
 		return Object.keys(errors).length === 0;
@@ -136,7 +137,7 @@
 	const handleSave = async () => {
 		if (isLoading) return;
 		if (!validate()) {
-			error = 'Please fix the errors before saving.';
+			error = m.fix_errors_before_saving();
 			return;
 		}
 
@@ -164,12 +165,27 @@
 			await onSave?.();
 		} catch (e) {
 			console.error(e);
-			error = e instanceof Error ? e.message : 'Failed to update intake.';
+			error = e instanceof Error ? e.message : m.failed_update_intake();
 		} finally {
 			isLoading = false;
 		}
 	};
 </script>
+
+{#snippet sectionHeading(Icon: typeof User, title: string, description: string)}
+	<div class="flex items-start gap-3">
+		<span
+			class="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-brand/10 text-brand"
+			aria-hidden="true"
+		>
+			<Icon class="h-4 w-4" />
+		</span>
+		<div class="min-w-0">
+			<h2 class="text-base font-semibold text-text">{title}</h2>
+			<p class="text-sm text-text-muted">{description}</p>
+		</div>
+	</div>
+{/snippet}
 
 {#snippet senderItem(option: SenderListItem)}
 	<div class="flex flex-col py-0.5">
@@ -203,214 +219,162 @@
 		name: `${intake.client_first_name} ${intake.client_last_name}`.trim()
 	})}
 	size="full"
-	class="max-w-[80vw] overflow-hidden"
+	class="max-w-full overflow-hidden sm:max-w-7xl"
 >
-	<div class="flex flex-col gap-6">
-		<section class="w-full space-y-8">
-			{#if error}
-				<div
-					class="animate-in fade-in slide-in-from-top-2 rounded-xl border border-rose-200 bg-rose-50/50 p-4 text-sm font-medium text-rose-700 shadow-sm"
-				>
-					{error}
-				</div>
-			{/if}
-
-			<div class="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-				<!-- Client Situation Section -->
-				<div class="rounded-3xl border border-border bg-surface p-6 shadow-sm sm:p-8">
-					<div class="mb-6 flex items-center gap-3 border-b border-border pb-4">
-						<div class="rounded-xl bg-brand/10 p-2.5 text-brand">
-							<User class="h-6 w-6" />
-						</div>
-						<div>
-							<h2 class="text-xl font-bold text-text">{m.client_situation()}</h2>
-							<p class="text-sm text-text-subtle">{m.client_situation_description()}</p>
-						</div>
-					</div>
-
-					<div class="grid gap-6 lg:grid-cols-2">
-						<div class="lg:col-span-2">
-							<TextArea
-								label={m.family_situation()}
-								bind:value={familySituation}
-								error={fieldErrors.familySituation}
-								placeholder={m.family_situation_placeholder()}
-								rows={4}
-							/>
-						</div>
-						<div class="lg:col-span-2">
-							<TextArea
-								label={m.psychological_state()}
-								bind:value={psychologicalState}
-								error={fieldErrors.psychologicalState}
-								placeholder={m.psychological_state_placeholder()}
-								rows={4}
-							/>
-						</div>
-						<div class="lg:col-span-1">
-							<Input
-								type="number"
-								label={m.self_sufficiency_score_range()}
-								bind:value={selfSufficiency}
-								error={fieldErrors.selfSufficiency}
-								min="0"
-								max="5"
-								step="1"
-							/>
-						</div>
-					</div>
-				</div>
-
-				<!-- Intake Details Section -->
-				<div class="rounded-3xl border border-border bg-surface p-6 shadow-sm sm:p-8">
-					<div class="mb-6 flex items-center gap-3 border-b border-border pb-4">
-						<div class="rounded-xl bg-blue-500/10 p-2.5 text-blue-600">
-							<FileText class="h-6 w-6" />
-						</div>
-						<div>
-							<h2 class="text-xl font-bold text-text">{m.logistics_placement()}</h2>
-							<p class="text-sm text-text-subtle">{m.logistics_assignment_description()}</p>
-						</div>
-					</div>
-
-					<div class="grid gap-6 lg:grid-cols-2">
-						<div class="space-y-1.5">
-							<label class="flex items-center gap-1.5 text-sm font-semibold text-text-muted">
-								<Calendar class="h-3.5 w-3.5" />
-								{m.intake_date()}
-							</label>
-							<DateTimePicker bind:value={dateOfIntake} error={fieldErrors.dateOfIntake} />
-						</div>
-
-						<div>
-							<Input
-								label={m.signature_full_name()}
-								bind:value={signature}
-								error={fieldErrors.signature}
-								placeholder={m.signature_full_name_placeholder()}
-							/>
-						</div>
-
-						<Select
-							id="care-type"
-							label={m.care_type()}
-							options={careTypeOptions}
-							bind:value={careType}
-							error={fieldErrors.careType}
-						/>
-
-						<div class="lg:col-span-2">
-							<MultiSelect
-								label={m.participants()}
-								bind:value={intakeParticipants}
-								options={participantOptions}
-								error={fieldErrors.intakeParticipants}
-								placeholder={m.select_participants_placeholder()}
-							/>
-						</div>
-
-						<Combobox
-							label={m.referrer_sender()}
-							bind:value={senderId}
-							bind:displayValue={senderName}
-							error={fieldErrors.senderId}
-							loadOptions={async (query) => {
-								const res = await listSenders({ search: query, pageSize: 50 });
-								return res.data.results;
-							}}
-							labelFn={(s) => s.name}
-							valueFn={(s) => s.id}
-							item={senderItem}
-							placeholder={m.select_sender_placeholder()}
-						/>
-
-						<Combobox
-							label={m.assigned_location()}
-							bind:value={assignedLocationId}
-							bind:displayValue={assignedLocationName}
-							error={fieldErrors.assignedLocationId}
-							loadOptions={async (query) => {
-								const res = await listLocations({ search: query, pageSize: 50 });
-								return res.data.results;
-							}}
-							labelFn={(loc) => `${loc.name} (${loc.city})`}
-							valueFn={(loc) => loc.id}
-							item={locationItem}
-							placeholder={m.select_location_placeholder()}
-						/>
-					</div>
-				</div>
-
-				<!-- Conclusion + Decision Section -->
-				<div class="grid gap-6 lg:col-span-2 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
-					<div class="rounded-3xl border border-border bg-surface p-6 shadow-sm sm:p-8">
-						<div class="mb-6 flex items-center gap-3 border-b border-border pb-4">
-							<div class="rounded-xl bg-purple-500/10 p-2.5 text-purple-600">
-								<Activity class="h-6 w-6" />
-							</div>
-							<div>
-								<h2 class="text-xl font-bold text-text">{m.initial_assessment()}</h2>
-								<p class="text-sm text-text-subtle">{m.initial_assessment_description()}</p>
-							</div>
-						</div>
-
-						<div class="space-y-6">
-							<TextArea
-								label={m.risk_assessment()}
-								bind:value={riskAssessment}
-								error={fieldErrors.riskAssessment}
-								placeholder={m.risk_assessment_placeholder()}
-								rows={4}
-							/>
-
-							<div class="grid gap-6 md:grid-cols-2">
-								<Select
-									id="intake-conclusion"
-									label={m.intake_conclusion()}
-									options={conclusionOptions}
-									bind:value={intakeConclusion}
-									error={fieldErrors.intakeConclusion}
-								/>
-								<div>
-									<Input
-										type="number"
-										label={m.evaluation_interval_weeks()}
-										bind:value={evaluationIntervalWeeks}
-										error={fieldErrors.evaluationIntervalWeeks}
-										min="1"
-										placeholder={m.placeholder_weeks_example()}
-									/>
-								</div>
-								<div class="md:col-span-2">
-									<TextArea
-										label={m.additional_notes()}
-										bind:value={intakeConclusionNotes}
-										error={fieldErrors.intakeConclusionNotes}
-										placeholder={m.additional_notes_placeholder()}
-										rows={3}
-									/>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
+	<div class="space-y-5">
+		{#if error}
+			<div
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+				role="alert"
+			>
+				{error}
 			</div>
-		</section>
+		{/if}
+
+		<div class="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+			<section class="space-y-4">
+				{@render sectionHeading(User, m.client_situation(), m.client_situation_description())}
+				<TextArea
+					label={m.family_situation()}
+					bind:value={familySituation}
+					error={fieldErrors.familySituation}
+					placeholder={m.family_situation_placeholder()}
+					rows={4}
+				/>
+				<TextArea
+					label={m.psychological_state()}
+					bind:value={psychologicalState}
+					error={fieldErrors.psychologicalState}
+					placeholder={m.psychological_state_placeholder()}
+					rows={4}
+				/>
+				<Input
+					type="number"
+					label={m.self_sufficiency_score_range()}
+					bind:value={selfSufficiency}
+					error={fieldErrors.selfSufficiency}
+					min="0"
+					max="5"
+					step="1"
+				/>
+			</section>
+
+			<section class="space-y-4">
+				{@render sectionHeading(
+					FileText,
+					m.logistics_placement(),
+					m.logistics_assignment_description()
+				)}
+				<div class="grid gap-4 sm:grid-cols-2">
+					<DateTimePicker
+						label={m.intake_date()}
+						bind:value={dateOfIntake}
+						error={fieldErrors.dateOfIntake}
+					/>
+					<Input
+						label={m.signature_full_name()}
+						bind:value={signature}
+						error={fieldErrors.signature}
+						placeholder={m.signature_full_name_placeholder()}
+					/>
+					<Select
+						id="care-type"
+						label={m.care_type()}
+						options={careTypeOptions}
+						bind:value={careType}
+						error={fieldErrors.careType}
+					/>
+					<div class="sm:col-span-2">
+						<MultiSelect
+							label={m.participants()}
+							bind:value={intakeParticipants}
+							options={participantOptions}
+							error={fieldErrors.intakeParticipants}
+							placeholder={m.select_participants_placeholder()}
+						/>
+					</div>
+					<Combobox
+						label={m.referrer_sender()}
+						bind:value={senderId}
+						bind:displayValue={senderName}
+						error={fieldErrors.senderId}
+						loadOptions={async (query) => {
+							const res = await listSenders({ search: query, pageSize: 50 });
+							return res.data.results;
+						}}
+						labelFn={(s) => s.name}
+						valueFn={(s) => s.id}
+						item={senderItem}
+						placeholder={m.select_sender_placeholder()}
+					/>
+					<Combobox
+						label={m.assigned_location()}
+						bind:value={assignedLocationId}
+						bind:displayValue={assignedLocationName}
+						error={fieldErrors.assignedLocationId}
+						loadOptions={async (query) => {
+							const res = await listLocations({ search: query, pageSize: 50 });
+							return res.data.results;
+						}}
+						labelFn={(loc) => `${loc.name} (${loc.city})`}
+						valueFn={(loc) => loc.id}
+						item={locationItem}
+						placeholder={m.select_location_placeholder()}
+					/>
+				</div>
+			</section>
+
+			<section class="space-y-4 border-t border-border pt-5 lg:col-span-2">
+				{@render sectionHeading(
+					Activity,
+					m.initial_assessment(),
+					m.initial_assessment_description()
+				)}
+				<div class="grid gap-4 md:grid-cols-2">
+					<div class="md:col-span-2">
+						<TextArea
+							label={m.risk_assessment()}
+							bind:value={riskAssessment}
+							error={fieldErrors.riskAssessment}
+							placeholder={m.risk_assessment_placeholder()}
+							rows={4}
+						/>
+					</div>
+					<Select
+						id="intake-conclusion"
+						label={m.intake_conclusion()}
+						options={conclusionOptions}
+						bind:value={intakeConclusion}
+						error={fieldErrors.intakeConclusion}
+					/>
+					<Input
+						type="number"
+						label={m.evaluation_interval_weeks()}
+						bind:value={evaluationIntervalWeeks}
+						error={fieldErrors.evaluationIntervalWeeks}
+						min="1"
+						placeholder={m.placeholder_weeks_example()}
+					/>
+					<div class="md:col-span-2">
+						<TextArea
+							label={`${m.additional_notes()} (${m.optional()})`}
+							bind:value={intakeConclusionNotes}
+							error={fieldErrors.intakeConclusionNotes}
+							placeholder={m.additional_notes_placeholder()}
+							rows={3}
+						/>
+					</div>
+				</div>
+			</section>
+		</div>
 	</div>
 
 	{#snippet footer()}
-		<div class="flex items-center justify-end gap-3">
-			<Button variant="ghost" onclick={() => (open = false)} disabled={isLoading}
-				>{m.cancel()}</Button
-			>
-			<Button onclick={handleSave} disabled={isLoading} class="gap-2">
-				{#if isLoading}
-					<Loader2 class="h-4 w-4 animate-spin" />
-				{:else}
-					<Save class="h-4 w-4" />
-				{/if}
-				{m.save_changes()}
-			</Button>
-		</div>
+		<Button variant="ghost" onclick={() => (open = false)} disabled={isLoading}>{m.cancel()}</Button
+		>
+		<Button onclick={handleSave} {isLoading}>
+			{#if !isLoading}<Save class="h-4 w-4" aria-hidden="true" />{/if}
+			{m.save_changes()}
+		</Button>
 	{/snippet}
 </Modal>

@@ -1742,7 +1742,7 @@
 	"intake_validation_required": "This field is required.",
 	"intake_validation_participant": "Select at least one participant.",
 	"intake_validation_integer": "Enter a whole number.",
-	"intake_validation_self_sufficiency": "Enter a whole number from 0 to 100.",
+	"intake_validation_self_sufficiency": "Enter a whole number from 0 to 5.",
 	"intake_validation_evaluation_interval": "Enter a whole number of at least 1 week.",
 	"intake_validation_level": "Select a valid maturity level.",
 	"intake_fix_form_errors": "Review the highlighted fields and try again.",
@@ -1769,7 +1769,7 @@
 	"decision_notes_placeholder": "Explain why this intake is accepted or refused...",
 	"family_situation_placeholder": "Describe the family context, relationships, and home environment...",
 	"psychological_state_placeholder": "Describe current psychological state, history, and observations...",
-	"self_sufficiency_score_range": "Self Sufficiency Score (0-100)",
+	"self_sufficiency_score_range": "Self-sufficiency score (0–5)",
 	"logistics_assignment_description": "Dates, participants, and location details",
 	"signature_full_name": "Signature (Full Name)",
 	"signature_full_name_placeholder": "Type full name",
@@ -2734,5 +2734,7 @@
 	"registration_steps_label": "Registration steps",
 	"registration_step_of": "Step {current} of {total}",
 	"registration_remove_goal": "Remove goal",
-	"registration_uploads_unavailable": "Uploads aren't available."
+	"registration_uploads_unavailable": "Uploads aren't available.",
+	"fix_errors_before_saving": "Fix the highlighted fields before saving.",
+	"failed_update_intake": "Could not update the intake."
 }

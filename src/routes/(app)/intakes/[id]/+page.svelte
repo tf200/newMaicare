@@ -397,7 +397,7 @@
 								<div class="flex items-center justify-between text-sm">
 									<span class="text-text-muted">{m.self_sufficiency_score()}</span>
 									<span class="font-medium text-text tabular-nums"
-										>{intake.self_sufficiency} / 100</span
+										>{intake.self_sufficiency} / 5</span
 									>
 								</div>
 								<div
@@ -405,12 +405,12 @@
 									role="progressbar"
 									aria-label={m.self_sufficiency_score()}
 									aria-valuemin={0}
-									aria-valuemax={100}
+									aria-valuemax={5}
 									aria-valuenow={intake.self_sufficiency}
 								>
 									<div
 										class="h-full rounded-full bg-brand"
-										style="width: {Math.min(100, Math.max(0, intake.self_sufficiency))}%"
+										style="width: {Math.min(100, Math.max(0, intake.self_sufficiency * 20))}%"
 									></div>
 								</div>
 							</div>
