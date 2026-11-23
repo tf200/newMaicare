@@ -279,7 +279,7 @@
 						required
 					/>
 					<div class="space-y-2">
-						<p class="ml-1 text-sm font-semibold text-text-muted">{m.care_type()}</p>
+						<p class="text-sm font-medium text-text">{m.care_type()}</p>
 						<div
 							class="rounded-xl border border-border bg-bg px-4 py-3.5 text-sm font-semibold text-text capitalize"
 						>
@@ -394,7 +394,7 @@
 				</div>
 
 				<div class="space-y-3">
-					<div class="ml-1 text-sm font-semibold text-text-muted">{m.attachments()}</div>
+					<div class="text-sm font-medium text-text">{m.attachments()}</div>
 					<div class="space-y-4 rounded-2xl border border-border bg-surface/60 p-4">
 						{#key uploadKey}
 							<FileUpload
@@ -425,6 +425,7 @@
 												onclick={() => removeUploadedAttachment(index)}
 												type="button"
 												title={m.remove_attachment()}
+												aria-label={m.remove_attachment()}
 											>
 												<Trash2 class="h-4 w-4" />
 											</Button>

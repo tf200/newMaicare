@@ -63,94 +63,69 @@
 		onDelete?: () => Promise<void>;
 	}>();
 
-	const typeMeta: Record<ProgressReportType, { label: string; icon: any; className: string }> = {
+	const typeMeta: Record<ProgressReportType, { label: string; icon: typeof Sun }> = {
 		morning_report: {
 			label: m.morning_report(),
-			icon: Sun,
-			className: 'bg-amber-500/10 text-amber-600 border-amber-500/20'
+			icon: Sun
 		},
 		evening_report: {
 			label: m.evening_report(),
-			icon: Sunset,
-			className: 'bg-secondary/10 text-secondary border-secondary/20'
+			icon: Sunset
 		},
 		night_report: {
 			label: m.night_report(),
-			icon: Moon,
-			className: 'bg-brand/10 text-brand border-brand/20'
+			icon: Moon
 		},
 		shift_report: {
 			label: m.shift_report(),
-			icon: ClipboardList,
-			className: 'bg-neutral-strong/10 text-text-muted border-neutral-strong/20'
+			icon: ClipboardList
 		},
 		one_to_one_report: {
 			label: m.one_to_one_report(),
-			icon: UserRound,
-			className: 'bg-brand/10 text-brand border-brand/20'
+			icon: UserRound
 		},
 		process_report: {
 			label: m.process_report(),
-			icon: GitBranch,
-			className: 'bg-blue-600/10 text-blue-600 border-blue-600/20'
+			icon: GitBranch
 		},
 		contact_journal: {
 			label: m.contact_journal(),
-			icon: BookOpen,
-			className: 'bg-emerald-600/10 text-emerald-600 border-emerald-600/20'
+			icon: BookOpen
 		},
 		other: {
 			label: m.other(),
-			icon: MoreHorizontal,
-			className: 'bg-neutral/10 text-text-muted border-neutral/20'
+			icon: MoreHorizontal
 		}
 	};
 
-	const emotionalStateMeta: Record<
-		EmotionalState,
-		{ label: string; icon: any; colorClass: string; bgClass: string }
-	> = {
+	const emotionalStateMeta: Record<EmotionalState, { label: string; icon: typeof Sun }> = {
 		normal: {
 			label: m.normal(),
-			icon: Meh,
-			colorClass: 'text-text-muted',
-			bgClass: 'bg-bg'
+			icon: Meh
 		},
 		excited: {
 			label: m.excited(),
-			icon: Zap,
-			colorClass: 'text-brand',
-			bgClass: 'bg-brand/10'
+			icon: Zap
 		},
 		happy: {
 			label: m.happy(),
-			icon: Smile,
-			colorClass: 'text-emerald-600 dark:text-emerald-400',
-			bgClass: 'bg-emerald-50 dark:bg-emerald-500/10'
+			icon: Smile
 		},
 		sad: {
 			label: m.sad(),
-			icon: Frown,
-			colorClass: 'text-blue-600 dark:text-blue-400',
-			bgClass: 'bg-blue-50 dark:bg-blue-500/10'
+			icon: Frown
 		},
 		angry: {
 			label: m.angry(),
-			icon: Angry,
-			colorClass: 'text-rose-600 dark:text-rose-400',
-			bgClass: 'bg-rose-50 dark:bg-rose-500/10'
+			icon: Angry
 		},
 		anxious: {
 			label: m.anxious(),
-			icon: AlertCircle,
-			colorClass: 'text-secondary dark:text-secondary',
-			bgClass: 'bg-secondary dark:bg-secondary/10'
+			icon: AlertCircle
 		},
 		depressed: {
 			label: m.depressed(),
-			icon: CloudRain,
-			colorClass: 'text-brand',
-			bgClass: 'bg-brand/10'
+			icon: CloudRain
 		}
 	};
 
@@ -202,6 +177,7 @@
 			syncFormFromReport(report);
 			isEditing = startInEditMode;
 			actionError = null;
+			confirmingDelete = false;
 		}
 	});
 
@@ -242,9 +218,12 @@
 		}
 	};
 
+	// Deleting asks first, in the dialog footer (no browser confirm box).
+	let confirmingDelete = $state(false);
+
 	const requestDelete = async () => {
 		if (!report || !onDelete || actionLoading) return;
-		if (!confirm(m.delete_progress_report_confirm())) return;
+		confirmingDelete = false;
 		actionError = null;
 		try {
 			await onDelete();
@@ -267,212 +246,183 @@
 	description={isEditing ? m.edit_report_details() : m.review_client_documentation()}
 	size="2xl"
 >
-	<div class="space-y-6">
+	<div class="space-y-5">
 		{#if loadError}
 			<div
-				class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-200"
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+				role="alert"
 			>
 				<p class="font-semibold">{m.could_not_load_progress_report()}</p>
-				<p class="mt-1 text-xs opacity-90">{loadError}</p>
+				<p class="mt-0.5">{loadError}</p>
 			</div>
 		{/if}
 
 		{#if actionError}
 			<div
-				class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-200"
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+				role="alert"
 			>
 				{actionError}
 			</div>
 		{/if}
 
 		{#if loading}
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<div class="rounded-2xl border border-border bg-bg/50 p-4">
-					<div class="mb-4 h-3 w-28 animate-pulse rounded bg-border"></div>
-					<div class="space-y-3">
-						<div class="h-10 w-full animate-pulse rounded-xl bg-border/60"></div>
-						<div class="h-10 w-full animate-pulse rounded-xl bg-border/60"></div>
-					</div>
-				</div>
-				<div class="rounded-2xl border border-border bg-bg/50 p-4">
-					<div class="mb-4 h-3 w-28 animate-pulse rounded bg-border"></div>
-					<div class="space-y-3">
-						<div class="h-9 w-44 animate-pulse rounded-xl bg-border/60"></div>
-						<div class="h-9 w-44 animate-pulse rounded-xl bg-border/60"></div>
-					</div>
-				</div>
+			<div class="space-y-3">
+				<div class="h-4 w-2/3 animate-pulse rounded bg-border/60"></div>
+				<div class="h-4 w-1/2 animate-pulse rounded bg-border/60"></div>
+				<div class="h-24 w-full animate-pulse rounded-control bg-border/40"></div>
 			</div>
 		{:else if report && isEditing}
-			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-				<div class="space-y-5">
-					<Input
-						label={m.report_title()}
-						placeholder={m.report_title_placeholder()}
-						bind:value={formData.title}
-					/>
-
-					<DateTimePicker label={m.date_time()} bind:value={formData.date} />
-
-					<div class="rounded-2xl border border-border bg-bg/50 p-4">
-						<p class="text-xs font-bold tracking-wider text-text-muted uppercase">
-							{m.reporter()}
-						</p>
-						<p class="mt-2 text-sm font-semibold text-text">
-							{#if report.employee_first_name || report.employee_last_name}
-								{report.employee_first_name} {report.employee_last_name}
-							{:else}
-								<span class="text-text-muted italic">{m.system_unknown()}</span>
-							{/if}
-						</p>
-					</div>
-				</div>
-
-				<div class="space-y-5">
-					<Select
-						label={m.report_type()}
-						bind:value={formData.type}
-						options={typeOptions}
-						placeholder={m.select_report_type()}
-					/>
-
-					<Select
-						label={m.emotional_state()}
-						bind:value={formData.emotional_state}
-						options={emotionalStateOptions}
-						placeholder={m.select_emotional_state()}
-					/>
-				</div>
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+				<Input
+					label={m.report_title()}
+					placeholder={m.report_title_placeholder()}
+					bind:value={formData.title}
+				/>
+				<DateTimePicker label={m.date_time()} bind:value={formData.date} />
+				<Select
+					label={m.report_type()}
+					bind:value={formData.type}
+					options={typeOptions}
+					placeholder={m.select_report_type()}
+				/>
+				<Select
+					label={m.emotional_state()}
+					bind:value={formData.emotional_state}
+					options={emotionalStateOptions}
+					placeholder={m.select_emotional_state()}
+				/>
 			</div>
+			<p class="text-sm text-text-muted">
+				{m.reporter()}:
+				<span class="font-medium text-text">
+					{#if report.employee_first_name || report.employee_last_name}
+						{report.employee_first_name} {report.employee_last_name}
+					{:else}
+						{m.system_unknown()}
+					{/if}
+				</span>
+			</p>
 
 			<RichTextEditor label={m.report_content()} bind:value={formData.report_text} />
 		{:else if report}
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<div class="rounded-2xl border border-border bg-bg/50 p-4">
-					<p class="mb-4 text-xs font-bold tracking-wider text-text-muted uppercase">
-						{m.report_details()}
-					</p>
-					<div class="space-y-4">
-						<div class="flex items-center gap-3">
-							<div
-								class="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface"
-							>
-								<Calendar class="h-4 w-4 text-text-muted" />
-							</div>
-							<div>
-								<p class="text-xs font-medium text-text-muted">{m.date_time()}</p>
-								<p class="text-sm font-semibold text-text">{formatDate(report.date)}</p>
-							</div>
-						</div>
-
-						<div class="flex items-center gap-3">
-							<div
-								class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-brand/10 text-brand ring-1 ring-brand/20"
-							>
-								{#if report.employee_profile_picture}
-									<img
-										alt=""
-										src={report.employee_profile_picture}
-										class="h-full w-full object-cover"
-									/>
-								{:else}
-									<User class="h-4 w-4" />
-								{/if}
-							</div>
-							<div>
-								<p class="text-xs font-medium text-text-muted">{m.reporter()}</p>
-								<p class="text-sm font-semibold text-text">
-									{#if report.employee_first_name || report.employee_last_name}
-										{report.employee_first_name} {report.employee_last_name}
-									{:else}
-										<span class="text-text-muted italic">{m.system_unknown()}</span>
-									{/if}
-								</p>
-							</div>
-						</div>
+			<dl
+				class="grid grid-cols-1 gap-x-6 gap-y-3 border-b border-border pb-4 text-sm sm:grid-cols-2"
+			>
+				<div class="flex items-center gap-3">
+					<Calendar class="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+					<div>
+						<dt class="text-xs text-text-muted">{m.date_time()}</dt>
+						<dd class="font-medium text-text tabular-nums">{formatDate(report.date)}</dd>
 					</div>
 				</div>
-
-				<div class="rounded-2xl border border-border bg-bg/50 p-4">
-					<p class="mb-4 text-xs font-bold tracking-wider text-text-muted uppercase">
-						{m.classification()}
-					</p>
-					<div class="space-y-4">
-						<div class="flex items-center gap-3">
-							<div
-								class="flex items-center gap-2 rounded-xl border px-3 py-1.5 {typeInfo.className}"
-							>
-								<typeInfo.icon class="h-4 w-4" />
-								<span class="text-sm font-semibold">{typeInfo.label}</span>
-							</div>
-						</div>
-
-						<div class="flex items-center gap-3">
-							<div
-								class="flex items-center gap-2 rounded-xl px-3 py-1.5 ring-1 ring-border ring-inset {emotionInfo.bgClass} {emotionInfo.colorClass}"
-							>
-								<emotionInfo.icon class="h-4 w-4" />
-								<span class="text-sm font-semibold">{emotionInfo.label}</span>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<div class="overflow-hidden rounded-3xl border border-border bg-surface">
-				<div class="border-b border-border bg-bg/50 px-5 py-3">
-					<h3 class="text-sm font-bold tracking-tight text-text">{m.report_content()}</h3>
-				</div>
-				<div class="p-5">
+				<div class="flex items-center gap-3">
 					<div
-						class="space-y-2 text-sm text-text [&>blockquote]:my-2 [&>blockquote]:border-l-4 [&>blockquote]:border-border [&>blockquote]:pl-4 [&>blockquote]:text-text-muted [&>blockquote]:italic [&>ol]:ml-4 [&>ol]:list-decimal [&>ul]:ml-4 [&>ul]:list-disc"
+						class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand/10 text-brand"
 					>
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-						{@html report.report_text}
+						{#if report.employee_profile_picture}
+							<img
+								alt=""
+								src={report.employee_profile_picture}
+								class="h-full w-full object-cover"
+							/>
+						{:else}
+							<User class="h-3.5 w-3.5" aria-hidden="true" />
+						{/if}
 					</div>
+					<div>
+						<dt class="text-xs text-text-muted">{m.reporter()}</dt>
+						<dd class="font-medium text-text">
+							{#if report.employee_first_name || report.employee_last_name}
+								{report.employee_first_name} {report.employee_last_name}
+							{:else}
+								<span class="text-text-muted">{m.system_unknown()}</span>
+							{/if}
+						</dd>
+					</div>
+				</div>
+				<div class="flex items-center gap-3">
+					<typeInfo.icon class="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+					<div>
+						<dt class="text-xs text-text-muted">{m.report_type()}</dt>
+						<dd class="font-medium text-text">{typeInfo.label}</dd>
+					</div>
+				</div>
+				<div class="flex items-center gap-3">
+					<emotionInfo.icon class="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+					<div>
+						<dt class="text-xs text-text-muted">{m.emotional_state()}</dt>
+						<dd class="font-medium text-text">{emotionInfo.label}</dd>
+					</div>
+				</div>
+			</dl>
+
+			<div>
+				<h3 class="mb-2 text-sm font-semibold text-text">{m.report_content()}</h3>
+				<div
+					class="space-y-2 text-sm text-text [&>blockquote]:my-2 [&>blockquote]:border-l-4 [&>blockquote]:border-border [&>blockquote]:pl-4 [&>blockquote]:text-text-muted [&>blockquote]:italic [&>ol]:ml-4 [&>ol]:list-decimal [&>ul]:ml-4 [&>ul]:list-disc"
+				>
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+					{@html report.report_text}
 				</div>
 			</div>
 		{:else}
-			<div class="rounded-3xl border border-border bg-surface p-6 text-sm text-text-muted">
-				{m.select_progress_report_prompt()}
-			</div>
+			<p class="text-sm text-text-muted">{m.select_progress_report_prompt()}</p>
 		{/if}
 	</div>
 
 	{#snippet footer()}
-		<div class="flex items-center justify-between gap-3">
-			{#if report}
-				<Button variant="destructive" disabled={actionLoading || loading} onclick={requestDelete}>
-					<Trash2 class="h-4 w-4" />
-					{m.delete()}
-				</Button>
-			{:else}
-				<span></span>
-			{/if}
-
-			<div class="flex justify-end gap-3">
-				{#if report && isEditing}
-					<Button variant="secondary" disabled={actionLoading || loading} onclick={cancelEdit}>
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			{#if report && confirmingDelete}
+				<p class="text-sm text-text">{m.delete_progress_report_confirm()}</p>
+				<div class="flex gap-2">
+					<Button variant="secondary" onclick={() => (confirmingDelete = false)}>
 						{m.cancel()}
 					</Button>
-					<Button disabled={actionLoading || loading} onclick={saveChanges}>
-						{m.save_changes()}
+					<Button variant="destructive" isLoading={actionLoading} onclick={requestDelete}>
+						{m.delete()}
 					</Button>
-				{:else if report}
+				</div>
+			{:else}
+				{#if report && onDelete}
 					<Button
-						variant="secondary"
+						variant="ghost"
+						class="text-error-strong hover:bg-error/10"
 						disabled={actionLoading || loading}
-						onclick={() => (open = false)}
+						onclick={() => (confirmingDelete = true)}
 					>
-						{m.close()}
-					</Button>
-					<Button disabled={actionLoading || loading} onclick={() => (isEditing = true)}>
-						<Pencil class="h-4 w-4" />
-						{m.edit()}
+						<Trash2 class="h-4 w-4" aria-hidden="true" />
+						{m.delete()}
 					</Button>
 				{:else}
-					<Button variant="secondary" onclick={() => (open = false)}>{m.close()}</Button>
+					<span></span>
 				{/if}
-			</div>
+
+				<div class="flex justify-end gap-2">
+					{#if report && isEditing}
+						<Button variant="secondary" disabled={actionLoading || loading} onclick={cancelEdit}>
+							{m.cancel()}
+						</Button>
+						<Button disabled={actionLoading || loading} onclick={saveChanges}>
+							{m.save_changes()}
+						</Button>
+					{:else if report}
+						<Button
+							variant="secondary"
+							disabled={actionLoading || loading}
+							onclick={() => (open = false)}
+						>
+							{m.close()}
+						</Button>
+						<Button disabled={actionLoading || loading} onclick={() => (isEditing = true)}>
+							<Pencil class="h-4 w-4" aria-hidden="true" />
+							{m.edit()}
+						</Button>
+					{:else}
+						<Button variant="secondary" onclick={() => (open = false)}>{m.close()}</Button>
+					{/if}
+				</div>
+			{/if}
 		</div>
 	{/snippet}
 </Modal>

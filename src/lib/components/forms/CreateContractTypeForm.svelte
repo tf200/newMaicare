@@ -6,10 +6,7 @@
 	import Input from '$lib/components/ui/Input.svelte';
 	import Modal from '$lib/components/ui/Modal.svelte';
 	import { m } from '$lib/paraglide/messages';
-	import {
-		ContractTypeSchema,
-		type ContractTypeInput
-	} from '$lib/schemas/contract-type';
+	import { ContractTypeSchema, type ContractTypeInput } from '$lib/schemas/contract-type';
 	import { getToastState } from '$lib/state/toast.svelte';
 	import type { ContractType } from '$lib/types/api';
 	import { formatFormError } from '$lib/utils/form-errors';

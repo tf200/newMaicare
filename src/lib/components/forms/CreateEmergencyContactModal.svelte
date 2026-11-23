@@ -181,7 +181,7 @@
 		</div>
 
 		<div class="space-y-2">
-			<p class="ml-1 text-sm font-semibold text-text-muted">{m.address()}</p>
+			<p class="text-sm font-medium text-text">{m.address()}</p>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-3">
 				<Input
 					label={m.postal_code()}
@@ -252,7 +252,7 @@
 		</div>
 
 		<div class="space-y-3">
-			<p class="ml-1 text-sm font-semibold text-text-muted">{m.contact_updates()}</p>
+			<p class="text-sm font-medium text-text">{m.contact_updates()}</p>
 			<div class="flex flex-wrap gap-6">
 				<label class="flex items-center gap-2 text-sm text-text">
 					<input

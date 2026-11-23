@@ -505,7 +505,7 @@
 					error={formatFormError($errors.reminder_period)}
 				/>
 				<div class="space-y-3">
-					<div class="ml-1 text-sm font-semibold text-text-muted">{m.attachments()}</div>
+					<div class="text-sm font-medium text-text">{m.attachments()}</div>
 					<div class="space-y-4 rounded-2xl border border-border bg-surface/60 p-4">
 						{#key uploadKey}
 							<FileUpload
@@ -537,6 +537,7 @@
 												onclick={() => removeUploadedAttachment(index)}
 												type="button"
 												title={m.remove_attachment()}
+												aria-label={m.remove_attachment()}
 											>
 												<Trash2 class="h-4 w-4" />
 											</Button>
@@ -546,7 +547,7 @@
 							</div>
 						{/if}
 					</div>
-					<p class="ml-1 text-xs font-medium text-text-subtle">
+					<p class="text-xs font-medium text-text-muted">
 						{m.contract_attachment_upload_hint()}
 					</p>
 				</div>

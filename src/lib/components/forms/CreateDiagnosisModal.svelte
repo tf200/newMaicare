@@ -91,12 +91,12 @@
 		{
 			value: 'confirmed',
 			label: m.confirmed(),
-			activeClass: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700'
+			activeClass: 'border-success/30 bg-success/10 text-success-strong'
 		},
 		{
 			value: 'suspected',
 			label: m.suspected(),
-			activeClass: 'border-amber-500/20 bg-amber-500/10 text-amber-700'
+			activeClass: 'border-warning/30 bg-warning/10 text-warning-strong'
 		},
 		{
 			value: 'resolved',
@@ -106,7 +106,7 @@
 		{
 			value: 'ruled_out',
 			label: m.ruled_out(),
-			activeClass: 'border-rose-500/20 bg-rose-500/10 text-rose-700'
+			activeClass: 'border-error/30 bg-error/10 text-error-strong'
 		}
 	];
 
@@ -119,17 +119,17 @@
 		{
 			value: 'mild',
 			label: m.mild(),
-			activeClass: 'border-sky-500/20 bg-sky-500/10 text-sky-700'
+			activeClass: 'border-info/30 bg-info/10 text-info-strong'
 		},
 		{
 			value: 'moderate',
 			label: m.moderate(),
-			activeClass: 'border-amber-500/20 bg-amber-500/10 text-amber-700'
+			activeClass: 'border-warning/30 bg-warning/10 text-warning-strong'
 		},
 		{
 			value: 'severe',
 			label: m.severe(),
-			activeClass: 'border-rose-500/20 bg-rose-500/10 text-rose-700'
+			activeClass: 'border-error/30 bg-error/10 text-error-strong'
 		}
 	];
 
@@ -147,7 +147,7 @@
 	});
 
 	const badgeBase =
-		'inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-bold tracking-wide uppercase transition-colors';
+		'inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none';
 </script>
 
 <Modal
@@ -158,7 +158,7 @@
 >
 	<form id={formId} use:enhance class="space-y-6">
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.classification()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -199,12 +199,12 @@
 		</section>
 
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.clinical_status()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
 				<div class="space-y-2">
-					<p class="ml-1 text-sm font-semibold text-text-muted">{m.status()}</p>
+					<p class="text-sm font-medium text-text">{m.status()}</p>
 					<div class="flex flex-wrap gap-2">
 						{#each statusOptions as option (option.value)}
 							<button
@@ -219,12 +219,12 @@
 						{/each}
 					</div>
 					{#if $errors.status}
-						<p class="ml-1 text-xs font-medium text-error">{formatFormError($errors.status)}</p>
+						<p class="text-xs font-medium text-error">{formatFormError($errors.status)}</p>
 					{/if}
 				</div>
 
 				<div class="space-y-2">
-					<p class="ml-1 text-sm font-semibold text-text-muted">{m.severity()}</p>
+					<p class="text-sm font-medium text-text">{m.severity()}</p>
 					<div class="flex flex-wrap gap-2">
 						{#each severityOptions as option (option.value)}
 							<button
@@ -239,14 +239,14 @@
 						{/each}
 					</div>
 					{#if $errors.severity}
-						<p class="ml-1 text-xs font-medium text-error">{formatFormError($errors.severity)}</p>
+						<p class="text-xs font-medium text-error">{formatFormError($errors.severity)}</p>
 					{/if}
 				</div>
 			</div>
 		</section>
 
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.timeline()}
 			</h3>
 			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -256,7 +256,7 @@
 						bind:value={$form.diagnosed_on}
 						error={formatFormError($errors.diagnosed_on)}
 					/>
-					<p class="ml-1 text-xs text-text-subtle">{m.diagnosis_date_hint()}</p>
+					<p class="text-xs text-text-muted">{m.diagnosis_date_hint()}</p>
 				</div>
 
 				{#if showResolvedDate}
@@ -266,7 +266,7 @@
 							bind:value={$form.resolved_on}
 							error={formatFormError($errors.resolved_on)}
 						/>
-						<p class="ml-1 text-xs text-text-subtle">
+						<p class="text-xs text-text-muted">
 							{m.resolved_on_hint()}
 						</p>
 					</div>
@@ -275,7 +275,7 @@
 		</section>
 
 		<section class="space-y-4">
-			<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+			<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 				{m.notes_label()}
 			</h3>
 			<Textarea

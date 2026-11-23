@@ -213,7 +213,7 @@
 					error={formatFormError($errors.name)}
 				/>
 				<div class="space-y-2">
-					<label for="sender-type" class="ml-1 text-sm font-semibold text-text-muted">
+					<label for="sender-type" class="text-sm font-medium text-text">
 						{m.sender_type()}
 					</label>
 					<select
@@ -226,7 +226,7 @@
 						{/each}
 					</select>
 					{#if $errors.types}
-						<p class="ml-1 text-xs font-medium text-error">{formatFormError($errors.types)}</p>
+						<p class="text-xs font-medium text-error">{formatFormError($errors.types)}</p>
 					{/if}
 				</div>
 			</div>

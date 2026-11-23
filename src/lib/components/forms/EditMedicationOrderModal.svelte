@@ -285,17 +285,17 @@
 		{
 			value: 'self',
 			label: m.self_admin(),
-			activeClass: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700'
+			activeClass: 'border-success/30 bg-success/10 text-success-strong'
 		},
 		{
 			value: 'staff',
 			label: m.staff_admin(),
-			activeClass: 'border-sky-500/20 bg-sky-500/10 text-sky-700'
+			activeClass: 'border-info/30 bg-info/10 text-info-strong'
 		},
 		{
 			value: 'shared',
 			label: m.shared_admin(),
-			activeClass: 'border-amber-500/20 bg-amber-500/10 text-amber-700'
+			activeClass: 'border-warning/30 bg-warning/10 text-warning-strong'
 		}
 	];
 
@@ -328,7 +328,7 @@
 	]);
 
 	const badgeBase =
-		'inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-bold tracking-wide uppercase transition-colors';
+		'inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none';
 
 	const showResponsibleEmployee = $derived($form.admin_mode !== 'self');
 
@@ -386,7 +386,7 @@
 	{:else}
 		<form id={formId} use:enhance class="space-y-6">
 			<section class="space-y-4">
-				<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+				<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 					{m.medication_identity()}
 				</h3>
 				<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -414,7 +414,7 @@
 			</section>
 
 			<section class="space-y-4">
-				<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+				<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 					{m.dosing_schedule()}
 				</h3>
 				<div class="grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -473,12 +473,12 @@
 			</section>
 
 			<section class="space-y-4">
-				<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+				<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 					{m.administration()}
 				</h3>
 
 				<div class="space-y-2">
-					<p class="ml-1 text-sm font-semibold text-text-muted">{m.admin_mode()}</p>
+					<p class="text-sm font-medium text-text">{m.admin_mode()}</p>
 					<div class="flex flex-wrap gap-2">
 						{#each adminModeOptions as option (option.value)}
 							<button
@@ -493,7 +493,7 @@
 						{/each}
 					</div>
 					{#if $errors.admin_mode}
-						<p class="ml-1 text-xs font-medium text-error">{formatFormError($errors.admin_mode)}</p>
+						<p class="text-xs font-medium text-error">{formatFormError($errors.admin_mode)}</p>
 					{/if}
 				</div>
 
@@ -529,7 +529,7 @@
 			</section>
 
 			<section class="space-y-4">
-				<h3 class="border-b border-border pb-2 text-sm font-bold tracking-wide text-text uppercase">
+				<h3 class="border-b border-border pb-2 text-sm font-semibold text-text">
 					{m.timeline_and_notes()}
 				</h3>
 
@@ -548,10 +548,10 @@
 
 				<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
 					<div class="space-y-3">
-						<div class="ml-1 text-sm font-semibold text-text-muted">
+						<div class="text-sm font-medium text-text">
 							{m.source_attachment()}
 						</div>
-						<div class="space-y-4 rounded-2xl border border-border bg-surface/60 p-4">
+						<div class="space-y-3">
 							{#key uploadKey}
 								<FileUpload
 									bind:fileId={currentUploadFileId}
@@ -562,12 +562,12 @@
 							{/key}
 
 							{#if uploadedAttachment}
-								<div class="rounded-xl border border-border/60 bg-bg/70 p-3">
-									<p class="mb-2 text-xs font-bold tracking-wide text-text-subtle uppercase">
+								<div>
+									<p class="mb-1.5 text-xs text-text-muted">
 										{m.uploaded_file()}
 									</p>
 									<div
-										class="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2"
+										class="flex items-center justify-between rounded-control border border-border bg-surface px-3 py-2"
 									>
 										<div class="flex items-center gap-2 text-sm text-text">
 											<Paperclip class="h-4 w-4 text-text-subtle" />
@@ -578,6 +578,7 @@
 											class="rounded p-1 text-text-subtle transition-colors hover:bg-error/10 hover:text-error"
 											onclick={clearAttachment}
 											title={m.remove_attachment()}
+											aria-label={m.remove_attachment()}
 										>
 											<Trash2 class="h-4 w-4" />
 										</button>
@@ -585,7 +586,7 @@
 								</div>
 							{/if}
 						</div>
-						<p class="ml-1 text-xs font-medium text-text-subtle">
+						<p class="text-xs font-medium text-text-muted">
 							{m.source_attachment_hint()}
 						</p>
 					</div>

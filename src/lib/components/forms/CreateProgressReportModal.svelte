@@ -144,10 +144,11 @@
 	description={m.create_progress_report_description()}
 	size="2xl"
 >
-	<form id={formId} use:enhance class="space-y-6">
+	<form id={formId} use:enhance class="space-y-5">
 		{#if errorMessage}
 			<div
-				class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600 dark:border-rose-900/50 dark:bg-rose-900/20 dark:text-rose-400"
+				class="rounded-control border border-error/30 bg-error/10 px-4 py-3 text-sm text-error-strong"
+				role="alert"
 			>
 				{errorMessage}
 			</div>
@@ -197,39 +198,6 @@
 					placeholder={m.select_emotional_state()}
 					error={formatFormError($errors.emotional_state)}
 				/>
-
-				<div class="rounded-2xl border border-border bg-bg/50 p-4">
-					<p class="text-xs font-bold tracking-wider text-text-muted uppercase">
-						{m.selection_preview()}
-					</p>
-					<div class="mt-3 flex items-center gap-3">
-						{#if $form.type}
-							{@const typeMeta = typeOptions.find((o) => o.value === $form.type)}
-							{#if typeMeta}
-								<div
-									class="flex items-center gap-2 rounded-lg bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand ring-1 ring-brand/20"
-								>
-									<typeMeta.icon class="h-3.5 w-3.5" />
-									{typeMeta.label}
-								</div>
-							{/if}
-						{/if}
-
-						{#if $form.emotional_state}
-							{@const emotionMeta = emotionalStateOptions.find(
-								(o) => o.value === $form.emotional_state
-							)}
-							{#if emotionMeta}
-								<div
-									class="flex items-center gap-2 rounded-lg bg-bg px-3 py-1.5 text-xs font-bold text-text-muted ring-1 ring-border"
-								>
-									<emotionMeta.icon class="h-3.5 w-3.5" />
-									{emotionMeta.label}
-								</div>
-							{/if}
-						{/if}
-					</div>
-				</div>
 			</div>
 		</div>
 
@@ -243,12 +211,10 @@
 	</form>
 
 	{#snippet footer()}
-		<div class="flex justify-end gap-3">
-			<Button variant="ghost" onclick={handleCancel} disabled={$delayed}>{m.cancel()}</Button>
-			<Button variant="primary" class="gap-2" form={formId} type="submit" isLoading={$delayed}>
-				<Plus class="h-4 w-4" />
-				{$delayed ? m.creating_report() : m.create_report()}
-			</Button>
-		</div>
+		<Button variant="ghost" onclick={handleCancel} disabled={$delayed}>{m.cancel()}</Button>
+		<Button form={formId} type="submit" isLoading={$delayed}>
+			{#if !$delayed}<Plus class="h-4 w-4" aria-hidden="true" />{/if}
+			{$delayed ? m.creating_report() : m.create_report()}
+		</Button>
 	{/snippet}
 </Modal>

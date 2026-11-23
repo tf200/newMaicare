@@ -114,7 +114,7 @@
 		<!-- Proposed Dates -->
 		<div class="space-y-3">
 			<div class="flex items-center justify-between">
-				<span class="ml-1 text-sm font-semibold text-text-muted">{m.proposed_dates()}</span>
+				<span class="text-sm font-medium text-text">{m.proposed_dates()}</span>
 				<Button variant="ghost" size="sm" onclick={addDate} type="button" class="gap-1">
 					<Plus class="h-3.5 w-3.5" />
 					{m.add_date()}
@@ -143,7 +143,7 @@
 				{/each}
 			</div>
 			{#if $errors.proposed_dates && typeof $errors.proposed_dates === 'string'}
-				<p class="ml-1 text-xs font-medium text-error">{$errors.proposed_dates}</p>
+				<p class="text-xs font-medium text-error">{$errors.proposed_dates}</p>
 			{/if}
 		</div>
 
