@@ -65,10 +65,6 @@
 	const canCreateAppointments = $derived(auth.hasPermission(PERMISSIONS.APPOINTMENT.CREATE));
 	const canEditAppointments = $derived(auth.hasPermission(PERMISSIONS.APPOINTMENT.UPDATE));
 	const canViewAllAppointments = $derived(auth.hasPermission(PERMISSIONS.APPOINTMENT.VIEW_ALL));
-	// The API only opens or changes events of the signed-in employee, so another employee's
-	// appointments are shown read-only instead of failing with "event not found".
-	const viewingOtherEmployee = $derived(Boolean(canViewAllAppointments && filteredEmployeeId));
-
 	$effect(() => () => {
 		requestController?.abort();
 		detailRequestController?.abort();
@@ -386,9 +382,7 @@
 	<Calendar
 		{appointments}
 		onAddAppointment={canCreateAppointments ? handleAddAppointment : undefined}
-		onEditAppointment={canEditAppointments && !viewingOtherEmployee
-			? handleEditAppointment
-			: undefined}
+		onEditAppointment={canEditAppointments ? handleEditAppointment : undefined}
 		onRangeChange={handleRangeChange}
 		loading={isLoadingAppointments}
 		initialLoading={isLoadingAppointments && !hasLoadedRange}
