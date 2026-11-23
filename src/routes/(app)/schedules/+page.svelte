@@ -1087,11 +1087,15 @@
 								></span>
 								<span class="min-w-0 truncate" title={template.name}>{template.name}</span>
 							</div>
-							<div class="mt-0.5 flex items-center gap-1 pl-4 text-xs text-text-muted tabular-nums">
-								{template.startTime} – {template.endTime}
+							<div
+								class="mt-0.5 flex flex-wrap items-center gap-x-1.5 pl-4 text-xs text-text-muted tabular-nums"
+							>
+								<span class="whitespace-nowrap">{template.startTime}–{template.endTime}</span>
 								{#if template.isCrossMidnight}
-									<Moon class="h-3 w-3" aria-hidden="true" />
-									{m.schedules_next_day()}
+									<span class="inline-flex items-center gap-0.5 whitespace-nowrap">
+										<Moon class="h-3 w-3" aria-hidden="true" />
+										{m.schedules_next_day()}
+									</span>
 								{/if}
 							</div>
 						</div>

@@ -122,7 +122,7 @@ The look is described in [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md) (agreed 2026
 - Cards and modals use `rounded-card` (16px), `border-border`, `bg-surface`, and the card shadow token or `shadow-sm`.
 - Inputs and buttons use `rounded-control` (10px) and are 36px tall (`h-9`) by default.
 - Compact badges use `rounded-lg` or `rounded-full`.
-- The application font is Plus Jakarta Sans, configured by `layout.css`. The base size is 14px (`text-sm`).
+- The application font is Inter, configured by `layout.css`. The base size is 14px (`text-sm`).
 - Page titles use `text-page-title font-bold tracking-tight` (22px).
 - Card and section titles use `text-base font-semibold`.
 - Body and controls use `text-sm`; captions use `text-xs text-text-muted`.

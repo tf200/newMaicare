@@ -18,7 +18,7 @@ This is a **refinement, not a redesign**. We keep MaiCare's identity and change 
 - **Stat cards as separate cards**, with their icon. They only get smaller.
 - The page title with its icon.
 - Pill-shaped filters (SegmentedControl) and pill status tags.
-- The font: Plus Jakarta Sans. Inter remains an option to try later, but nothing is decided.
+- The font: Inter (switched from Plus Jakarta Sans on 23 Nov 2026; it reads calmer in dense tables and forms).
 
 ## What changes
 

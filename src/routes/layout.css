@@ -49,7 +49,7 @@
 	--radius-control: 10px; /* rounded-control: buttons, fields */
 	--radius-pill: 999px;
 	--shadow-card: 0 12px 32px -20px rgba(22, 57, 101, 0.28);
-	--font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+	--font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
 	/* Type scale additions: text-page-title for page headers */
 	--text-page-title: 1.375rem;
